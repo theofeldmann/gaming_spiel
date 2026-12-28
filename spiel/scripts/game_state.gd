@@ -81,6 +81,25 @@ func free_space() -> float:
 	return maxf(0.0, capacity() - carried())
 
 
+## Ist hier schon alles weg, nimm das nächste Feld daneben, an dem noch etwas zu holen ist.
+## So trifft man auch die Wand, wenn man unten in der Grube steht.
+func reachable(t: int, d: Vector3) -> int:
+	var depth: float = Balance.TOOLS[tool_id()].depth - 0.02
+	if grid.dug[t] < depth:
+		return t
+	var best := t
+	var near := 2.3
+	for y in [-1, 0, 1]:
+		for x in [-1, 0, 1]:
+			var n := grid.neighbour(t, x, y)
+			if grid.dug[n] < depth and not grid.is_water(n) and not grid.blocked.has(n) and not hq_cells.has(n):
+				var dist := PlanetGrid.cell_dir(n).angle_to(d) * Balance.RADIUS
+				if dist < near:
+					near = dist
+					best = n
+	return best
+
+
 ## Ein Stich. Gibt zurück, was dabei herauskam, oder warum es nicht ging.
 func dig(t: int) -> Dictionary:
 	var tool: Dictionary = Balance.TOOLS[tool_id()]

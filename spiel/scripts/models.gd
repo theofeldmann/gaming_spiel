@@ -90,7 +90,7 @@ static func hq() -> MeshInstance3D:
 	var b := MeshBuilder.new()
 	b.rod(2.3, 2.15, 1.6, at(0, 0.2, 0), "dark", 14)
 	b.rod(2.35, 2.35, 0.22, at(0, 1.05, 0), "signal", 14)
-	b.ball(2.0, at(0, 1.1, 0), "cream", 2, false, 1.0, 0.0)
+	b.ball(2.0, at(0, 1.1, 0), Color("#b7b2e8"), 2, false, 1.0, 0.0)
 	# Laden: Fenster vorn
 	b.box(v(1.7, 1.0, 0.4), at(0, 1.45, 1.95), "signal")
 	b.box(v(1.45, 0.78, 0.4), at(0, 1.45, 2.0), "ink")
@@ -201,7 +201,7 @@ static func spade() -> MeshInstance3D:
 	b.rod(0.035, 0.035, 0.95, at(0, 0.2, 0), "wood", 6)
 	b.box(v(0.2, 0.05, 0.05), at(0, -0.28, 0), "signal")
 	b.box(v(0.34, 0.36, 0.035), at(0, 0.82, 0), "metal")
-	b.rod(0.24, 0.0, 0.2, at(0, 1.1, 0, 0, PI / 4, 0, v(1, 1, 0.1)), "metal", 4)
+	b.box(v(0.235, 0.235, 0.034), at(0, 1.0, 0, 0, 0, PI / 4), "metal")
 	b.box(v(0.36, 0.05, 0.06), at(0, 0.64, 0), "signal")
 	return b.node(false)
 

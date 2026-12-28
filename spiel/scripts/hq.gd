@@ -25,8 +25,9 @@ func setup(s: GameState, font: Font) -> void:
 	_font = font
 	var b := MeshBuilder.new()          # Sockel, damit nichts schwebt
 	b.rod(2.5, 2.35, 3.2, Models.at(0, -1.95, 0), "ink", 14)
-	b.box(Vector3(3.0, 3.0, 1.2), Models.at(3.6, -1.6, 0.6), "ink")
-	b.box(Vector3(4.4, 3.0, 1.5), Models.at(-3.9, -1.6, 0.4), "ink")
+	b.box(Vector3(1.1, 3.0, 0.85), Models.at(2.9, -1.6, 1.0), "ink")
+	b.box(Vector3(1.1, 3.0, 0.85), Models.at(4.35, -1.6, 0.6), "ink")
+	b.box(Vector3(0.9, 3.0, 0.9), Models.at(-2.7, -1.6, 1.1), "ink")
 	add_child(b.node())
 	add_child(Models.hq())
 	for h: Array in [["sell", true], ["build", false]]:
@@ -39,6 +40,9 @@ func setup(s: GameState, font: Font) -> void:
 	_press.position = Vector3(-4.6, 0, 0.0)
 	add_child(_press)
 	_press.add_child(Models.press())
+	b = MeshBuilder.new()
+	b.box(Vector3(2.2, 3.0, 1.5), Models.at(0, -1.6, 0), "ink")
+	_press.add_child(b.node())
 	b = MeshBuilder.new()
 	b.rod(0.09, 0.09, 0.9, Models.at(0, 0.45, 0), "metal", 6)
 	b.box(Vector3(0.7, 0.3, 0.6), Models.at(0, 0, 0), "signal")
@@ -62,7 +66,7 @@ func setup(s: GameState, font: Font) -> void:
 		var t := Label3D.new()
 		t.font = font
 		t.font_size = 64
-		t.pixel_size = 0.0045
+		t.pixel_size = 0.0037
 		t.outline_size = 22
 		t.outline_modulate = Color("#0a0a24")
 		t.modulate = Color("#f0e6ff")

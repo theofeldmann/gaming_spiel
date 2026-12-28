@@ -27,6 +27,7 @@ static func material(glow := false) -> StandardMaterial3D:
 		_glow = StandardMaterial3D.new()
 		_glow.vertex_color_use_as_albedo = true
 		_glow.vertex_color_is_srgb = true
+		_glow.albedo_color = Color(1.5, 1.5, 1.5)
 		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return _glow if glow else _mat
 
@@ -92,17 +93,26 @@ func ball(r: float, xf: Transform3D, color: Variant, detail := 1, glow := false,
 	for j in rows:
 		var t0 := lerpf(asin(bottom), asin(top), float(j) / rows)
 		var t1 := lerpf(asin(bottom), asin(top), float(j + 1) / rows)
+		var o0 := (j % 2) * 0.5
+		var o1 := 0.5 - o0
 		for k in seg:
-			var a := TAU * (k + (j % 2) * 0.5) / seg
-			var b := TAU * (k + 1 + (j % 2) * 0.5) / seg
-			var p := [Vector3(sin(a) * cos(t0), sin(t0), cos(a) * cos(t0)), Vector3(sin(b) * cos(t0), sin(t0), cos(b) * cos(t0)),
-				Vector3(sin(b) * cos(t1), sin(t1), cos(b) * cos(t1)), Vector3(sin(a) * cos(t1), sin(t1), cos(a) * cos(t1))]
-			for m in 4:
-				p[m] = xf * (p[m] * r)
-			if cos(t0) > 0.001:
-				tri(p[0], p[1], p[2], c, glow)
-			if cos(t1) > 0.001:
-				tri(p[0], p[2], p[3], c, glow)
+			var pt := func(turn: float, th: float) -> Vector3:
+				var a := TAU * turn / seg
+				return xf * (Vector3(sin(a) * cos(th), sin(th), cos(a) * cos(th)) * r)
+			var a0: Vector3 = pt.call(k + o0, t0)
+			var a1: Vector3 = pt.call(k + 1 + o0, t0)
+			var b0: Vector3 = pt.call(k + o1, t1)
+			var b1: Vector3 = pt.call(k + 1 + o1, t1)
+			if o0 == 0.0:
+				if cos(t0) > 0.001:
+					tri(a0, a1, b0, c, glow)
+				if cos(t1) > 0.001:
+					tri(a1, b1, b0, c, glow)
+			else:
+				if cos(t0) > 0.001:
+					tri(a0, a1, b1, c, glow)
+				if cos(t1) > 0.001:
+					tri(a0, b1, b0, c, glow)
 
 
 func rock(r: float, xf: Transform3D, color: Variant, glow := false) -> void:

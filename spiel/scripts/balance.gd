@@ -76,7 +76,7 @@ const ORDERS := [
 
 # ---- Große Beute: das Gartenhaus ----
 const HOUSE_RING := 8                # Felder rundherum, die weg müssen
-const HOUSE_DEPTH := 1.0
+const HOUSE_DEPTH := 0.85
 const HOUSE_HOOKS := 4
 const HOUSE_LIFT_TIME := 26.0        # Sekunden kurbeln
 

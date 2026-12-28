@@ -1,0 +1,254 @@
+class_name Player
+extends Node3D
+## Der kleine Dieb aus der Ich-Sicht. Läuft auf der Kugel, ohne Physik-Engine.
+
+signal hit(cell: int, pos: Vector3)
+signal step_taken
+signal landed
+
+var state: GameState
+var world: World
+var cam := Camera3D.new()
+var pos := PlanetGrid.START * 85.0     # Füße
+var fwd := Vector3.UP                  # Blickrichtung entlang des Bodens
+var side := Vector3.UP                 # wandert mit, dreht aber nicht mit: hält Himmel und Licht ruhig
+var pitch := -0.15
+var vy := 0.0
+var on_ground := true
+var active := false
+var aim_cell := -1
+var aim_pos := Vector3.ZERO
+var mouse_speed := 1.0
+var bob_t := 0.0
+# Eingaben, vom Spieler oder vom Testlauf
+var auto := false
+var in_move := Vector2.ZERO
+var in_dig := false
+var in_run := false
+var in_jump := false
+
+var _hands := Node3D.new()
+var _right := Node3D.new()
+var _left: MeshInstance3D
+var _tools := {}
+var _load := MeshInstance3D.new()
+var _swing := -1.0
+var _struck := false
+var _step_len := 0.0
+var _climb := 0.0
+var _kick := 0.0
+
+
+func setup(s: GameState, w: World) -> void:
+	state = s
+	world = w
+	add_child(cam)
+	cam.near = 0.04
+	cam.far = 900.0
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.add_child(_hands)
+	_hands.scale = Vector3.ONE * 0.5
+	_hands.add_child(_right)
+	var arm := Models.arm()
+	arm.rotation = Vector3(0.95, 0.25, 0.75)
+	_right.add_child(arm)
+	_left = Models.arm()
+	_left.rotation = Vector3(0.95, -0.2, -0.8)
+	_left.position = Vector3(-0.62, -0.62, -1.0)
+	_hands.add_child(_left)
+	_tools["spoon"] = Models.spoon()
+	_tools["spade"] = Models.spade()
+	for id: String in _tools:
+		_tools[id].rotation = Vector3(-0.75, 0.0, 0.62)
+		_tools[id].scale = Vector3.ONE * (1.25 if id == "spoon" else 1.0)
+		_right.add_child(_tools[id])
+	var clump := MeshBuilder.new()
+	for o: Vector3 in [Vector3(0, 0, 0), Vector3(0.07, 0.03, 0.02), Vector3(-0.06, 0.02, 0.03)]:
+		clump.rock(0.085, Transform3D(Basis(), o), "white")
+	_load.mesh = clump.mesh()
+	_load.material_override = MeshBuilder.material().duplicate()
+	_load.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_load.visible = false
+	_right.add_child(_load)
+
+
+func up() -> Vector3:
+	return pos.normalized()
+
+
+func eye() -> Vector3:
+	return pos + up() * Balance.EYE
+
+
+func look_dir() -> Vector3:
+	return -cam.global_transform.basis.z
+
+
+func ground(d: Vector3) -> float:
+	var h := state.grid.height(d)
+	if state.grid.water_at(d):
+		h = -1.1                       # Schwimmen: Kopf bleibt über Wasser
+	return Balance.RADIUS + h
+
+
+func teleport(d: Vector3, look: Vector3) -> void:
+	pos = d.normalized() * ground(d.normalized())
+	fwd = Geo.flat(look, d)
+	side = fwd
+	vy = 0.0
+	_place_cam()
+
+
+func turn(rel: Vector2) -> void:
+	fwd = fwd.rotated(up(), -rel.x * 0.0022 * mouse_speed).normalized()
+	pitch = clampf(pitch - rel.y * 0.0022 * mouse_speed, -1.5, 1.45)
+
+
+func kick(v: float) -> void:
+	_kick = v
+
+
+func update(dt: float) -> void:
+	var u := up()
+	if active and not auto:
+		in_move = Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
+			int(Input.is_physical_key_pressed(KEY_W)) - int(Input.is_physical_key_pressed(KEY_S)))
+		in_run = Input.is_physical_key_pressed(KEY_SHIFT)
+		in_jump = Input.is_physical_key_pressed(KEY_SPACE)
+		in_dig = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	elif not active:
+		in_move = Vector2.ZERO
+		in_dig = false
+		in_jump = false
+	# laufen
+	var speed := Balance.RUN if in_run else Balance.WALK
+	if state.grid.water_at(u):
+		speed *= 0.6
+	var move := (fwd * in_move.y + fwd.cross(u) * in_move.x)
+	if move.length() > 0.01:
+		move = move.normalized() * speed * dt
+		var d := (pos + move).normalized()
+		d = world.push_out(d)
+		_carry_frame(d)
+		pos = d * pos.length()
+		u = d
+	# Höhe
+	var r := pos.length()
+	var g := ground(u)
+	if in_jump and on_ground:
+		vy = Balance.JUMP_BOOTS if state.has("boots") else Balance.JUMP
+		on_ground = false
+	if on_ground:
+		# kleine Stufen sanft hoch und runter, aus Löchern klettert man von allein
+		if g < r - 0.9:
+			on_ground = false
+			vy = 0.0
+		else:
+			r = move_toward(r, g, dt * maxf(3.5, absf(g - r) * 11.0))
+	else:
+		vy -= Balance.GRAVITY * dt
+		r += vy * dt
+		if r <= g:
+			r = maxf(r, g - 0.6)
+			if vy < -4.0:
+				landed.emit()
+			vy = 0.0
+			on_ground = true
+	pos = u * r
+	var walking := move.length() > 0.001 and on_ground
+	if walking:
+		_step_len += move.length()
+		bob_t += dt * (10.5 if in_run else 8.0)
+		if _step_len > 1.9:
+			_step_len = 0.0
+			step_taken.emit()
+	_place_cam()
+	_aim()
+	_dig(dt)
+	_animate(dt, walking)
+
+
+func _carry_frame(d: Vector3) -> void:
+	var q := Quaternion(up(), d)
+	fwd = Geo.flat(q * fwd, d)
+	side = Geo.flat(q * side, d)
+
+
+func _place_cam() -> void:
+	var u := up()
+	global_transform = Transform3D(Basis(fwd.cross(u), u, -fwd), pos)
+	cam.position = Vector3(0, Balance.EYE + sin(bob_t) * 0.025, 0)
+	cam.rotation = Vector3(pitch + _kick * 0.03, 0, _kick * 0.01)
+
+
+func _aim() -> void:
+	aim_cell = -1
+	var o := cam.global_position
+	var l := look_dir()
+	var s := 0.3
+	var gap := 0.4                     # knapp über den Rand gezielt zählt auch
+	var near := Vector3.ZERO
+	while s < Balance.REACH:
+		var p := o + l * s
+		var d := p.normalized()
+		var h := p.length() - Balance.RADIUS - state.grid.height(d)
+		if h <= 0.0:
+			near = d
+			break
+		if h < gap and s > 0.8:
+			gap = h
+			near = d
+		s += 0.06
+	if near == Vector3.ZERO:
+		return
+	aim_pos = state.grid.surface(near)
+	aim_cell = state.reachable(PlanetGrid.cell_at(near), near)
+
+
+func _dig(dt: float) -> void:
+	if _swing < 0.0:
+		if active and in_dig and aim_cell >= 0:
+			_swing = 0.0
+			_struck = false
+		return
+	var len: float = Balance.TOOLS[state.tool_id()].time
+	_swing += dt / len
+	if _swing >= 0.42 and not _struck:
+		_struck = true
+		if aim_cell >= 0 and active:
+			hit.emit(aim_cell, aim_pos)
+	if _swing >= 1.0:
+		_swing = -1.0
+		_load.visible = false
+
+
+func show_load(color: Color) -> void:
+	_load.visible = true
+	_load.material_override.albedo_color = color
+
+
+func _animate(dt: float, walking: bool) -> void:
+	_kick = move_toward(_kick, 0.0, dt * 6.0)
+	var id := state.tool_id()
+	for k: String in _tools:
+		_tools[k].visible = k == id
+	_load.position = (_tools[id] as Node3D).transform * (Vector3(0, 0.62, 0.06) if id == "spoon" else Vector3(0, 0.88, 0.06))
+	_load.scale = Vector3.ONE * (0.9 if id == "spoon" else 1.7)
+	var rest := Vector3(0.62, -0.66, -1.05)
+	var rot := Vector3.ZERO
+	var sway := Vector3(sin(bob_t * 0.5) * 0.02, absf(cos(bob_t * 0.5)) * 0.03, 0) if walking else Vector3.ZERO
+	if _swing >= 0.0:
+		var a := _swing
+		if a < 0.42:                   # zustechen
+			var k := ease(a / 0.42, 2.2)
+			rest += Vector3(-0.22, 0.02, -0.42) * k
+			rot = Vector3(-1.05, 0.0, 0.1) * k
+		else:                          # ausheben
+			var k := (a - 0.42) / 0.58
+			var lift := sin(k * PI) * 0.16
+			var b := 1.0 - ease(k, 0.6)
+			rest += Vector3(-0.22, 0.02, -0.42) * b + Vector3(0, lift, 0)
+			rot = Vector3(-1.05, 0.0, 0.1) * b
+	_right.position = _right.position.lerp(rest + sway, minf(1.0, dt * 30.0))
+	_right.rotation = _right.rotation.lerp(rot, minf(1.0, dt * 30.0))
+	_left.position = Vector3(-0.62, -0.66, -1.0) - sway

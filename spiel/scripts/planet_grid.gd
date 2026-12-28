@@ -105,6 +105,14 @@ func dug_at(d: Vector3) -> float:
 	return _mix(dug, to_grid(d))
 
 
+## Echtes Feld oder nur Rand im Atlas?
+static func is_field(t: int) -> bool:
+	var x := (t % W) % M
+	@warning_ignore("integer_division")
+	var y := t / W
+	return x > 0 and x <= N and y > 0 and y <= N
+
+
 func is_water(t: int) -> bool:
 	return elev[t] < WATER
 

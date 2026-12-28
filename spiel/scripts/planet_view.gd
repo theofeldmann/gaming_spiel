@@ -4,7 +4,7 @@ extends Node3D
 ## Deshalb kostet Graben fast nichts, auch wenn später 60 Roboter gleichzeitig arbeiten.
 
 const CHUNK := 10
-const SUB := 2
+const SUB := 3
 var grid: PlanetGrid
 var mat := ShaderMaterial.new()
 var _img: Image

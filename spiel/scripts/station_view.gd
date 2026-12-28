@@ -14,6 +14,7 @@ var _house: MeshInstance3D
 var _slots: Array = []                 # [phi0, phi1, theta0, theta1]
 var _shown := -1
 var _size := 0.55
+var zoom := 1.0                        # im Weltraum-Blick näher dran
 
 
 func setup(s: GameState) -> void:
@@ -157,4 +158,4 @@ func _process(dt: float) -> void:
 		return
 	_size = lerpf(_size, target_size(), minf(1.0, dt * 1.5))
 	_wheel.rotation.z += dt * 0.25
-	scale = Vector3.ONE * _size * 3.0
+	scale = Vector3.ONE * _size * 3.0 * zoom

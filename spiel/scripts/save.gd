@@ -16,12 +16,12 @@ static func exists() -> bool:
 	return not read().is_empty()
 
 
-static func write(state: GameState) -> bool:
+static func write(state: GameState, extra := {}) -> bool:
 	var tmp := path() + ".neu"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(state.to_dict()))
+	f.store_string(JSON.stringify(state.to_dict().merged(extra)))
 	var ok := f.get_error() == OK
 	f.close()
 	if not ok:

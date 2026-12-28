@@ -1,0 +1,29 @@
+STEAL THE EARTH, TESTVERSION 1
+
+So startest du
+1. Klick mit der rechten Maustaste auf die ZIP-Datei und wähle "Alle extrahieren", dann "Extrahieren".
+2. Öffne den neuen Ordner und mach einen Doppelklick auf "StealTheEarth.exe".
+3. Windows kennt das Programm noch nicht und zeigt vielleicht "Der Computer wurde durch Windows geschützt".
+   Klick dort auf "Weitere Informationen" und dann auf "Trotzdem ausführen".
+
+Steuerung
+W A S D            laufen            Umschalt   schneller laufen
+Maus               umsehen           Leertaste  springen
+Linke Maustaste    graben, gedrückt halten
+E                  verkaufen, einbauen, Laden öffnen, kurbeln (halten)
+Q                  Zentrale zu dir holen
+TAB                die ganze Erde und deine Station ansehen
+Rechte Maustaste   Böller werfen, sobald du welche hast
+ESC                Pause, Einstellungen, Beenden
+
+Das Spiel speichert von allein.
+
+Kurz messen, wie flüssig es läuft
+Drück im Spiel F10. Nach 15 Sekunden steht da, wie viele Bilder pro Sekunde dein Computer schafft. Dein Spielstand bleibt unverändert.
+
+Mit Freunden und Familie testen
+- Setz jeden vor einen neuen Spielstand (Hauptmenü, "Neues Spiel") und erklär nichts.
+- Schau zu, wo jemand hängen bleibt oder lacht.
+- Wenn das Gartenhaus geklaut ist, erscheint eine Karte. Sag nichts und schau, ob die Person von sich aus auf "Weiter graben" klickt.
+- Danach: ESC, "Testbericht kopieren", und mit Strg+V in eine Nachricht einfügen.
+- Wollen mindestens 3 von 5 Leuten von allein weiterspielen, bauen wir weiter.
