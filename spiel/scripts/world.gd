@@ -58,6 +58,7 @@ func setup(s: GameState, font: Font) -> void:
 	house_dir = PlanetGrid.cell_dir(PlanetGrid.cell_at(Geo.offset(a, -6.5, 9.0)))
 	winch_dir = Geo.offset(house_dir, 3.6, -3.4)
 	var c := PlanetGrid.cell_at(house_dir)
+	s.house_dir = house_dir
 	var ring := PackedInt32Array()
 	for y in [-1, 0, 1]:
 		for x in [-1, 0, 1]:
@@ -514,6 +515,14 @@ func throw_cracker(from: Vector3, v: Vector3) -> void:
 	var c := Models.cracker()
 	add_child(c)
 	_crackers.append({"n": c, "p": from, "v": v, "t": Balance.CRACKER_FUSE})
+
+
+## Noch nicht explodierte Böller zurück in die Tasche
+func return_crackers() -> void:
+	for c: Dictionary in _crackers:
+		c.n.queue_free()
+		state.crackers += 1
+	_crackers.clear()
 
 
 func _cracker_tick(dt: float) -> void:

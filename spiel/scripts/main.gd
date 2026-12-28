@@ -32,7 +32,7 @@ var _fps_n := 0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--bot") or a.begins_with("--shot") or a == "--tempo":
+		if a.begins_with("--bot") or a.begins_with("--shot") or a in ["--tempo", "--faelle"]:
 			testing = true
 			SaveGame.suffix = "_test"
 	get_tree().auto_accept_quit = false
@@ -63,6 +63,7 @@ func _new_world(save: Dictionary) -> void:
 	state.event.connect(_on_event)
 	if not save.is_empty():
 		state.from_dict(save)
+	_end_in = 4.0 if state.house_gone and not state.ended else -1.0
 	world = World.new()
 	add_child(world)
 	world.setup(state, hud.f7)
@@ -89,6 +90,8 @@ func _new_world(save: Dictionary) -> void:
 
 
 func show_title() -> void:
+	if mode == "space":
+		_leave_space()
 	mode = "title"
 	# vor der Zentrale: dort wird nie gegraben, der Dieb steht also immer auf Gras
 	var hb := Geo.stand(state.hq_dir, state.hq_yaw)
@@ -122,7 +125,7 @@ func start_play() -> void:
 
 func resume() -> void:
 	hud.close()
-	player.active = mode == "play"
+	player.active = mode == "play" and stress.is_empty()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode == "play" and not testing else Input.MOUSE_MODE_VISIBLE
 
 
@@ -240,6 +243,9 @@ func _on_action(id: String, arg: Variant) -> void:
 				open_window("pause")
 		"close":
 			resume()
+		"menu":
+			save_game()
+			show_title()
 		"quit":
 			quit_game()
 		"report":
@@ -279,6 +285,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func press(k: int) -> void:
+	if not stress.is_empty():
+		return                         # während der Messung ändert sich nichts am Spiel
 	if mode == "title":
 		if k == KEY_ESCAPE and hud.window_id == "settings":
 			_on_action("back", null)
@@ -699,20 +707,25 @@ func _process(dt: float) -> void:
 	world.planet.aim(player.aim_pos, player.active and player.aim_cell >= 0 and spot.is_empty())
 	hud.update(state, dt, mode == "space")
 	hud.set_goals(goals() if mode == "play" else [])
-	var keys: Array = [["TAB", T.t("k_space_back" if mode == "space" else "k_space")]]
+	var keys: Array = [["ESC", T.t("k_pause")], ["TAB", T.t("k_space_back" if mode == "space" else "k_space")]]
 	if mode == "play":
 		if state.has("cracker"):
 			keys.push_front([T.t("mouse_right"), T.t("k_cracker") % state.crackers])
 		keys.push_front(["Q", T.t("k_hq")])
+		if not state.milestones.has("first_sale"):
+			keys = [["W A S D", T.t("k_walk")], [T.t("mouse_key"), T.t("k_look")]] + keys
+	else:
+		keys.pop_front()
 	hud.set_keys(keys)
 	if dt > 0.0 and not paused:
 		_fps_sum += dt
 		_fps_n += 1
 	if hud.fps.visible:
 		hud.fps.text = "%d FPS" % Engine.get_frames_per_second()
-	if _end_in > 0.0:
+	# Schlusskarte: wartet, bis kein Fenster mehr offen ist
+	if _end_in > 0.0 and hud.window_id == "" and stress.is_empty():
 		_end_in -= dt
-		if _end_in <= 0.0 and hud.window_id == "":
+		if _end_in <= 0.0:
 			state.ended = true
 			if mode == "space":
 				_leave_space()
@@ -727,7 +740,9 @@ func _process(dt: float) -> void:
 # ---------- Belastungstest (F10): volle Welt mit 60 Robotern, ohne den Spielstand zu ändern ----------
 
 func start_stress() -> void:
+	world.return_crackers()
 	save_game()
+	player.active = false
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = Models.robot()
@@ -736,7 +751,7 @@ func start_stress() -> void:
 	mi.multimesh = mm
 	mi.custom_aabb = AABB(Vector3.ONE * -95.0, Vector3.ONE * 190.0)
 	add_child(mi)
-	stress = {"save": state.to_dict().duplicate(true), "t": 15.0, "n": 0, "worst": 0.0, "mm": mm, "node": mi, "bots": [], "warm": 1.5}
+	stress = {"save": state.to_dict().duplicate(true), "t": 15.0, "n": 0, "worst": 0.0, "mm": mm, "node": mi, "bots": [], "warm": 1.5, "last": 0, "real": 0.0}
 	for i in 60:
 		stress.bots.append({"d": Geo.offset(player.up(), randf_range(-14, 14), randf_range(2, 26)), "a": randf() * TAU})
 	for t in state.cells_near(player.up(), 26.0):
@@ -759,15 +774,20 @@ func _stress_tick(dt: float) -> void:
 			state.grid.set_dug(c, fmod(state.grid.dug[c] + 0.1, 2.0))
 			world.dig_bits(state.grid.surface(d), "e", 3, state.grid.surface(d))
 		stress.mm.set_instance_transform(i, Transform3D(Geo.stand(d, front), state.grid.surface(d)))
+	# echte Uhrzeit, nicht die begrenzte Spielzeit
+	var now := Time.get_ticks_usec()
+	dt = (now - stress.last) / 1000000.0 if stress.last > 0 else 0.0
+	stress.last = now
 	if stress.warm > 0.0:
 		stress.warm -= dt
 		return
+	stress.real += dt
 	stress.t -= dt
 	stress.n += 1
 	stress.worst = maxf(stress.worst, dt)
 	hud.toast(T.t("stress") % ceili(stress.t))
 	if stress.t <= 0.0:
-		var avg := roundi(stress.n / 15.0)
+		var avg := roundi(stress.n / stress.real)
 		var low := roundi(1.0 / stress.worst)
 		stress.node.queue_free()
 		var save: Dictionary = stress.save.duplicate(true)
@@ -777,5 +797,9 @@ func _stress_tick(dt: float) -> void:
 		state.from_dict(save)
 		stress = {}
 		world.station.refresh()
+		world.hq.place()
+		world.hq.refresh()
 		world.settle(true)
+		if hud.window_id == "":
+			resume()
 		hud.show_banner("%d FPS" % avg, T.t("stress_done") % [avg, low])

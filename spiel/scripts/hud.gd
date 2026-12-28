@@ -287,7 +287,7 @@ func set_goals(list: Array) -> void:
 		c.queue_free()
 	for g: Array in list:
 		var v := column(2)
-		v.add_child(caps(g[0], 16, VIOLET))
+		v.add_child(caps(g[0], 21, VIOLET))
 		var t := label(g[1], 25, TEXT)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size = Vector2(370, 0)
@@ -350,7 +350,7 @@ func show_banner(head: String, text: String) -> void:
 	b.visible = text != ""
 	v.add_child(b)
 	banner = panel(v, Vector2(44, 20))
-	play.add_child(place(banner, 0.5, 0.0, Vector2(0, 290)))
+	play.add_child(place(banner, 0.5, 0.0, Vector2(0, 345)))
 	banner.modulate.a = 0.0
 	var t := banner.create_tween()
 	t.tween_property(banner, "modulate:a", 1.0, 0.2)
@@ -450,7 +450,7 @@ func open_pause() -> void:
 	var h := label(T.t("pause"), 52, VIOLET, true)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(h)
-	for b: Array in [["resume", "close"], ["settings", "settings"], ["report", "report"], ["quit", "quit"]]:
+	for b: Array in [["resume", "close"], ["settings", "settings"], ["report", "report"], ["menu", "menu"], ["quit", "quit"]]:
 		var x := button(T.t(b[0]), b[1], null, b[0] == "resume")
 		x.custom_minimum_size.x = 460
 		v.add_child(x)
@@ -556,7 +556,7 @@ func open_end(s: GameState) -> void:
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	for x: Array in [["end_time", "%d:%02d" % [floori(s.time / 60.0), int(s.time) % 60]], ["end_dug", "%s %%" % T.num(s.share() * 100.0, 4)], ["end_money", "%s €" % T.num(s.earned)]]:
 		var c := column(2)
-		for l: Label in [caps(T.t(x[0]), 18, DIM), label(x[1], 38, TEXT, true)]:
+		for l: Label in [caps(T.t(x[0]), 21, DIM), label(x[1], 38, TEXT, true)]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			c.add_child(l)
 		c.custom_minimum_size.x = 260

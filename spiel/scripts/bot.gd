@@ -15,6 +15,10 @@ func _ready() -> void:
 		if a.begins_with("--bot"):
 			run = true
 			late = a == "--bot=ende"
+		elif a == "--faelle":
+			await cases()
+			get_tree().quit()
+			return
 		elif a == "--tempo":
 			await tempo()
 			get_tree().quit()
@@ -317,6 +321,69 @@ func play() -> void:
 	print("BOT: ", "OK" if st.house_gone else "NICHT FERTIG")
 
 
+## Schwierige Fälle: Schlusskarte bei offenem Fenster, Messung mit Tastendrücken, Hauptmenü
+func cases() -> void:
+	SaveGame.clear()
+	main._on_action("new_yes", null)
+	main.player.auto = true
+	await wait(2.0)
+	var st := main.state
+	st.part = 3
+	st.owned = {"bag": true, "spade": true, "cracker": true}
+	st.crackers = 3
+	for t in st.house_cells:
+		st.grid.set_dug(t, 1.0)
+	var blocked := st.grid.blocked.size()
+	st.hooks = [true, true, true, true]
+	st.crank(99.0)
+	print("Nur das Gartenhaus wird freigegeben: ", st.grid.blocked.size() == blocked - 1)
+	await wait(2.0)
+	main.open_window("shop")
+	await frames(300)
+	print("Karte wartet auf den Laden: ", main.hud.window_id == "shop")
+	main.resume()
+	await frames(200)
+	print("Karte kommt danach: ", main.hud.window_id == "end")
+	main.resume()
+	st.ended = false
+	main.save_game()
+	main._new_world(SaveGame.read())
+	main.start_play()
+	main.player.auto = true
+	await frames(120)
+	print("Karte kommt nach dem Laden: ", main.hud.window_id == "end")
+	main.resume()
+	st = main.state
+	main.throw_cracker()
+	main.throw_cracker()
+	await frames(5)
+	var hq := main.world.hq.position
+	var before := JSON.stringify(st.to_dict())
+	main.press(KEY_F10)
+	for i in 200000:
+		await get_tree().process_frame
+		if main.stress.is_empty():
+			break
+		main.press([KEY_Q, KEY_E, KEY_TAB, KEY_ESCAPE][i % 4])
+		main.player.in_dig = true
+	main.player.in_dig = false
+	var after := st.to_dict()
+	var was: Dictionary = JSON.parse_string(before)
+	var same := true
+	for k: String in ["money", "ground", "hq", "carry", "loot", "taken", "loose", "part"]:
+		if str(JSON.parse_string(JSON.stringify(after[k]))) != str(was[k]):
+			same = false
+			print("anders: ", k)
+	print("Messung ändert nichts: ", same, ", Zentrale am Platz: ", hq.is_equal_approx(main.world.hq.position), ", Böller zurück: ", st.crackers)
+	print("Steuerung wieder frei: ", main.player.active, ", Meldung: ", main.hud.banner.visible)
+	main.toggle_space()
+	await frames(30)
+	main._on_action("menu", null)
+	print("Hauptmenü: ", main.hud.window_id, " ", main.mode)
+	main._on_action("play", null)
+	print("Weiterspielen: ", main.mode, " ", main.player.active)
+
+
 ## Wie viel Rechenzeit kostet was?
 func tempo() -> void:
 	await frames(5)
@@ -333,6 +400,9 @@ func tempo() -> void:
 
 
 func pictures() -> void:
+	SaveGame.clear()
+	main._new_world({})
+	main.show_title()
 	await frames(20)
 	await snap("1_titel")
 	main.start_play()

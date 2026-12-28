@@ -31,6 +31,7 @@ var press_timer := 0.0
 var order := {}
 var order_next := 0
 var order_wait := Balance.ORDER_FIRST
+var house_dir := Vector3.UP
 var house_cells := PackedInt32Array()
 var hooks := [false, false, false, false]
 var lift := 0.0
@@ -85,7 +86,7 @@ func free_space() -> float:
 ## So trifft man auch die Wand, wenn man unten in der Grube steht.
 func reachable(t: int, d: Vector3) -> int:
 	var depth: float = Balance.TOOLS[tool_id()].depth - 0.02
-	if grid.dug[t] < depth:
+	if grid.dug[t] < depth and not grid.is_water(t) and not grid.blocked.has(t) and not hq_cells.has(t):
 		return t
 	var best := t
 	var near := 2.3
@@ -517,7 +518,8 @@ func crank(delta: float) -> void:
 	lift = minf(1.0, lift + delta / Balance.HOUSE_LIFT_TIME)
 	if lift >= 1.0:
 		house_gone = true
-		grid.blocked.clear()
+		for t: int in cells_near(house_dir, 0.1):
+			grid.blocked.erase(t)
 		mark("house_gone")
 		event.emit("house_gone", {})
 

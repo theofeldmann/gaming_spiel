@@ -22,8 +22,9 @@ Kurz messen, wie flüssig es läuft
 Drück im Spiel F10. Nach 15 Sekunden steht da, wie viele Bilder pro Sekunde dein Computer schafft. Dein Spielstand bleibt unverändert.
 
 Mit Freunden und Familie testen
-- Setz jeden vor einen neuen Spielstand (Hauptmenü, "Neues Spiel") und erklär nichts.
+- Setz jeden vor einen neuen Spielstand (ESC, "Hauptmenü", "Neues Spiel") und erklär nichts.
+  Der alte Spielstand wird dabei gelöscht. Kopier vorher den Testbericht.
 - Schau zu, wo jemand hängen bleibt oder lacht.
 - Wenn das Gartenhaus geklaut ist, erscheint eine Karte. Sag nichts und schau, ob die Person von sich aus auf "Weiter graben" klickt.
-- Danach: ESC, "Testbericht kopieren", und mit Strg+V in eine Nachricht einfügen.
+- Zum Schluss: ESC, "Testbericht kopieren", und mit Strg+V in eine Nachricht einfügen.
 - Wollen mindestens 3 von 5 Leuten von allein weiterspielen, bauen wir weiter.

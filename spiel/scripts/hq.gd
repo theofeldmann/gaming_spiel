@@ -62,7 +62,7 @@ func setup(s: GameState, font: Font) -> void:
 	lamp.omni_range = 7.0
 	lamp.position = Vector3(0, 2.4, 3.4)
 	add_child(lamp)
-	for id: String in SPOTS:
+	for id: String in SPOTS.keys() + ["hq"]:
 		var t := Label3D.new()
 		t.font = font
 		t.font_size = 64
@@ -71,7 +71,10 @@ func setup(s: GameState, font: Font) -> void:
 		t.outline_modulate = Color("#0a0a24")
 		t.modulate = Color("#f0e6ff")
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		t.position = Vector3(SPOTS[id].x, LABEL_Y[id], SPOTS[id].z)
+		t.position = Vector3(SPOTS[id].x, LABEL_Y[id], SPOTS[id].z) if id != "hq" else Vector3(0.35, 3.75, 0.6)
+		if id == "hq":
+			t.pixel_size = 0.0055
+			t.modulate = Color("#c99bff")
 		add_child(t)
 		labels[id] = t
 	refresh()
