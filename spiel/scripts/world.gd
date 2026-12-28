@@ -7,11 +7,14 @@ signal boom(d: Vector3)
 signal pocketed(money: float)
 
 const MAX_BITS := 420
+const MAT := {"e": "soil", "l": "clay", "s": "stone", "z": "brick", "k": "gravel", "b": "concrete"}
 const MAX_PUFFS := 160
 var state: GameState
 var planet := PlanetView.new()
 var hq := Hq.new()
 var station := StationView.new()
+var factory := FactoryView.new()
+var digger := Node3D.new()             # geparkter Minibagger
 var barrow: MeshInstance3D
 var env := Environment.new()
 var sky_mat := ShaderMaterial.new()
@@ -80,6 +83,9 @@ func setup(s: GameState, font: Font) -> void:
 	barrow = Models.barrow()
 	barrow.add_child(_barrow_heap)
 	add_child(barrow)
+	add_child(factory)
+	factory.setup(s, font)
+	_make_digger()
 	add_child(station)
 	station.setup(s)
 	_make_bits()
@@ -95,8 +101,8 @@ func _make_sky() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#7f92e0")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color("#8a94c4")
+	env.ambient_light_energy = 0.50
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.25
@@ -117,7 +123,7 @@ func _make_sky() -> void:
 	env.adjustment_contrast = 1.06
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = 0.010
-	env.volumetric_fog_albedo = Color("#8f9be8")
+	env.volumetric_fog_albedo = Color("#9aa0c8")
 	env.volumetric_fog_emission = Color("#141a40")
 	env.volumetric_fog_emission_energy = 0.5
 	env.volumetric_fog_length = 70.0
@@ -126,7 +132,7 @@ func _make_sky() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	sun.light_color = Color("#cfdaff")
+	sun.light_color = Color("#e2e7fb")
 	sun.light_energy = 1.55
 	sun.light_angular_distance = 0.6
 	sun.light_volumetric_fog_energy = 1.2
@@ -256,6 +262,7 @@ func settle(all := false, near := Vector3.ZERO) -> void:
 			gone = true
 		var b := Geo.stand(p.d, Vector3.UP).rotated(p.d, p.yaw).scaled(Vector3.ONE * (0.0001 if gone else p.s))
 		_mm[p.mm].set_instance_transform(p.i, Transform3D(b, state.grid.surface(p.d)))
+	factory.touch()
 	for f: Array in _fixed:
 		if all or Geo.dist(f[1], near) < 20.0:
 			f[0].transform = Transform3D(Geo.stand(f[1], f[2]), state.grid.surface(f[1]))
@@ -281,6 +288,15 @@ func near_props(d: Vector3, r: float) -> Array:
 
 func push_out(d: Vector3) -> Vector3:
 	var list: Array = _solid.duplicate()
+	if not state.factory.b.is_empty():
+		var c := PlanetGrid.cell_at(d)
+		for y in [-1, 0, 1]:
+			for x in [-1, 0, 1]:
+				var t := state.grid.neighbour(state.grid.neighbour(c, x, 0), 0, y)
+				if state.factory.b.has(t) and state.factory.b[t].id != "belt":
+					list.append([PlanetGrid.cell_dir(t), 1.0])
+	if state.has("digger") and not state.driving and state.digger_dir != Vector3.ZERO:
+		list.append([state.digger_dir, 1.5])
 	if not state.house_gone and _house_fly < 0.0:
 		list.append([house_dir, 2.0])
 	if state.house_open():
@@ -474,7 +490,7 @@ func _bit(p: Vector3, v: Vector3, s: float, c: Color, life: float, mode: String,
 
 
 static func mat_color(m: String) -> Color:
-	return MeshBuilder.C[{"e": "soil", "l": "clay", "z": "brick"}[m]]
+	return MeshBuilder.C[MAT[m]]
 
 
 ## Erde spritzt aus dem Loch und fliegt zu dir
@@ -600,7 +616,7 @@ func _cracker_tick(dt: float) -> void:
 			_crackers.erase(c)
 			var d: Vector3 = c.p.normalized()
 			var got := state.explode(d)
-			for m: String in ["e", "l"]:
+			for m: String in ["e", "l", "s"]:
 				var parts := ceili(got[m] / 7.0)
 				for i in parts:
 					var a := randf() * TAU
@@ -613,12 +629,12 @@ func _cracker_tick(dt: float) -> void:
 			boom.emit(d)
 
 
-func launch_capsule() -> void:
+func launch_capsule(from := hq.tube(), up := state.hq_dir) -> void:
 	var c := Models.capsule()
 	add_child(c)
-	_capsules.append({"n": c, "t": 0.0, "from": hq.tube(), "up": state.hq_dir})
+	_capsules.append({"n": c, "t": 0.0, "from": from, "up": up})
 	for i in 10:
-		smoke(hq.tube() + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5), 0.45)
+		smoke(from + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5), 0.45)
 
 
 func _capsule_tick(dt: float) -> void:
@@ -642,7 +658,7 @@ func _capsule_tick(dt: float) -> void:
 # ---------- Schubkarre ----------
 
 func _barrow_tick(dt: float, player: Vector3, fwd: Vector3) -> void:
-	barrow.visible = state.has("barrow")
+	barrow.visible = state.has("barrow") and not state.driving
 	if not barrow.visible:
 		return
 	var u := player.normalized()
@@ -658,7 +674,10 @@ func _barrow_tick(dt: float, player: Vector3, fwd: Vector3) -> void:
 	_barrow_pos = d * lerpf(_barrow_pos.length(), Balance.RADIUS + state.grid.height(d), minf(1.0, dt * 10.0))
 	barrow.transform = Transform3D(Geo.stand(d, barrow.basis.z), _barrow_pos)
 	var n := ceili(state.carried() / state.capacity() * 14.0)
-	var top := "z" if state.carry.z > maxf(state.carry.e, state.carry.l) else ("l" if state.carry.l > state.carry.e else "e")
+	var top := "e"
+	for m: String in state.carry:
+		if state.carry[m] > state.carry[top]:
+			top = m
 	if n != _heap_n or top != _heap_mat:
 		_heap_n = n
 		_heap_mat = top
@@ -669,14 +688,34 @@ func _barrow_tick(dt: float, player: Vector3, fwd: Vector3) -> void:
 			var y := 0.68 + i * 0.022
 			var w := 0.36 * (1.0 - i / 24.0)
 			var xf := Models.at(rng.randf_range(-w, w), y, rng.randf_range(-w, w) * 1.4, i, i * 2.0, 0)
-			if top == "z":
-				b.box(Vector3(0.36, 0.18, 0.22), xf, "brick")
+			if top in ["z", "b"]:
+				b.box(Vector3(0.36, 0.18, 0.22), xf, MAT[top], false, 0.02)
 			else:
-				b.rock(rng.randf_range(0.16, 0.25), xf, "clay" if top == "l" else "soil")
+				b.rock(rng.randf_range(0.14, 0.22), xf, MAT[top])
 		_barrow_heap.mesh = b.mesh() if n > 0 else null
 
 
+func _make_digger() -> void:
+	add_child(digger)
+	var a := MeshInstance3D.new()
+	a.mesh = FactoryModels.digger_body()
+	digger.add_child(a)
+	var b := MeshInstance3D.new()
+	b.mesh = FactoryModels.digger_arm()
+	b.position = Vector3(0.35, 1.0, 0.4)
+	digger.add_child(b)
+	digger.visible = false
+
+
+func _digger_tick() -> void:
+	digger.visible = state.has("digger") and not state.driving and state.digger_dir != Vector3.ZERO
+	if digger.visible:
+		digger.transform = Transform3D(Geo.stand(state.digger_dir, PlanetGrid.START - state.digger_dir + Vector3(0.01, 0.02, 0)), state.grid.surface(state.digger_dir))
+
+
 func update(dt: float, p: Player) -> void:
+	factory.update(dt, p.pos)
+	_digger_tick()
 	_barrow_tick(dt, p.pos, p.fwd)
 	_house_tick(dt, p.pos)
 	_bits_tick(dt, p.pos)

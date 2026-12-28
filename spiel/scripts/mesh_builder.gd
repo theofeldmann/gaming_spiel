@@ -15,9 +15,9 @@ const GLASS := 8
 const SKIN := 9
 const BELT := 10
 const C := {
-	"signal": Color("#a566f0"), "ink": Color("#14152e"), "white": Color("#e8ecf6"), "black": Color("#17181f"), "dark": Color("#2c3157"),
-	"cream": Color("#dcd3e4"), "wood": Color("#8a5a3a"), "leaf": Color("#1f6b45"), "leaf2": Color("#3b8f4a"), "metal": Color("#c3cbdc"),
-	"steel": Color("#69738f"), "stone": Color("#868ea6"), "gravel": Color("#a3a6b4"), "concrete": Color("#b9bcc6"), "brick": Color("#bf4f3a"), "clay": Color("#c8733f"), "soil": Color("#75452c"),
+	"signal": Color("#8a48dc"), "ink": Color("#12131b"), "white": Color("#dcdde2"), "black": Color("#15161a"), "dark": Color("#2b2e3a"),
+	"cream": Color("#ddd2c4"), "wood": Color("#8f5c39"), "leaf": Color("#1f6b45"), "leaf2": Color("#3b8f4a"), "metal": Color("#c6cad2"),
+	"steel": Color("#777d8a"), "stone": Color("#8b8e98"), "gravel": Color("#a5a6ac"), "concrete": Color("#c0c1c6"), "brick": Color("#bf4f3a"), "clay": Color("#c8733f"), "soil": Color("#75452c"),
 	"land": Color("#3ecf6a"), "ice": Color("#bfe8ff"), "glass": Color("#3f8fa8"), "warm": Color("#ffb84d"), "skin": Color("#e3b48c"),
 	"sack": Color("#a87f4f"), "red": Color("#d83c3c"), "yellow": Color("#e9a52b"), "green": Color("#46d07f"),
 }

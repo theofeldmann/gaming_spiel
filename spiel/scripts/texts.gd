@@ -21,7 +21,7 @@ const D := {
 	"resume": ["Weiter graben", "Keep digging"],
 	"report": ["Testbericht kopieren", "Copy test report"],
 	"report_ok": ["Kopiert. Du kannst ihn jetzt mit Strg+V einfügen.", "Copied. Paste it with Ctrl+V."],
-	"title_sub": ["Testversion 1", "Test version 1"],
+	"title_sub": ["Testversion 2", "Test version 2"],
 	"vol": ["Geräusche", "Sound effects"],
 	"music": ["Musik", "Music"],
 	"mouse": ["Maus-Tempo", "Mouse speed"],
@@ -46,7 +46,8 @@ const D := {
 	"you": ["Hier gräbst du", "You dig here"],
 	"spoon": ["Teelöffel", "Teaspoon"],
 	"spade": ["Spaten", "Spade"],
-	"e": ["Erde", "Soil"], "l": ["Lehm", "Clay"], "z": ["Ziegel", "Bricks"],
+	"hammer": ["Presslufthammer", "Jackhammer"], "digger": ["Minibagger", "Mini digger"],
+	"e": ["Erde", "Soil"], "l": ["Lehm", "Clay"], "z": ["Ziegel", "Bricks"], "s": ["Stein", "Stone"], "k": ["Kies", "Gravel"], "b": ["Beton", "Concrete"],
 	"and": [" und ", " and "],
 	# Beschriftungen an der Zentrale
 	"s_sell": ["Verkaufen", "Sell"], "s_build": ["Einbauen", "Build"], "s_shop": ["Laden", "Shop"], "s_launch": ["Start", "Launch"], "s_press": ["Ziegelpresse", "Brick press"], "s_out": ["Ziegel", "Bricks"], "s_winch": ["Winde", "Winch"],
@@ -75,17 +76,32 @@ const D := {
 	# Warum etwas nicht geht
 	"f_full": ["Voll! Bring die Beute zur Zentrale.", "Full! Take the loot to the hideout."],
 	"f_clay": ["Lehm. Dafür brauchst du den Spaten aus dem Laden.", "Clay. You need the spade from the shop."],
-	"f_stone": ["Stein. Dafür gibt es im nächsten Kapitel den Presslufthammer.", "Stone. The jackhammer comes in the next chapter."],
+	"f_stone": ["Stein. Dafür brauchst du den Presslufthammer aus dem Skilltree.", "Stone. You need the jackhammer from the skill tree."],
+	"f_ore": ["Erz. Dafür kommt in Kapitel 3 der Bohrer.", "Ore. The drill comes in chapter 3."],
+	"f_building": ["Hier steht etwas von dir. Mit B kannst du es abreißen.", "Something of yours is here. Press B to remove it."],
 	"f_water": ["Das Meer klaust du in einem späteren Kapitel.", "You steal the sea in a later chapter."],
 	"f_blocked": ["Hier wohnt noch jemand.", "Somebody still lives here."],
 	"f_hq": ["Hier steht deine Zentrale. Mit Q holst du sie woanders hin.", "Your hideout is here. Press Q to move it."],
 	"f_hq_place": ["Hier ist kein Platz für die Zentrale.", "No room for the hideout here."],
 	"f_no_cracker": ["Keine Böller mehr. Im Laden gibt es neue.", "Out of firecrackers. Buy more in the shop."],
-	# Laden
-	"shop": ["Laden", "Shop"],
+	# Laden, Upgrades und Skilltree
+	"shop": ["Laden", "Shop"], "tab_buy": ["Kaufen", "Buy"], "tab_up": ["Upgrades", "Upgrades"], "tab_tree": ["Skilltree", "Skill tree"],
 	"shop_sub": ["Alles beinahe ehrlich erworben", "Almost honestly acquired"],
+	"up_sub": ["Macht besser, was du schon hast", "Improves what you already own"],
+	"tree_sub": ["Erst freischalten, dann im Laden kaufen oder mit B bauen", "Unlock first, then buy in the shop or build with B"],
 	"shop_need": ["Noch %d €", "%d € short"],
-	"shop_next": ["Als Nächstes", "Coming next"],
+	"shop_empty": ["Gerade gibt es nichts Neues. Schalte im Skilltree etwas frei.", "Nothing new right now. Unlock something in the skill tree."],
+	"shop_build": ["Förderbänder und Maschinen baust du draußen mit der Taste B.", "Build belts and machines outside with the B key."],
+	"up_empty": ["Noch keine Upgrades. Schalte im Skilltree „Kraft und Tempo“ frei.", "No upgrades yet. Unlock “Power and speed” in the skill tree."],
+	"up_max": ["Voll ausgebaut", "Maxed out"], "up_now": ["Jetzt %s", "Now %s"], "up_next": ["danach %s", "then %s"],
+	"tree_open": ["Frei", "Unlocked"], "tree_locked": ["Gesperrt", "Locked"], "tree_later": ["Kapitel 3", "Chapter 3"],
+	"tree_free": ["Gratis", "Free"],
+	"tree_hint": ["Fahr mit der Maus über ein Feld, um mehr zu lesen. Leuchtende Felder kannst du sofort freischalten.", "Hover a tile to read more. Glowing tiles can be unlocked right away."],
+	"tree_do_buy": ["Danach gibt es das im Laden für %d €.", "Then buy it in the shop for %d €."],
+	"tree_do_build": ["Danach baust du es mit B, ein Stück kostet %d €.", "Then build it with B, %d € each."],
+	"tree_do_up": ["Danach stehen die Stufen unter „Upgrades“.", "Then find the levels under “Upgrades”."],
+	"tree_needs": ["Schalte zuerst frei: %s", "Unlock first: %s"],
+	"row_0": ["Graben", "Digging"], "row_1": ["Tragen", "Carrying"], "row_2": ["Maschinen", "Machines"], "row_3": ["Automatik", "Automation"], "row_4": ["Verbessern", "Improving"],
 	"i_bag": ["Beutesack", "Loot sack"], "i_bag_d": ["Trägt 25 statt 10.", "Carries 25 instead of 10."],
 	"i_spade": ["Spaten", "Spade"], "i_spade_d": ["Gräbt viermal so viel und kommt durch Lehm.", "Digs four times as much and gets through clay."],
 	"i_barrow": ["Schubkarre", "Wheelbarrow"], "i_barrow_d": ["Trägt 100 und rollt dir von allein hinterher.", "Carries 100 and rolls after you."],
@@ -93,11 +109,64 @@ const D := {
 	"i_cracker": ["Böller", "Firecrackers"], "i_cracker_d": ["Fünf Stück. Reißen ein großes Loch. Wurf mit Rechtsklick.", "Five of them. Blow a big hole. Throw with right click."],
 	"i_refill": ["Fünf neue Böller", "Five more firecrackers"], "i_refill_d": ["Nachschub für die nächste Grube.", "Supplies for the next pit."],
 	"i_boots": ["Sprungstiefel", "Spring boots"], "i_boots_d": ["Du springst hoch wie ein Hausdach.", "Jump as high as a rooftop."],
+	"i_hammer": ["Presslufthammer", "Jackhammer"], "i_hammer_d": ["Rattert durch Stein, zwei Meter tiefer als der Spaten.", "Rattles through stone, two metres deeper than the spade."],
+	"i_rocket": ["Raketenrucksack", "Rocket pack"], "i_rocket_d": ["Leertaste in der Luft gedrückt halten und fliegen.", "Hold space in mid-air to fly."],
+	"i_digger": ["Minibagger", "Mini digger"], "i_digger_d": ["Mit F einsteigen. Gräbt riesige Löcher und fasst 300.", "Press F to get in. Digs huge holes and holds 300."],
+	"i_drill": ["Bohrer", "Drill"], "i_drill_d": ["Kommt in Kapitel 3. Damit geht es an die Erze.", "Comes in chapter 3. It gets you to the ores."],
+	"i_belt": ["Förderband", "Conveyor belt"], "i_belt_d": ["Dazu gehören Packstation und Verladerampe. Trägt Kisten von allein zur Station.", "Comes with packing station and loading ramp. Carries crates to the station."],
+	"i_packer": ["Packstation", "Packing station"], "i_packer_d": ["Kipp deine Ladung hinein. Sie kommt in Kisten aufs Band.", "Tip your load in. It goes onto the belt in crates."],
+	"i_ramp": ["Verladerampe", "Loading ramp"], "i_ramp_d": ["Ziel der Bänder: baut ein, was die Station braucht, und verkauft den Rest.", "Where belts end: builds what the station needs and sells the rest."],
+	"i_autopress": ["Pressautomat", "Auto press"], "i_autopress_d": ["Macht aus 10 Lehm 5 Ziegel, ganz von allein.", "Turns 10 clay into 5 bricks on its own."],
+	"i_crusher": ["Brecher", "Crusher"], "i_crusher_d": ["Zermalmt 10 Stein zu 10 Kies.", "Crushes 10 stone into 10 gravel."],
+	"i_mixer": ["Betonmischer", "Concrete mixer"], "i_mixer_d": ["Mischt 5 Kies und 5 Lehm zu 5 Beton.", "Mixes 5 gravel and 5 clay into 5 concrete."],
+	"i_robot1": ["Grabroboter", "Digger robot"], "i_robot1_d": ["Gräbt die 8 Felder um seine Station leer und füllt das Band.", "Empties the 8 cells around its dock and fills the belt."],
+	"i_robot2": ["Großer Grabroboter", "Big digger robot"], "i_robot2_d": ["Gräbt 24 Felder leer, auch Stein.", "Empties 24 cells, stone included."],
+	"i_wind": ["Windrad", "Wind turbine"], "i_wind_d": ["Strom für fünf weitere Maschinen.", "Power for five more machines."],
+	"i_splitter": ["Weiche", "Splitter"], "i_splitter_d": ["Verteilt Kisten reihum auf bis zu drei Bänder.", "Spreads crates over up to three belts."],
+	"i_sorter": ["Sortierer", "Sorter"], "i_sorter_d": ["Ein Material fährt geradeaus, alles andere zur Seite. Mit E wählen.", "One material goes straight, the rest to the sides. Choose with E."],
+	"i_u_dig": ["Kraft und Tempo", "Power and speed"], "i_u_dig_d": ["Upgrades für alle Werkzeuge: mehr pro Stich und schneller.", "Upgrades for all tools: more per strike, and faster."],
+	"i_u_carry": ["Platz und Beine", "Room and legs"], "i_u_carry_d": ["Upgrades fürs Tragen und Laufen.", "Upgrades for carrying and walking."],
+	"i_u_wide": ["Breite und Reichweite", "Width and reach"], "i_u_wide_d": ["Upgrades für breitere Löcher und längere Arme.", "Upgrades for wider holes and longer arms."],
+	"i_u_trade": ["Handel", "Trade"], "i_u_trade_d": ["Upgrades für bessere Preise beim Verkaufen und Kaufen.", "Upgrades for better selling and buying prices."],
+	"i_u_auto": ["Fabrik-Tuning", "Factory tuning"], "i_u_auto_d": ["Upgrades für Bänder, Maschinen und Roboter.", "Upgrades for belts, machines and robots."],
+	"u_power": ["Kraft", "Power"], "u_power_d": ["Mehr Erde pro Stich", "More soil per strike"],
+	"u_speed": ["Tempo", "Speed"], "u_speed_d": ["Weniger Zeit pro Stich", "Less time per strike"],
+	"u_room": ["Platz", "Room"], "u_room_d": ["Mehr in Sack, Karre und Bagger", "More in sack, barrow and digger"],
+	"u_legs": ["Beine", "Legs"], "u_legs_d": ["Schneller laufen und fahren", "Walk and drive faster"],
+	"u_wide": ["Breite", "Width"], "u_wide_d": ["Breitere Löcher, noch mehr pro Stich", "Wider holes, even more per strike"],
+	"u_reach": ["Reichweite", "Reach"], "u_reach_d": ["Weiter entfernt graben, in Metern", "Dig further away, in metres"],
+	"u_price": ["Hehler-Freunde", "Fence friends"], "u_price_d": ["Mehr Geld für alles, was du verkaufst", "More money for everything you sell"],
+	"u_cheap": ["Mengenrabatt", "Bulk discount"], "u_cheap_d": ["Laden, Upgrades und Gebäude werden billiger", "Shop, upgrades and buildings get cheaper"],
+	"u_beltspeed": ["Bandtempo", "Belt speed"], "u_beltspeed_d": ["Alle Bänder laufen schneller", "All belts run faster"],
+	"u_machine": ["Maschinentempo", "Machine speed"], "u_machine_d": ["Pressen, Brecher und Mischer arbeiten schneller", "Presses, crushers and mixers work faster"],
+	"u_robot": ["Roboterkraft", "Robot power"], "u_robot_d": ["Grabroboter graben schneller", "Digger robots dig faster"],
+	"tech_ok": ["%s freigeschaltet", "%s unlocked"],
+	"tech_buy": ["Jetzt gibt es das im Laden.", "Now available in the shop."], "tech_build": ["Drück B, um es zu bauen.", "Press B to build it."], "tech_up": ["Die Stufen findest du unter „Upgrades“.", "Find the levels under “Upgrades”."],
+	# Bauen
+	"build_head": ["Bauen", "Build"], "k_build": ["Bauen", "Build"], "k_build_end": ["Fertig gebaut", "Done building"], "k_tree": ["Skilltree", "Skill tree"], "k_drive": ["Bagger fahren", "Drive digger"], "k_drive_end": ["Aussteigen", "Get out"],
+	"k_place": ["Bauen, ziehen für Bänder", "Build, drag for belts"], "k_remove": ["Abreißen, Geld zurück", "Remove, full refund"], "k_turn": ["Drehen", "Rotate"], "k_pick": ["Auswählen", "Select"], "mouse_left": ["Linksklick", "Left click"], "mouse_wheel": ["Mausrad", "Mouse wheel"],
+	"c_water": ["Im Meer kannst du nichts bauen.", "You cannot build in the sea."], "c_blocked": ["Hier wohnt noch jemand.", "Somebody still lives here."], "c_hq": ["Hier steht die Zentrale.", "The hideout is here."], "c_taken": ["Hier steht schon etwas.", "Something is already here."],
+	"c_money": ["Dafür fehlt dir Geld.", "Not enough money."], "c_robots": ["Mehr als 60 Roboter gehen nicht.", "No more than 60 robots."], "c_locked": ["Erst im Skilltree freischalten.", "Unlock it in the skill tree first."],
+	"p_pack": ["Ladung hineinkippen: %s", "Tip in your load: %s"], "p_pack_none": ["Packstation: Bring deine Ladung hierher. Vorrat: %d", "Packing station: bring your load here. Stock: %d"],
+	"p_sorter": ["Geradeaus: %s. Drücken zum Wechseln", "Straight ahead: %s. Press to change"],
+	"p_ramp": ["Verladerampe: %d € in der letzten Minute", "Loading ramp: %d € in the last minute"],
+	"p_robot": ["%s: noch %d Einheiten in Reichweite", "%s: %d units left in range"],
+	"p_machine": ["%s: %d %% Tempo", "%s: %d %% speed"],
+	"p_power": ["Windrad: Strom %d von %d benutzt", "Wind turbine: %d of %d power used"],
+	"p_drive": ["Einsteigen", "Get in"],
+	"w_empty": ["Alles leer. Setz mich um!", "All dug out. Move me!"], "w_stuck": ["Ausgang ist verstopft", "Output is blocked"], "w_wait": ["Wartet auf %s", "Waiting for %s"], "w_power": ["Zu wenig Strom", "Not enough power"],
+	"robot_empty": ["Ein Grabroboter ist fertig. Bau ihn mit B woanders auf.", "A digger robot is done. Move it with B."],
+	"power_info": ["Strom %d / %d", "Power %d / %d"], "income": ["Fabrik: %d € pro Minute", "Factory: %d € per minute"],
+	"example": ["Fabrik ansehen (Beispiel)", "See a factory (example)"], "example_hi": ["Beispiel-Fabrik", "Example factory"], "example_hi_d": ["Hier ist alles schon freigeschaltet. Drück B und bau los. Dein Spielstand bleibt unberührt.", "Everything is unlocked here. Press B and build. Your save stays untouched."],
+	"quality": ["Grafik", "Graphics"], "q_2": ["Hoch", "High"], "q_1": ["Mittel", "Medium"], "q_0": ["Niedrig", "Low"], "q_down": ["Die Grafik ist jetzt auf „%s“, damit es flüssig läuft.", "Graphics are now set to “%s” to keep things smooth."],
 	# Stationsteile
 	"b_antenna": ["Antenne", "Antenna"], "b_antenna_d": ["Hehler funken dir jetzt Bestellungen. Sie zahlen doppelt.", "Fences now radio you orders. They pay double."],
 	"b_door": ["Ladetür", "Loading door"], "b_door_d": ["Die Kapsel startet ab jetzt von allein.", "The capsule now launches on its own."],
 	"b_guest": ["Gästezimmer", "Guest room"], "b_guest_d": ["Jetzt ist Platz für ein ganzes Haus. Hol dir das Gartenhaus!", "Room for a whole house now. Go get the garden house!"],
 	"b_balcony": ["Balkon", "Balcony"], "b_balcony_d": ["Herr Krause gießt schon die Blumen.", "Mr. Krause is watering the flowers already."],
+	"b_store": ["Lagerhalle", "Warehouse"], "b_store_d": ["Mehr Platz zum Feilschen: Alles bringt 10 % mehr Geld.", "More room to haggle: everything sells for 10 % more."],
+	"b_yard": ["Werft", "Shipyard"], "b_yard_d": ["Maschinen und Roboter arbeiten 25 % schneller.", "Machines and robots work 25 % faster."],
+	"b_dome": ["Glaskuppel", "Glass dome"], "b_dome_d": ["Dein Tresor hat jetzt ein Dach aus Sternen.", "Your vault now has a roof of stars."],
 	"b_ready": ["%s fertig", "%s finished"],
 	"unlocked": ["%s gekauft", "%s bought"],
 	# Ziele
@@ -105,6 +174,8 @@ const D := {
 	"g_dig": ["Halte die linke Maustaste gedrückt und grab los.", "Hold the left mouse button and dig."],
 	"g_first_full": ["Deine Taschen sind voll. Geh zur Zentrale und drück bei „Verkaufen“ E.", "Your pockets are full. Go to the hideout and press E at “Sell”."],
 	"g_first_fill": ["Grab weiter, bis deine Taschen voll sind.", "Keep digging until your pockets are full."],
+	"g_tree": ["Skilltree (Taste K): „%s“ freischalten", "Skill tree (K): unlock “%s”"], "g_tree_head": ["Neu", "New"],
+	"g_belt": ["Drück B und bau eine Packstation, ein Band und am Ende eine Verladerampe.", "Press B and build a packing station, a belt and a loading ramp at the end."], "g_robot": ["Drück B und stell einen Grabroboter ans Band.", "Press B and place a digger robot next to a belt."],
 	"g_save": ["%s: %d von %d €", "%s: %d of %d €"],
 	"g_buy": ["%s: Du hast genug Geld. Geh zum Laden.", "%s: You have enough money. Go to the shop."],
 	"g_part": ["%s: Bau noch %s ein.", "%s: Build in %s more."],
@@ -113,7 +184,7 @@ const D := {
 	"g_house_dig": ["Gartenhaus: Grab rundherum tief, %d von %d Stellen.", "Garden house: dig deep all around it, %d of %d spots."],
 	"g_house_hook": ["Gartenhaus: Befestige die Haken, %d von 4.", "Garden house: attach the hooks, %d of 4."],
 	"g_house_lift": ["Gartenhaus: Kurble es an der Winde hoch.", "Garden house: crank it up at the winch."],
-	"g_done": ["Grab so viel du willst. Der Stein kommt im nächsten Kapitel.", "Dig as much as you like. Stone comes next chapter."],
+	"g_done": ["Bau deine Fabrik aus. Die Erze kommen in Kapitel 3.", "Grow your factory. The ores come in chapter 3."],
 	"order_new": ["Neue Bestellung: %d %s, doppelt bezahlt", "New order: %d %s, pays double"],
 	"order_done": ["Bestellung geliefert", "Order delivered"],
 	"zone": ["Gebiet leer. Den Rest holt die Station.", "Area cleared. The station takes the rest."],
@@ -128,7 +199,9 @@ const D := {
 	"k_go": ["Ich hole nur schnell meine Hausschuhe!", "Let me just get my slippers!"],
 	# Schluss
 	"end": ["Dein erstes Haus ist geklaut", "Your first house is stolen"],
-	"end_text": ["Hier endet die Testversion. Im ganzen Spiel geht es weiter: Stein, Erze, Roboter, Förderbänder und am Ende der glühende Kern.", "This is the end of the test version. The full game goes on with stone, ores, robots, conveyor belts and finally the glowing core."],
+	"end_text": ["Kapitel 1 ist geschafft. Jetzt wird es größer: Im Skilltree warten Förderbänder, Roboter, Presslufthammer und Bagger. Damit baust du deine eigene Fabrik.", "Chapter 1 is done. Now it gets bigger: conveyor belts, robots, a jackhammer and a digger wait in the skill tree. Use them to build your own factory."],
+	"end2": ["Die Glaskuppel leuchtet", "The glass dome is glowing"],
+	"end2_text": ["Du hast alles aus Testversion 2 geschafft. Im ganzen Spiel geht es weiter: das Schloss, Erze, Bohrer, Öfen und am Ende der glühende Kern.", "You finished everything in test version 2. The full game goes on with the castle, ores, drills, furnaces and finally the glowing core."],
 	"end_time": ["Spielzeit", "Play time"], "end_dug": ["Abgetragen", "Dug up"], "end_money": ["Verdient", "Earned"],
 	"tons": ["%s t", "%s t"],
 	# Belastungstest
@@ -167,7 +240,16 @@ static func group(s: String) -> String:
 ## "30 Erde und 20 Lehm"
 static func amounts(d: Dictionary) -> String:
 	var parts: PackedStringArray = []
-	for m: String in ["e", "l", "z"]:
+	for m: String in Balance.MATS:
 		if d.get(m, 0.0) >= 0.01:
 			parts.append("%d %s" % [ceili(d[m] - 0.01), t(m)])
+	return t("and").join(parts)
+
+
+## "Kies und Lehm"
+static func names(d: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for m: String in Balance.MATS:
+		if d.get(m, 0.0) > 0.01:
+			parts.append(t(m))
 	return t("and").join(parts)

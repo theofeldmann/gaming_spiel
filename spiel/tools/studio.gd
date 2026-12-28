@@ -12,16 +12,13 @@ func _ready() -> void:
 			var x := a.trim_prefix("--bild=").split(":")
 			dir = x[0]
 			names = x[1].split(",")
-	RenderingServer.render_loop_enabled = false
 	run()
 
 
 func snap(n: String, wait := 14) -> void:
-	RenderingServer.render_loop_enabled = false   # nur die letzten Bilder zeichnen, braucht --fixed-fps
-	for i in wait * 2:
+	for i in mini(wait, 6):
 		await get_tree().process_frame
-	RenderingServer.render_loop_enabled = true
-	for i in 3:
+	for i in 2:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, n], 0.92)
@@ -79,6 +76,41 @@ func run() -> void:
 						look(d, Geo.offset(d, 0, 10), -0.1)
 						break
 				await snap(n)
+			"fabrik", "fabrik2", "fabrik3":
+				main._open_example()
+				var f := {"fabrik": [Vector2(-7.5, -11.5), Vector2(4.0, -4.0), -0.24], "fabrik2": [Vector2(-7.0, -8.0), Vector2(1.0, -4.0), -0.35], "fabrik3": [Vector2(3.0, -10.5), Vector2(9.0, -5.0), -0.25]}
+				for i in 1500:
+					main.state.tick(0.05)
+				look(Geo.offset(a, f[n][0].x, f[n][0].y), Geo.offset(a, f[n][1].x, f[n][1].y), f[n][2])
+				if is_instance_valid(main.hud.banner):
+					main.hud.banner.visible = false
+				await snap(n, 20)
+			"baum":
+				main._open_example()
+				main.state.unlocked = {"bag": true, "spade": true, "barrow": true, "cracker": true, "u_dig": true}
+				main.state.money = 100.0
+				for i in 4: await get_tree().process_frame
+				main.open_window("shop", "tree")
+				await snap(n, 20)
+			"upgrades", "laden":
+				main._open_example()
+				main.state.ups = {"power": 3, "speed": 2, "room": 6}
+				main.state.owned = {"bag": true, "spade": true}
+				main.state.money = 900.0
+				for i in 4: await get_tree().process_frame
+				main.open_window("shop", "up" if n == "upgrades" else "buy")
+				await snap(n, 10)
+			"bauen":
+				main._open_example()
+				look(Geo.offset(a, -4, -13), Geo.offset(a, 6, 0), -0.4)
+				for i in 4: await get_tree().process_frame
+				main.set_build(true)
+				await snap(n, 10)
+			"bagger":
+				main._open_example()
+				look(Geo.offset(a, 4, -14), Geo.offset(a, 4, 0), -0.25)
+				main.toggle_drive()
+				await snap(n, 30)
 			"all":
 				main.start_play()
 				hole(Geo.offset(a, 0.5, 3.5), 12.0, 2.0)

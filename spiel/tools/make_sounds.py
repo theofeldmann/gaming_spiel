@@ -150,3 +150,25 @@ for bar, (bass, ch) in enumerate(CH):
         put(h, b0 + q, .45, .30 if q % 1 else .14)
 save("music", mus, .6, True)
 print(sorted(os.listdir(OUT)))
+
+# ---- Testversion 2: Stein, Motor, Rakete, Bänder ----
+for i in range(3):
+    x = t(.22)
+    ring = sum(np.sin(2 * np.pi * f * (1 + .03 * i) * x) * np.exp(-x / d) for f, d in [(910, .02), (1480, .014), (2350, .009)])
+    chips = band(noise(len(x)), 900, 5200) * env(x, .002, .035)
+    save("stone%d" % i, fade(ring * .35 + chips * 1.5 + np.sin(2 * np.pi * 95 * x) * env(x, .003, .05) * .8), .75)
+x = t(1.1)
+rev = 38 + 30 * np.minimum(1, x / .35)
+ph = 2 * np.pi * np.cumsum(rev) / SR
+save("engine", fade((np.sign(np.sin(ph)) * .3 + np.sin(ph * 2) * .5 + low(noise(len(x)), 900) * 2.0) * env(x, .05, .6), .01, .2), .7)
+x = t(.34)
+save("jet", fade(band(noise(len(x)), 250, 2600) * (1 + .3 * np.sin(2 * np.pi * 31 * x)), .05, .14), .55)
+n = SR * 4                            # vier Sekunden, nahtlos
+u = np.arange(n) / SR
+hum = sum(a * np.sin(2 * np.pi * f * u) for f, a in [(55, 1), (110, .55), (165, .2), (220, .16)])
+roll = np.zeros(n)
+for k in range(48):                   # Rollen klackern leise
+    p = int(k * n / 48)
+    m = 900
+    roll[p:p + m] += np.sin(2 * np.pi * 420 * np.arange(m) / SR) * np.exp(-np.arange(m) / 160) * (.5 + .3 * (k % 3))
+save("belt", hum * .5 + roll * .5, .5, ogg=True)

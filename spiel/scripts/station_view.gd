@@ -133,7 +133,7 @@ func refresh() -> void:
 				run += state.shell[k][1]
 				k += 1
 			var m: String = state.shell[k][0]
-			var c: Color = MeshBuilder.C[{"e": "soil", "l": "clay", "z": "brick"}[m]]
+			var c: Color = World.mat_color(m)
 			c = c.lightened(0.05 + 0.1 * float((i * 7) % 5) / 5.0) if i % 9 != 4 else Color("#2f9f63")
 			var s: Array = _slots[i]
 			b.panel(s[0] + 0.015, s[1] - 0.015, s[2] + 0.015, s[3] - 0.015, R * 0.94, R * (1.0 + 0.012 * ((i * 5) % 3)), c, 2)
@@ -141,7 +141,9 @@ func refresh() -> void:
 	var heap := MeshBuilder.new()
 	var rng2 := RandomNumberGenerator.new()
 	rng2.seed = 5
-	var total: float = state.loot.e + state.loot.l + state.loot.z
+	var total := 0.0
+	for m: String in state.loot:
+		total += state.loot[m]
 	var count := mini(60, ceili(sqrt(total) * 1.6)) if total > 0.0 else 0
 	for i in count:
 		var p := Vector3(rng2.randf_range(-1, 1), rng2.randf_range(-0.6, 0.5), rng2.randf_range(-1, 1)) * 4.2 + Vector3(2.6, 0.0, 2.6)

@@ -79,9 +79,9 @@ void fragment() {
 		float along = UV.y - belt_phase;
 		float rib = smoothstep(0.30, 0.5, abs(fract(along * 9.0) - 0.5));
 		float v = abs(fract(along * 1.0 + abs(UV.x) * 0.55) - 0.5);
-		float arrow = smoothstep(0.10, 0.075, v) * smoothstep(0.40, 0.36, abs(UV.x));
-		base = mix(vec3(0.030, 0.031, 0.045) * (0.7 + rib * 0.7), vec3(0.42, 0.20, 0.75), arrow * 0.9);
-		em = vec3(0.45, 0.18, 0.9) * arrow * 0.35;
+		float arrow = smoothstep(0.065, 0.045, v) * smoothstep(0.26, 0.23, abs(UV.x));
+		base = mix(vec3(0.030, 0.031, 0.045) * (0.7 + rib * 0.7), vec3(0.22, 0.09, 0.42), arrow * 0.9);
+		em = vec3(0.45, 0.18, 0.9) * arrow * 0.30;
 		rough = 0.8 - rib * 0.2;
 		spec = 0.3;
 	} else if (id == 9) {

@@ -12,12 +12,22 @@ var space_cam := Camera3D.new()
 var title_cam := Camera3D.new()
 var title_thief: MeshInstance3D
 var mode := "title"                    # title, play, space
-var settings := {"vol": 0.8, "music": 0.6, "mouse": 1.0, "fov": 72.0, "full": true, "lang": ""}
+var settings := {"vol": 0.8, "music": 0.6, "mouse": 1.0, "fov": 72.0, "full": true, "lang": "", "quality": 2}
 var spot := {}
 var back_to := ""
 var testing := false                   # Testlauf: keine Datei, kein Vollbild
 var bot: Bot
 var stress := {}
+# Baumodus
+var build_on := false
+var build_at := 0
+var build_turn := 0
+var example := false                   # Beispiel-Fabrik, eigener Spielstand
+var _drag := -1                        # letztes Feld beim Ziehen
+var _removing := false
+var _ghost := MeshInstance3D.new()
+var _ghost_id := ""
+var _slow := 0.0
 
 var _save_t := 0.0
 var _hold := false
@@ -60,6 +70,7 @@ func _ready() -> void:
 
 func _new_world(save: Dictionary) -> void:
 	stop_stress()
+	build_on = false
 	if world != null:
 		world.queue_free()
 		player.queue_free()
@@ -68,10 +79,16 @@ func _new_world(save: Dictionary) -> void:
 	state.event.connect(_on_event)
 	if not save.is_empty():
 		state.from_dict(save)
-	_end_in = 4.0 if state.house_gone and not state.ended else -1.0
+	_end_in = 4.0 if (state.house_gone and not state.ended) or (state.has_part("dome") and not state.ended2) else -1.0
+	if _ghost.get_parent() != null:
+		_ghost.get_parent().remove_child(_ghost)
 	world = World.new()
 	add_child(world)
 	world.setup(state, hud.f7)
+	world.add_child(_ghost)
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost.visible = false
+	set_quality(settings.quality)
 	world.collected.connect(func(m: String) -> void: audio.play("step", 0.35))
 	world.pocketed.connect(func(m: float) -> void:
 		audio.play("pick")
@@ -134,14 +151,16 @@ func resume() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode == "play" and not testing else Input.MOUSE_MODE_VISIBLE
 
 
-func open_window(id: String) -> void:
+func open_window(id: String, tab := "buy") -> void:
 	player.active = false
+	set_build(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	match id:
-		"shop": hud.open_shop(state)
+		"shop": hud.open_shop(state, tab)
 		"pause": hud.open_pause()
 		"settings": hud.open_settings(settings)
 		"end": hud.open_end(state)
+		"end2": hud.open_end(state, true)
 
 
 # ---------- Einstellungen und Speichern ----------
@@ -170,6 +189,35 @@ func _apply_settings() -> void:
 				DisplayServer.window_set_size(Vector2i(1280, 720))
 
 
+## 2 = hoch, 1 = mittel, 0 = niedrig
+func set_quality(q: int) -> void:
+	settings.quality = q
+	var e := world.env
+	e.ssao_enabled = q >= 1
+	e.volumetric_fog_enabled = q >= 2 and RenderingServer.get_current_rendering_method() == "forward_plus"
+	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	get_viewport().scaling_3d_scale = [0.77, 1.0, 1.0][q]
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096][q], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
+	world.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	world.sun.directional_shadow_max_distance = [36.0, 48.0, 60.0][q]
+	world.planet.set_grass([0.25, 0.6, 1.0][q])
+
+
+## Ruckelt es länger, geht die Grafik von allein eine Stufe herunter
+func _watch_speed(dt: float) -> void:
+	if testing or settings.quality == 0 or not stress.is_empty() or state.time < 5.0:
+		return
+	_slow = _slow + dt if dt > 1.0 / 42.0 else maxf(0.0, _slow - dt * 2.0)
+	if _slow > 6.0:
+		_slow = 0.0
+		set_quality(settings.quality - 1)
+		_store_settings()
+		hud.toast(T.t("q_down") % T.t("q_%d" % settings.quality))
+
+
 func _store_settings() -> void:
 	if testing:
 		return
@@ -191,11 +239,13 @@ func save_game() -> void:
 
 
 func report() -> String:
-	var lines: PackedStringArray = ["Steal the Earth, Testversion 1", "Spielzeit: %d:%02d Minuten" % [floori(state.time / 60.0), int(state.time) % 60]]
+	var lines: PackedStringArray = ["Steal the Earth, Testversion 2", "Spielzeit: %d:%02d Minuten" % [floori(state.time / 60.0), int(state.time) % 60]]
 	if _fps_n > 0:
 		lines.append("Bilder pro Sekunde im Schnitt: %d" % roundi(_fps_n / _fps_sum))
 	if state.milestones.has("house_gone"):
 		lines.append("Danach weitergespielt: %d:%02d Minuten" % [floori((state.time - state.milestones.house_gone) / 60.0), int(state.time - state.milestones.house_gone) % 60])
+	lines.append("Grafik: %s, %s" % [T.t("q_%d" % settings.quality), RenderingServer.get_current_rendering_method()])
+	lines.append("Fabrik: %d Gebäude, %d Euro pro Minute" % [state.factory.b.size(), roundi(state.factory.income)])
 	lines.append("Verdient: %d Euro, abgetragen: %s %%" % [state.earned, String.num(state.share() * 100.0, 4)])
 	for m: String in state.milestones:
 		var t: float = state.milestones[m]
@@ -231,6 +281,16 @@ func _on_action(id: String, arg: Variant) -> void:
 			start_play()
 		"new":
 			hud.open_confirm()
+		"example":
+			_open_example()
+		"tab":
+			open_window("shop", arg)
+		"tech":
+			if state.unlock(arg):
+				hud.open_shop(state, "tree")
+		"up":
+			if state.upgrade(arg):
+				hud.open_shop(state, "up")
 		"new_yes":
 			SaveGame.clear()
 			_new_world({})
@@ -251,6 +311,8 @@ func _on_action(id: String, arg: Variant) -> void:
 		"menu":
 			stop_stress()
 			save_game()
+			if example:
+				_leave_example()
 			show_title()
 		"quit":
 			quit_game()
@@ -265,6 +327,8 @@ func _on_action(id: String, arg: Variant) -> void:
 			if arg == "full":
 				settings.full = not settings.full
 				_apply_settings()
+			elif arg == "quality":
+				set_quality((settings.quality + 2) % 3)
 			else:
 				settings.lang = "en" if T.lang == "de" else "de"
 				T.lang = settings.lang
@@ -275,19 +339,196 @@ func _on_action(id: String, arg: Variant) -> void:
 		"buy":
 			if state.buy(arg):
 				world.hq.refresh()
-				if not state.shop_items().is_empty():
-					hud.open_shop(state)
-				else:
-					resume()
+				hud.open_shop(state)
+
+
+# ---------- Beispiel-Fabrik ----------
+
+## Eine fertige kleine Fabrik zum Ansehen. Sie hat einen eigenen Spielstand.
+func _open_example() -> void:
+	example = true
+	SaveGame.suffix = ("_test" if testing else "") + "_beispiel"
+	SaveGame.clear()
+	_new_world({})
+	Example.fill(state)
+	world.settle(true)
+	world.station.refresh()
+	world.hq.refresh()
+	var a := PlanetGrid.START
+	player.teleport(Geo.offset(a, Example.VIEW.x, Example.VIEW.y), Geo.offset(a, Example.LOOK.x, Example.LOOK.y) - a)
+	start_play()
+	hud.show_banner(T.t("example_hi"), T.t("example_hi_d"))
+
+
+func _leave_example() -> void:
+	example = false
+	SaveGame.suffix = "_test" if testing else ""
+	_new_world(SaveGame.read())
+
+
+# ---------- Bauen ----------
+
+func buildable() -> Array:
+	return Balance.BUILD_ORDER.filter(func(id: String) -> bool: return state.unlocked.has(Balance.BUILD[id].tech))
+
+
+func set_build(on: bool) -> void:
+	if on == build_on:
+		return
+	build_on = on and not buildable().is_empty() and not state.driving
+	_drag = -1
+	player.build = build_on
+	_ghost.visible = false
+	world.planet.mat.set_shader_parameter("build_on", 1.0 if build_on else 0.0)
+	if build_on:
+		audio.play("click", 0.6)
+		state.mark("first_build_mode")
+	else:
+		hud.set_build(false, [], 0, state, "")
+
+
+func build_id() -> String:
+	var ids := buildable()
+	build_at = clampi(build_at, 0, ids.size() - 1)
+	return ids[build_at]
+
+
+func build_dir(t: int) -> int:
+	return (state.factory.dir_of_view(t, player.fwd) + build_turn) % 4
+
+
+func _build_tick() -> void:
+	var ids := buildable()
+	var id := build_id()
+	var t := player.far_cell
+	var note := ""
+	_ghost.visible = t >= 0
+	if t >= 0:
+		var why := state.factory.can_place(t, id)
+		if why != "" and not (why == "taken" and _drag >= 0):
+			note = T.t("c_" + why)
+		if _ghost_id != id:
+			_ghost_id = id
+			_ghost.mesh = world.factory.meshes(id)[0]
+			if _ghost.material_override == null:
+				_ghost.material_override = MeshBuilder.material().duplicate()
+		_ghost.transform = world.factory.stand(t, build_dir(t))
+		_ghost.material_override.set_shader_parameter("ghost", Color(0.75, 0.48, 1.0, 1.0) if why == "" else Color(1.0, 0.25, 0.2, 1.0))
+		_ghost.visible = why != "taken"
+		var reach: int = Balance.BUILD[id].get("range", 0)
+		world.planet.aim(state.grid.surface(PlanetGrid.cell_dir(t)), true, (reach + 0.5) * FactoryModels.W if reach > 0 else 0.8)
+		if _removing and state.factory.b.has(t):
+			_remove_at(t)
+		elif _drag >= 0 and t != _drag:
+			_drag_to(t)
+	else:
+		world.planet.aim(Vector3.ZERO, false)
+	hud.set_build(true, ids, build_at, state, note)
+
+
+func _place_at(t: int, id: String, dir: int) -> bool:
+	if not state.factory.place(t, id, dir):
+		return false
+	audio.play("hook", 0.45, 0.12)
+	var d := PlanetGrid.cell_dir(t)
+	for i in 3:
+		world.smoke(state.grid.surface(d) + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5), 0.2)
+	return true
+
+
+func build_click() -> void:
+	var t := player.far_cell
+	if t < 0:
+		return
+	var id := build_id()
+	if state.factory.b.has(t) and id == "belt":
+		_drag = t                      # ab hier weiterziehen
+		return
+	var why := state.factory.can_place(t, id)
+	if why != "":
+		hud.toast(T.t("c_" + why), Color("#ffd98a"))
+		audio.play("full", 0.5, 0.0, 0.3)
+		return
+	_place_at(t, id, build_dir(t))
+	_drag = t if id == "belt" else -1
+
+
+## Band ziehen: jedes neue Feld bekommt seine Richtung vom Weg der Maus
+func _drag_to(t: int) -> void:
+	var f := state.factory
+	for i in 24:
+		if _drag == t:
+			return
+		var best := 0                  # ein Schritt auf das Ziel zu
+		var near := 1e9
+		for k in 4:
+			var gap := Geo.dist(PlanetGrid.cell_dir(f.step(_drag, k)[0]), PlanetGrid.cell_dir(t))
+			if gap < near - 0.01:
+				near = gap
+				best = k
+		var to: Array = f.step(_drag, best)
+		if f.b.has(_drag) and f.b[_drag].id == "belt":
+			f.turn(_drag, best)
+		if f.b.has(to[0]):
+			_drag = to[0] if f.b[to[0]].id == "belt" else -1
+			if _drag < 0:
+				return
+			continue
+		if not _place_at(to[0], "belt", to[1]):
+			_drag = -1
+			return
+		_drag = to[0]
+
+
+func _remove_at(t: int) -> void:
+	var p := state.grid.surface(PlanetGrid.cell_dir(t))
+	if state.factory.remove(t):
+		audio.play("whoosh", 0.4)
+		world.burst(p + p.normalized() * 0.4, Color("#a566f0"), 5, 2.4, 0.5)
+		hud.pulse_money()
+
+
+func toggle_drive() -> void:
+	if not state.has("digger"):
+		return
+	set_build(false)
+	if state.driving:
+		var d := (player.pos + player.fwd * 3.2).normalized()
+		state.digger_dir = player.up()
+		state.driving = false
+		if not state.grid.water_at(d):
+			player.teleport(d, player.fwd)
+		audio.play("whoosh", 0.4)
+	else:
+		state.driving = true
+		audio.play("engine", 0.8, 0.0)
+	world.settle(false, player.up())
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and player.active and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.turn(e.relative)
+	elif e is InputEventMouseButton and build_on and player.active:
+		mouse_build(e.button_index, e.pressed)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and player.active:
 		throw_cracker()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		press(e.physical_keycode)
+
+
+func mouse_build(button: int, down: bool) -> void:
+	match button:
+		MOUSE_BUTTON_LEFT:
+			if down:
+				build_click()
+			else:
+				_drag = -1
+		MOUSE_BUTTON_RIGHT:
+			_removing = down
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if down:
+				build_at = posmod(build_at + (1 if button == MOUSE_BUTTON_WHEEL_DOWN else -1), buildable().size())
+				audio.play("click", 0.4)
 
 
 func press(k: int) -> void:
@@ -307,6 +548,8 @@ func press(k: int) -> void:
 				resume()
 			elif mode == "space":
 				toggle_space()
+			elif build_on:
+				set_build(false)
 			else:
 				open_window("pause")
 		KEY_TAB:
@@ -320,8 +563,34 @@ func press(k: int) -> void:
 		KEY_Q:
 			if player.active:
 				fetch_hq()
+		KEY_K:
+			if hud.window_id == "shop":
+				resume()
+			elif player.active:
+				open_window("shop", "tree")
+		KEY_B:
+			if player.active:
+				if buildable().is_empty():
+					hud.toast(T.t("c_locked"), Color("#ffd98a"))
+				else:
+					set_build(not build_on)
+		KEY_R:
+			if build_on:
+				build_turn = (build_turn + 1) % 4
+				audio.play("click", 0.5)
+				if player.far_cell >= 0 and state.factory.b.has(player.far_cell):
+					state.factory.turn(player.far_cell, (state.factory.b[player.far_cell].dir + 1) % 4)
+		KEY_F:
+			if player.active:
+				toggle_drive()
 		KEY_F3:
 			hud.fps.visible = not hud.fps.visible
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0:
+			if build_on:
+				var i := 9 if k == KEY_0 else k - KEY_1
+				if i < buildable().size():
+					build_at = i
+					audio.play("click", 0.4)
 		KEY_F10:
 			if player.active and stress.is_empty():
 				start_stress()
@@ -333,6 +602,7 @@ func toggle_space() -> void:
 	if _busy:
 		return
 	_busy = true
+	set_build(false)
 	player.active = false
 	var t := create_tween()
 	t.tween_property(hud.fade, "color:a", 1.0, 0.16)
@@ -405,14 +675,25 @@ func _on_hit(cell: int, p: Vector3) -> void:
 			world.burst(p, Color("#eef4ff"), 4, 1.6, 0.35)
 		hud.toast(T.t("f_" + f), Color("#ffd98a"))
 		return
-	if r.e + r.l < 0.01:
+	var m := "e"
+	var sum := 0.0
+	for k: String in state.carry:
+		sum += r[k]
+		if r[k] > r[m]:
+			m = k
+	if sum < 0.01:
 		return
-	var m := "l" if r.l > r.e else "e"
-	var big := state.has("spade")
-	audio.play("dig_" + m, 0.9 if big else 0.6)
+	var id := state.tool_id()
+	var big := id != "spoon"
+	if m == "s":
+		audio.play("stone", 0.8 if id != "hammer" else 0.45, 0.12, 0.05)
+	else:
+		audio.play("dig_" + m, 0.9 if big else 0.6)
+	if id == "digger":
+		audio.play("boom", 0.22, 0.1)
 	player.show_load(World.mat_color(m))
-	player.kick(0.7 if big else 0.35)
-	world.dig_bits(p, m, 14 if big else 6, player.eye())
+	player.kick({"spoon": 0.35, "spade": 0.7, "hammer": 0.25, "digger": 1.2}[id])
+	world.dig_bits(p, m, {"spoon": 6, "spade": 14, "hammer": 6, "digger": 30}[id], player.eye())
 	if was < 0.05 or big:
 		world.settle(false, player.up())
 
@@ -431,6 +712,12 @@ func _spots() -> Array:
 				if not state.hooks[i]:
 					out.append({"id": "hook", "arg": i, "pos": world.spot_hook(i)})
 		out.append({"id": "winch", "pos": world.spot_winch()})
+	if state.has("digger") and not state.driving and state.digger_dir != Vector3.ZERO and Geo.dist(player.up(), state.digger_dir) < 6.0:
+		out.append({"id": "drive", "pos": state.grid.surface(state.digger_dir) + state.digger_dir * 1.4})
+	if not state.factory.b.is_empty():
+		for t in state.factory.range_cells(PlanetGrid.cell_at(player.up()), 2):
+			if state.factory.b.has(t) and state.factory.b[t].id not in ["belt", "splitter"]:
+				out.append({"id": "plant", "arg": t, "pos": world.factory.foot(t) + PlanetGrid.cell_dir(t) * 1.0})
 	for p: Dictionary in world.near_props(player.up(), 3.2):
 		out.append({"id": p.kind, "arg": p, "pos": state.grid.surface(p.d) + p.d * (1.4 if p.kind == "tree" else 0.25)})
 	return out
@@ -443,7 +730,7 @@ func _find_spot() -> void:
 	var look := player.look_dir()
 	for s: Dictionary in _spots():
 		var to: Vector3 = s.pos - eye
-		var reach := 3.4 if s.id != "flower" else 2.4
+		var reach := 2.4 if s.id == "flower" else (4.6 if s.id == "drive" else 3.4)
 		if to.length() > reach:
 			continue
 		var dot := look.dot(to.normalized())
@@ -503,11 +790,38 @@ func _prompt(s: Dictionary) -> Array:
 			return [T.t("p_hook"), true]
 		"winch":
 			return [T.t("p_winch"), true] if state.house_step() == "lift" else [T.t("p_winch_none"), false]
+		"drive":
+			return [T.t("p_drive"), true]
+		"plant":
+			return _plant_prompt(s.arg)
 		"tree":
 			return [T.t("p_tree") % Balance.TREE_MONEY, true]
 		"flower":
 			return [T.t("p_flower") % Balance.FLOWER_MONEY, true]
 	return ["", false]
+
+
+func _plant_prompt(t: int) -> Array:
+	var f := state.factory
+	if not f.b.has(t):
+		return ["", false]
+	var x: Dictionary = f.b[t]
+	match x.id:
+		"packer":
+			return [T.t("p_pack") % T.amounts(Hud._whole(state.carry)), true] if state.carried() >= 1.0 else [T.t("p_pack_none") % roundi(f.stock(x)), false]
+		"sorter":
+			return [T.t("p_sorter") % T.t(x.mat), true]
+		"ramp":
+			return [T.t("p_ramp") % roundi(f.income), false]
+		"wind":
+			return [T.t("p_power") % [f.demand, f.supply], false]
+		"robot1", "robot2":
+			var left := 0.0
+			for n in f.range_cells(t, Balance.BUILD[x.id].range):
+				if state.can_dig(n):
+					left += maxf(0.0, Balance.BUILD[x.id].depth - state.grid.dug[n]) * Balance.UNITS_PER_M
+			return [T.t("p_robot") % [T.t("i_" + x.id), roundi(left)], false]
+	return [T.t("p_machine") % [T.t("i_" + x.id), roundi(f.speed(x.id) * 100.0)], false]
 
 
 func interact() -> void:
@@ -547,6 +861,16 @@ func interact() -> void:
 		"hook":
 			if state.hook(spot.arg):
 				audio.play("hook")
+		"drive":
+			toggle_drive()
+		"plant":
+			var x: Dictionary = state.factory.b.get(spot.arg, {})
+			if x.get("id", "") == "packer" and state.factory.fill(spot.arg) > 0.0:
+				audio.play("pour", 0.9)
+				_pour()
+			elif x.get("id", "") == "sorter":
+				x.mat = Balance.MATS[(Balance.MATS.find(x.mat) + 1) % Balance.MATS.size()]
+				audio.play("click")
 		"tree", "flower":
 			world.take(spot.arg)
 			world.settle(false, player.up())
@@ -594,6 +918,8 @@ func fetch_hq() -> void:
 	var d := (player.pos + player.fwd * 6.5).normalized()
 	var ok := not state.grid.water_at(d) and (state.house_gone or Geo.dist(d, world.house_dir) > 7.5)
 	for t in state.cells_near(d, Balance.HQ_RADIUS):
+		if state.factory.b.has(t):
+			ok = false
 		if state.grid.blocked.has(t) and not PlanetGrid.cell_dir(t).is_equal_approx(world.house_dir):
 			ok = false
 	if not ok:
@@ -626,12 +952,53 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			world.station.refresh()
 			audio.play("jingle")
 			hud.show_banner(T.t("b_ready") % T.t("b_" + d.id), T.t("b_%s_d" % d.id))
+			if d.id == "dome":
+				_end_in = 7.0
 			save_game()
 		"bought":
 			audio.play("buy")
+			if d.id == "digger":
+				state.digger_dir = _free_near(state.hq_dir, 8.0)
 			if d.id != "refill":
 				hud.show_banner(T.t("unlocked") % T.t("i_" + d.id), T.t("i_%s_d" % d.id))
 			save_game()
+		"tech":
+			audio.play("jingle", 0.7)
+			hud.toast(T.t("tech_ok") % T.t("i_" + d.id), Hud.VIOLET)
+			hud.toast(T.t("tech_" + GameState.tech(d.id).kind))
+			save_game()
+		"upgraded":
+			audio.play("buy")
+		"placed":
+			world.factory.touch()
+			if d.id != "":
+				for p: Dictionary in world.near_props(PlanetGrid.cell_dir(d.cell), 1.1):
+					world.take(p)
+				world.settle(false, PlanetGrid.cell_dir(d.cell))
+		"removed":
+			world.factory.touch()
+		"robot_empty":
+			hud.toast(T.t("robot_empty"), Color("#ffd98a"))
+			audio.play("order", 0.6)
+		"robot_dig":
+			world.factory.touch()
+			var rp := state.grid.surface(PlanetGrid.cell_dir(d.at))
+			if rp.distance_to(player.pos) < 34.0:
+				world.dig_bits(rp, d.mat, 3, rp + rp.normalized())
+				if rp.distance_to(player.pos) < 12.0:
+					audio.play("stone" if d.mat == "s" else "dig_" + d.mat, 0.18, 0.15, 0.12)
+		"ramp":
+			var up := PlanetGrid.cell_dir(d.cell)
+			world.launch_capsule(world.factory.foot(d.cell) + up * 2.2, up)
+			audio.play("launch", clampf(0.6 - Geo.dist(up, player.up()) / 60.0, 0.08, 0.6))
+		"worked":
+			var wd := PlanetGrid.cell_dir(d.cell)
+			if Geo.dist(wd, player.up()) < 12.0:
+				var what: String = state.factory.b[d.cell].id
+				audio.play("stamp" if what == "autopress" else "stone", 0.3, 0.1, 0.1)
+				if what == "crusher":
+					for i in 3:
+						world.smoke(world.factory.foot(d.cell) + wd * 1.7, 0.25)
 		"order_new":
 			audio.play("order")
 			hud.toast(T.t("order_new") % [state.order.n, T.t(state.order.mat)], Hud.VIOLET)
@@ -652,6 +1019,15 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			save_game()
 
 
+func _free_near(d: Vector3, r: float) -> Vector3:
+	for i in 40:
+		var a := i * 0.7
+		var p := Geo.offset(d, cos(a) * (r + i * 0.1), sin(a) * (r + i * 0.1))
+		if not state.grid.water_at(p) and state.grid.dug_at(p) < 0.4 and not state.grid.blocked.has(PlanetGrid.cell_at(p)) and Geo.dist(p, world.house_dir) > 4.0:
+			return p
+	return Geo.offset(d, r, 0.0)
+
+
 func goals() -> Array:
 	var out: Array = []
 	if not state.order.is_empty():
@@ -664,8 +1040,18 @@ func goals() -> Array:
 	for it: Dictionary in state.shop_items():
 		if it.id != "refill":
 			var n := T.t("i_" + it.id)
-			list.append([T.t("g_shop"), T.t("g_buy") % n if state.money + 0.001 >= it.price else T.t("g_save") % [n, floori(state.money + 0.001), it.price]])
+			var price := state.shop_price(it)
+			list.append([T.t("g_shop"), T.t("g_buy") % n if state.money + 0.001 >= price else T.t("g_save") % [n, floori(state.money + 0.001), price]])
 			break
+	if state.unlocked.has("belt") and not state.milestones.has("first_ramp"):
+		list.append([T.t("build_head"), T.t("g_belt")])
+	elif state.unlocked.has("robot1") and not state.milestones.has("built_robot1"):
+		list.append([T.t("build_head"), T.t("g_robot")])
+	elif list.is_empty() or state.money > 400.0:
+		for t: Dictionary in Balance.TECH:
+			if state.tech_state(t.id) == "ready":
+				list.append([T.t("g_tree_head"), T.t("g_tree") % T.t("i_" + t.id)])
+				break
 	var h := state.house_step()
 	if h in ["dig", "hook", "lift"]:
 		var t := T.t("g_house_lift")
@@ -694,7 +1080,7 @@ func _process(dt: float) -> void:
 		world.follow(player)
 		world.update(dt, player)
 		return
-	var paused := hud.window_id in ["pause", "settings", "end"]
+	var paused := hud.window_id in ["pause", "settings", "end", "end2"]
 	if not paused:
 		if stress.is_empty():
 			state.tick(dt)
@@ -705,19 +1091,45 @@ func _process(dt: float) -> void:
 		world.follow(player)
 	if not paused:
 		world.update(dt, player)
-	if player.active:
+	_watch_speed(dt)
+	if player.active and build_on:
+		spot = {}
+		hud.set_prompt("", false)
+		_build_tick()
+	elif player.active:
 		_find_spot()
 		_held(dt)
 	else:
 		hud.set_prompt("", false)
-	world.planet.aim(player.aim_pos, player.active and player.aim_cell >= 0 and spot.is_empty())
+	if not build_on:
+		world.planet.aim(player.aim_pos, player.active and player.aim_cell >= 0 and spot.is_empty(), 1.7 if state.driving else 0.62)
+	if not paused and not state.factory.b.is_empty():
+		var near := 99.0
+		for t in state.factory.range_cells(PlanetGrid.cell_at(player.up()), 3):
+			if state.factory.b.has(t):
+				near = minf(near, Geo.dist(PlanetGrid.cell_dir(t), player.up()))
+		audio.hum(clampf(1.0 - near / 7.0, 0.0, 1.0))
+	else:
+		audio.hum(0.0)
+	if player.thrust:
+		for sx: float in [-0.25, 0.25]:
+			world.smoke(player.pos + player.up() * 0.5 - player.fwd * 0.3 + player.fwd.cross(player.up()) * sx, 0.16, Color("#ffb060"), 0.5)
+		audio.play("jet", 0.5, 0.05, 0.16)
 	hud.update(state, dt, mode == "space")
 	hud.set_goals(goals() if mode == "play" else [])
 	var keys: Array = [["ESC", T.t("k_pause")], ["TAB", T.t("k_space_back" if mode == "space" else "k_space")]]
-	if mode == "play":
+	if build_on:
+		keys = [[T.t("mouse_left"), T.t("k_place")], [T.t("mouse_right"), T.t("k_remove")], ["R", T.t("k_turn")], [T.t("mouse_wheel"), T.t("k_pick")], ["B", T.t("k_build_end")]]
+	elif mode == "play":
+		if state.milestones.has("first_sale"):
+			keys.push_front(["K", T.t("k_tree")])
+			keys.push_front(["Q", T.t("k_hq")])
+		if not buildable().is_empty():
+			keys.push_front(["B", T.t("k_build")])
+		if state.has("digger"):
+			keys.push_front(["F", T.t("k_drive_end" if state.driving else "k_drive")])
 		if state.has("cracker"):
 			keys.push_front([T.t("mouse_right"), T.t("k_cracker") % state.crackers])
-		keys.push_front(["Q", T.t("k_hq")])
 		if not state.milestones.has("first_sale"):
 			keys = [["W A S D", T.t("k_walk")], [T.t("mouse_key"), T.t("k_look")]] + keys
 	else:
@@ -732,10 +1144,14 @@ func _process(dt: float) -> void:
 	if _end_in > 0.0 and hud.window_id == "" and stress.is_empty():
 		_end_in -= dt
 		if _end_in <= 0.0:
-			state.ended = true
+			var second := state.ended or not state.house_gone
+			if second:
+				state.ended2 = true
+			else:
+				state.ended = true
 			if mode == "space":
 				_leave_space()
-			open_window("end")
+			open_window("end2" if second else "end")
 	_save_t += dt
 	if _save_t > Balance.AUTOSAVE:
 		save_game()
@@ -748,6 +1164,7 @@ func _process(dt: float) -> void:
 func start_stress() -> void:
 	world.return_crackers()
 	save_game()
+	set_build(false)
 	player.active = false
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

@@ -130,7 +130,7 @@ func surface(d: Vector3) -> Vector3:
 
 func set_dug(t: int, v: float) -> void:
 	var z := zone_of(t)
-	_zone_dug[z] += v - dug[t]
+	_zone_dug[z] += minf(v, Balance.TOP_DEPTH) - minf(dug[t], Balance.TOP_DEPTH)
 	units += (v - dug[t]) * Balance.UNITS_PER_M
 	_put(dug, t, v)
 
