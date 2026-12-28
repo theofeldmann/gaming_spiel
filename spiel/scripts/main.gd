@@ -298,6 +298,7 @@ func _on_action(id: String, arg: Variant) -> void:
 		"tech":
 			if state.unlock(arg):
 				hud.open_shop(state, "tree")
+				hud.tree_info.text = "%s. %s" % [T.t("tech_ok") % T.t("i_" + arg), T.t("tech_" + GameState.tech(arg).kind)]
 		"up":
 			if state.upgrade(arg):
 				hud.open_shop(state, "up")

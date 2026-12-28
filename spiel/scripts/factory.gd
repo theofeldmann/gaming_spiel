@@ -461,8 +461,13 @@ func _diggable(n: int, depth: float) -> bool:
 ## Neben dem Roboter ist wieder etwas zu holen (z. B. nach dem Abreißen eines Bandes)
 func wake() -> void:
 	for t: int in b:
-		if b[t].get("empty", false):
-			b[t].empty = false
+		if not b[t].get("empty", false):
+			continue
+		var d: Dictionary = Balance.BUILD[b[t].id]
+		for n in range_cells(t, d.range):
+			if _diggable(n, d.depth):
+				b[t].empty = false
+				break
 
 
 # ---------- Speichern ----------

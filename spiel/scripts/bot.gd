@@ -399,6 +399,7 @@ func factory_run() -> void:
 		main._on_action("tech", id)
 		if not st.unlocked.has(id) or not is_equal_approx(before - st.money, GameState.tech(id).cost):
 			ok("Freischalten " + id, false)
+	ok("Nach dem Freischalten steht da, wie es weitergeht", main.hud.tree_info.text.contains("Minibagger"))
 	await frames(2)
 	main._on_action("tab", "up")
 	var power: float = st.tool().units
@@ -459,8 +460,10 @@ func factory_run() -> void:
 	await snap("f1_gebaut")
 	main.press(KEY_B)
 	var m0 := st.money
-	for i in 2400:
+	for i in 12000:                    # höchstens 10 Minuten, bis der Roboter am Stein ist
 		st.tick(0.05)
+		if i > 2400 and f.made.get("b", 0.0) > 0.0:
+			break
 	ok("Fabrik verdient von allein", st.money > m0 + 50.0, "%d €/min, Beton %d, Kies %d" % [f.income, f.made.get("b", 0.0), f.made.get("k", 0.0)])
 	ok("Brecher und Mischer arbeiten, nichts verstopft", f.made.get("k", 0.0) > 0.0 and f.made.get("b", 0.0) > 0.0)
 	# speichern und laden
@@ -507,6 +510,16 @@ func factory_run() -> void:
 	await frames(3)
 	ok("Roboter ohne Band sagt Bescheid", f.b[lone].get("jam", 0.0) > 3.0 and main.world.factory._jam_text(lone, f.b[lone]) == T.t("w_open"))
 	f.remove(lone)
+	var said := [0]
+	st.event.connect(func(k: String, _d: Dictionary) -> void: said[0] += 1 if k == "robot_empty" else 0)
+	f.b[at.call(0)].empty = true
+	for n in f.range_cells(at.call(0), 2):
+		st.grid.set_dug(n, 4.0)
+	for i in 5:
+		f.place(at.call(3, 1), "belt", 0)
+		f.remove(at.call(3, 1))
+		st.tick(1.1)
+	ok("Fertiger Roboter meldet sich nicht immer wieder", said[0] == 0, "%d Meldungen" % said[0])
 	# Packstation
 	st.factory.place(at.call(4), "packer", 0)
 	st.carry = GameState.empty_load().merged({"e": 30.0, "z": 10.0}, true)
