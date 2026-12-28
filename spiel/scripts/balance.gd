@@ -16,7 +16,7 @@ const ZONE_DONE := 0.98              # ab hier saugt die Station den Rest ein
 
 # ---- Preise beim Hehler je Einheit ----
 const MATS := ["e", "l", "s", "z", "k", "b"]   # Erde, Lehm, Stein, Ziegel, Kies, Beton
-const PRICE := {"e": 1.0, "l": 2.0, "s": 4.0, "z": 7.0, "k": 9.0, "b": 32.0}
+const PRICE := {"e": 1.0, "l": 2.0, "s": 4.0, "z": 7.0, "k": 9.0, "b": 24.0}
 
 # ---- Werkzeuge ----
 const TOOLS := {
@@ -131,8 +131,8 @@ const PARTS := [
 	{"id": "guest", "need": {"z": 60.0}},
 	{"id": "balcony", "need": {"e": 200.0, "z": 120.0}},
 	{"id": "store", "need": {"s": 200.0, "z": 250.0}},
-	{"id": "yard", "need": {"k": 400.0, "z": 300.0}},
-	{"id": "dome", "need": {"b": 300.0, "k": 300.0}},
+	{"id": "yard", "need": {"k": 250.0, "z": 250.0}},
+	{"id": "dome", "need": {"b": 250.0, "k": 200.0}},
 ]
 
 # ---- Ziegelpresse ----

@@ -631,20 +631,20 @@ func _grid(v: VBoxContainer, columns := 2) -> GridContainer:
 	return g
 
 
-func _card(pic: String, title: String, text: String, bright := true) -> Array:
+func _card(pic: String, title: String, text: String, bright := true, small := false) -> Array:
 	var r := row(20)
-	r.add_child(picture(pic, 112))
-	var t := column(4)
+	r.add_child(picture(pic, 88 if small else 112))
+	var t := column(0 if small else 4)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t.add_child(label(title, 31, TEXT, true))
-	var d := label(text, 23, SOFT)
+	t.add_child(label(title, 27 if small else 31, TEXT, true))
+	var d := label(text, 21 if small else 23, SOFT)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.add_child(d)
 	r.add_child(t)
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(810, 140)
-	p.add_theme_stylebox_override("panel", box(Color(0.10, 0.09, 0.25, 0.95) if bright else Color(0.06, 0.07, 0.17, 0.9), Color(0.75, 0.48, 1.0, 0.55 if bright else 0.2), Vector2(18, 12)))
+	p.custom_minimum_size = Vector2(810, 112 if small else 140)
+	p.add_theme_stylebox_override("panel", box(Color(0.10, 0.09, 0.25, 0.95) if bright else Color(0.06, 0.07, 0.17, 0.9), Color(0.75, 0.48, 1.0, 0.55 if bright else 0.2), Vector2(18, 5 if small else 12)))
 	p.add_child(r)
 	return [p, r, t]
 
@@ -690,7 +690,7 @@ func _page_up(v: VBoxContainer, s: GameState) -> void:
 		var lvl := s.level(u.id)
 		var full: bool = lvl >= u.max
 		var price := s.up_price(u)
-		var c := _card(u.id, T.t("u_" + u.id), T.t("u_%s_d" % u.id), not full and s.money + 0.001 >= price)
+		var c := _card(u.id, T.t("u_" + u.id), T.t("u_%s_d" % u.id), not full and s.money + 0.001 >= price, true)
 		var line := row(7)
 		for i: int in u.max:
 			var pip := ColorRect.new()

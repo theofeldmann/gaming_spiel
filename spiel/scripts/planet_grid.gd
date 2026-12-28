@@ -230,10 +230,12 @@ func to_save() -> String:
 				if dug[t] > 0.0:
 					out.append(t)
 					out.append(dug[t])
-	return Marshalls.raw_to_base64(out.to_byte_array())
+	return "" if out.is_empty() else Marshalls.raw_to_base64(out.to_byte_array())
 
 
 func from_save(s: String) -> void:
+	if s == "":
+		return
 	var a := Marshalls.base64_to_raw(s).to_float32_array()
 	for k in range(0, a.size() - 1, 2):
 		set_dug(int(a[k]), a[k + 1])

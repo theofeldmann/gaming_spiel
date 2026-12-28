@@ -16,6 +16,8 @@ func _ready() -> void:
 
 
 func snap(n: String, wait := 14) -> void:
+	if OS.get_cmdline_user_args().has("--klein"):   # schnelle Bilder nur zum Prüfen der Anordnung
+		main.set_quality(0)
 	for i in mini(wait, 6):
 		await get_tree().process_frame
 	for i in 2:
@@ -40,6 +42,8 @@ func look(from: Vector3, to: Vector3, pitch: float) -> void:
 func run() -> void:
 	SaveGame.clear()
 	main._new_world({})
+	if OS.get_cmdline_user_args().has("--klein"):
+		main.set_quality(0)
 	await get_tree().process_frame
 	var s := main.state
 	var a := PlanetGrid.START

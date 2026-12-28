@@ -97,7 +97,7 @@ void fragment() {
 	vec3 em = violet * ring * aim_on * 1.4;
 	if (build_on > 0.0) {
 		vec2 q = abs(fract(v_g) - 0.5);
-		float line = smoothstep(0.47, 0.495, max(q.x, q.y));
+		float line = smoothstep(0.482, 0.498, max(q.x, q.y));
 		em += violet * line * 0.55 * build_on * smoothstep(17.0, 6.0, length(VERTEX));
 	}
 	EMISSION = em;

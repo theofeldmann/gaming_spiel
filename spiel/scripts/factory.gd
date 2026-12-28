@@ -256,7 +256,14 @@ func give(t: int, dir: int, m: String, n: float) -> bool:
 		"autopress", "crusher", "mixer":
 			if (dir + 2) % 4 == x.dir:
 				return false
-			if not Balance.BUILD[x.id].in.has(m) or x.stock.get(m, 0.0) + n > Balance.MACHINE_ROOM + 0.01:
+			var fits: bool = x.stock.get(m, 0.0) + n <= Balance.MACHINE_ROOM + 0.01
+			if not Balance.BUILD[x.id].in.has(m) or (not fits and not x.get("busy", false)):
+				# Was die Maschine nicht braucht, läuft durch. So verstopft nie etwas.
+				if _sum(x.out) + n > 2.0 * Balance.CRATE + 0.01:
+					return false
+				x.out[m] = x.out.get(m, 0.0) + n
+				return true
+			if not fits:
 				return false
 			x.stock[m] = x.stock.get(m, 0.0) + n
 			return true
@@ -310,9 +317,13 @@ func _packer(t: int, x: Dictionary, dt: float) -> void:
 
 
 func stock(x: Dictionary) -> float:
+	return _sum(x.get("stock", {}))
+
+
+static func _sum(box: Dictionary) -> float:
 	var v := 0.0
-	for m: String in x.get("stock", {}):
-		v += x.stock[m]
+	for m: String in box:
+		v += box[m]
 	return v
 
 

@@ -123,14 +123,10 @@ var press_t := -1
 var idle_t := 0.0
 
 
-func _free(dx: int, dy: int) -> int:
-	return s.grid.neighbour(s.grid.neighbour(PlanetGrid.cell_at(center), 0, 0), 0, 0) if dx == 0 and dy == 0 else PlanetGrid.idx(4, 6 + dx, 6 + dy)
-
-
 ## Eine Baueinheit an einen frischen Platz: Roboter, Band, Maschine, Band, Rampe
 func module(kind: String) -> bool:
 	var parts := {"robot1": ["robot1", "belt", "belt", "ramp"], "press": ["robot1", "belt", "autopress", "belt", "ramp"], "robot2": ["robot2", "belt", "belt", "belt", "ramp"],
-		"crush": ["robot2", "belt", "crusher", "belt", "ramp"], "mix": ["packer", "belt", "mixer", "belt", "ramp"]}
+		"crush": ["packer", "belt", "crusher", "belt", "ramp"], "mix": ["robot2", "belt", "crusher", "belt", "mixer", "belt", "ramp"]}
 	var ids: Array = parts[kind]
 	var cost := 0.0
 	for id: String in ids:
@@ -139,10 +135,18 @@ func module(kind: String) -> bool:
 		cost += s.factory.price(id)
 	if s.money < cost:
 		return false
-	@warning_ignore("integer_division")
-	var y := 6 + (spot_i / 7) * 9
-	var x := 4 + (spot_i % 7) * 10
-	spot_i += 1
+	var x := 0
+	var y := 0
+	while true:
+		@warning_ignore("integer_division")
+		y = 4 + (spot_i / 7) * 7
+		x = 3 + (spot_i % 7) * 10
+		spot_i += 1
+		var free := true
+		for i in ids.size():
+			free = free and s.factory.can_place(PlanetGrid.idx(4, x + i, y), ids[i]) == ""
+		if free:
+			break
 	for i in ids.size():
 		var t := PlanetGrid.idx(4, x + i, y)
 		wait(4.0)
@@ -162,12 +166,20 @@ func chapter2() -> void:
 			"u": ok = s.upgrade(p[1])
 			"m": ok = module(p[1])
 			"w":
-				ok = s.factory.place(PlanetGrid.idx(4, 70, 6 + spot_i * 2), "wind", 0)
+				for y in range(70, 2, -1):
+					if not ok and s.factory.can_place(PlanetGrid.idx(4, 76, y), "wind") in ["", "money"]:
+						ok = s.factory.place(PlanetGrid.idx(4, 76, y), "wind", 0)
+						break
 		if ok:
 			log_lines.append([s.time, "plan %s, %d Euro/min" % [PLAN[plan_i], s.factory.income]])
 			plan_i += 1
 			wait(6.0)
 			return
+	else:
+		for u: Dictionary in Balance.UPGRADES:
+			if s.upgrade(u.id):
+				wait(8.0)
+				return
 	# leere Roboter umsetzen
 	for t: int in s.factory.b.keys():
 		var x: Dictionary = s.factory.b[t]
@@ -176,11 +188,9 @@ func chapter2() -> void:
 			for n in s.factory.range_cells(t, Balance.BUILD[x.id].range):
 				s.grid.set_dug(n, 0.0)          # steht für: an frischen Platz versetzt
 			x.empty = false
-	# für den Mischer: Kies und Lehm selbst in die Packstation bringen
-	if press_t >= 0 and s.factory.stock(s.factory.b[press_t]) < 50.0 and s.factory.made.get("k", 0.0) > 0.0:
-		wait(20.0)
-		var n := minf(150.0, s.capacity() / 2.0)
-		s.carry = GameState.empty_load().merged({"k": n, "l": n}, true)
+	# Stein selbst in die Packstation vor dem Brecher kippen
+	if press_t >= 0 and s.carry.s > 40.0 and s.factory.stock(s.factory.b[press_t]) < 100.0:
+		wait(6.0)
 		s.factory.fill(press_t)
 		return
 	fill()

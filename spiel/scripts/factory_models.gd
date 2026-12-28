@@ -378,7 +378,7 @@ static func digger_body() -> ArrayMesh:
 static func digger_arm() -> ArrayMesh:
 	var b := MeshBuilder.new()
 	b.box(v(0.24, 0.30, 1.5), at(0, 0.42, 0.62, -0.62), "signal", false, 0.06)
-	b.ball(0.17, at(0, 0.88, 1.24), "dark")
+	b.ball(0.14, at(0, 0.88, 1.24), "steel")
 	b.box(v(0.19, 0.22, 1.25), at(0, 0.45, 1.66, 0.82), "signal", false, 0.05)
 	b.limb(v(0, 0.28, 0.35), v(0, 0.98, 0.95), 0.06, 0.04, "metal")
 	b.limb(v(0, 1.08, 1.2), v(0, 0.62, 1.78), 0.055, 0.04, "metal")

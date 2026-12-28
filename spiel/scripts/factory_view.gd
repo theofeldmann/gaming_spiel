@@ -108,14 +108,14 @@ func _rebuild() -> void:
 		var back: int = f.step(t, (x.dir + 2) % 4)[0]
 		var r_out := here.length()
 		if f.b.has(next):
-			r_out = (r_out + foot(next).length()) * 0.5
+			r_out = lerpf(r_out, foot(next).length(), 0.5 if f.b[next].id == "belt" else 1.0)
 		var out := (up + PlanetGrid.cell_dir(next)).normalized() * r_out
 		var turn: bool = from >= 0 and from != x.dir
 		var r_in := here.length()
 		if turn:
 			back = f.step(t, (from + 2) % 4)[0]
 		if from >= 0 and f.b.has(back):
-			r_in = (r_in + foot(back).length()) * 0.5
+			r_in = lerpf(r_in, foot(back).length(), 0.5 if f.b[back].id == "belt" else 1.0)
 		var into := (up + PlanetGrid.cell_dir(back)).normalized() * r_in
 		_pose[t] = {"in": into, "out": out, "mid": here, "up": up, "turn": turn}
 		var kind := "belt"

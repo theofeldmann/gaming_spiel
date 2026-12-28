@@ -341,7 +341,7 @@ func _make_digger() -> void:
 	for i in 3:
 		b.ball(0.035, Models.at(-0.25 + i * 0.25, -1.17, -0.90), ["green", "warm", "red"][i], 1, true)
 	for s: float in [-1.0, 1.0]:
-		b.tube([Vector3(1.42 * s, -1.6, -1.2), Vector3(1.40 * s, 0.2, -1.25), Vector3(1.30 * s, 1.35, -1.1)], [0.05, 0.05, 0.05], "dark", 10)
+		b.tube([Vector3(1.95 * s, -1.6, -1.2), Vector3(1.93 * s, 0.2, -1.25), Vector3(1.75 * s, 1.35, -1.1)], [0.035, 0.035, 0.035], "dark", 10)
 		b.tube([Vector3(0.55 * s, -1.4, -0.85), Vector3(0.53 * s, -1.05, -0.88)], [0.022, 0.02], "steel", 8)
 		b.ball(0.055, Models.at(0.53 * s, -1.02, -0.88), "black")
 	_digger.add_child(b.node(false))

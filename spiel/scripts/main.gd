@@ -42,7 +42,7 @@ var _fps_n := 0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--bot") or a.begins_with("--shot") or a.begins_with("--bild") or a in ["--tempo", "--faelle"]:
+		if a.begins_with("--bot") or a.begins_with("--shot") or a.begins_with("--bild") or a in ["--tempo", "--faelle", "--fabrik"]:
 			testing = true
 			SaveGame.suffix = "_test"
 	get_tree().auto_accept_quit = false
@@ -70,6 +70,8 @@ func _ready() -> void:
 
 func _new_world(save: Dictionary) -> void:
 	stop_stress()
+	if world != null and player != null:
+		set_build(false)
 	build_on = false
 	if world != null:
 		world.queue_free()

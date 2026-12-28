@@ -27,10 +27,14 @@ static func fill(s: GameState) -> void:
 	var g := PlanetGrid.to_grid(PlanetGrid.cell_dir(c))
 	_o = Vector2i(int(g.x), int(g.y))
 	for y in range(-4, 6):             # ein Stück ist schon ausgehoben
-		for x in range(6, 14):
+		for x in range(11, 18):
 			var t := _cell(x, y)
 			if s.can_dig(t) and not s.house_cells.has(t):
 				s.grid.set_dug(t, 2.0 if y < 3 else 1.0)
+	for y: int in [-3, -2, 2, 3]:      # rund um die kleinen Roboter ist die Erde schon weg
+		for x in range(-1, 2):
+			if x != 0 or absi(y) == 3:
+				s.grid.set_dug(_cell(x, y), 1.0)
 	# Hauptband nach rechts zur Rampe, zwei Roboter liefern Lehm und Erde
 	var line := func(x0: int, x1: int, y: int) -> void:
 		for x in range(x0, x1 + 1):

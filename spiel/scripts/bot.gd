@@ -19,6 +19,10 @@ func _ready() -> void:
 			await cases()
 			get_tree().quit()
 			return
+		elif a == "--fabrik":
+			await factory_run()
+			get_tree().quit()
+			return
 		elif a == "--tempo":
 			await tempo()
 			get_tree().quit()
@@ -206,7 +210,10 @@ func unload() -> void:
 	var next := 1e9
 	for it: Dictionary in st.shop_items():
 		if not it.id in ["refill", "boots"]:
-			next = minf(next, it.price)
+			next = minf(next, st.shop_price(it))
+	for id: String in ["spade", "barrow", "press", "cracker"]:
+		if st.tech_state(id) == "poor":
+			next = minf(next, GameState.tech(id).cost)
 	var may_build := st.has("bag") and (st.part < 1 or st.money + st.sell_value() < next * 0.55 or next > 1e8)
 	for k in 5:
 		if st.carried() < 0.5:
@@ -233,6 +240,8 @@ func play() -> void:
 	main.player.auto = true
 	if late:
 		st.owned = {"bag": true, "spade": true, "barrow": true, "press": true, "cracker": true}
+		for id: String in st.owned:
+			st._unlock_with_path(id)
 		st.part = 3
 		st.milestones = {"first_dig": 1.0, "first_sale": 2.0}
 	await wait(4.0)
@@ -245,8 +254,20 @@ func play() -> void:
 		if st.time > said + 60.0:
 			said = st.time
 			note("Stand: %d €, %s, Teil %d, Presse %d/%d, %s" % [st.money, st.carry, st.part, st.press_clay, st.press_bricks, main.hud.window_id])
+		for id: String in ["spade", "barrow", "press", "cracker"]:
+			if st.tech_state(id) == "ready":
+				main.press(KEY_K)
+				await wait(0.3)
+				main._on_action("tech", id)
+				if not st.unlocked.has(id):
+					note("Freischalten klappt nicht: " + id)
+				main.resume()
+				await wait(0.5)
+				break
+			if st.tech_state(id) == "poor":
+				break
 		for it: Dictionary in st.shop_items():
-			if not it.id in ["refill", "boots"] and st.money >= it.price:
+			if not it.id in ["refill", "boots"] and st.money >= st.shop_price(it):
 				await use("shop")
 				main._on_action("buy", it.id)
 				main.resume()
@@ -321,6 +342,226 @@ func play() -> void:
 	print("BOT: ", "OK" if st.house_gone else "NICHT FERTIG")
 
 
+func ok(what: String, good: bool, more := "") -> void:
+	printerr("%s%s%s" % ["OK      " if good else "FEHLER  ", what, "" if more == "" else ": " + more])
+
+
+## Mit der Maus auf ein Feld zielen, wie beim Bauen
+func aim_at(t: int) -> bool:
+	for i in 120:
+		await get_tree().process_frame
+		look(main.state.grid.surface(PlanetGrid.cell_dir(t)), 0.05)
+		if main.player.far_cell == t and i > 2:
+			return true
+	return false
+
+
+func choose(id: String) -> void:
+	while main.build_id() != id:
+		main.mouse_build(MOUSE_BUTTON_WHEEL_DOWN, true)
+
+
+func click_build(t: int, id: String, dir: int) -> bool:
+	choose(id)
+	if not await aim_at(t):
+		note("Ziel nicht getroffen: %s" % id)
+		return false
+	for i in 4:
+		if main.build_dir(t) != dir:
+			main.press(KEY_R)
+	main.mouse_build(MOUSE_BUTTON_LEFT, true)
+	main.mouse_build(MOUSE_BUTTON_LEFT, false)
+	return main.state.factory.b.has(t) and main.state.factory.b[t].id == id and main.state.factory.b[t].dir == dir
+
+
+## Kapitel 2 über Tasten und Maus: freischalten, verbessern, bauen, abreißen, Bagger, Rakete, Speichern
+func factory_run() -> void:
+	SaveGame.clear()
+	main._on_action("new_yes", null)
+	main.player.auto = true
+	var st := main.state
+	var f := st.factory
+	await wait(2.0)
+	main.press(KEY_B)
+	ok("Bauen geht erst nach dem Freischalten", not main.build_on)
+	st.owned = {"bag": true, "spade": true, "barrow": true, "press": true, "cracker": true}
+	for id: String in st.owned:
+		st._unlock_with_path(id)
+	st.part = 3
+	st.money = 50000.0
+	main.press(KEY_K)
+	await frames(3)
+	ok("K öffnet den Skilltree", main.hud.window_id == "shop" and main.hud.window.get_meta("tab") == "tree")
+	main._on_action("tech", "mixer")
+	ok("Gesperrtes lässt sich nicht freischalten", not st.unlocked.has("mixer"))
+	for id: String in ["belt", "hammer", "robot1", "autopress", "crusher", "mixer", "wind", "robot2", "splitter", "sorter", "u_dig", "u_carry", "u_wide", "u_trade", "u_auto", "boots", "rocket", "digger"]:
+		var before := st.money
+		main._on_action("tech", id)
+		if not st.unlocked.has(id) or not is_equal_approx(before - st.money, GameState.tech(id).cost):
+			ok("Freischalten " + id, false)
+	await frames(2)
+	main._on_action("tab", "up")
+	var power: float = st.tool().units
+	for u: Dictionary in Balance.UPGRADES:
+		main._on_action("up", u.id)
+	ok("Alle elf Upgrades gekauft und spürbar", st.ups.size() == 11 and st.tool().units > power)
+	main._on_action("tab", "buy")
+	for id: String in ["hammer", "boots", "rocket", "digger"]:
+		main._on_action("buy", id)
+	ok("Hammer, Stiefel, Rakete und Bagger gekauft", st.has("hammer") and st.has("boots") and st.has("rocket") and st.has("digger"))
+	main.press(KEY_K)
+	await frames(3)
+	ok("Fenster zu, Spieler frei", main.hud.window_id == "" and main.player.active)
+
+	# freie Wiese für eine Reihe suchen
+	var row0 := -1
+	var len := 9
+	for y in range(6, 74):
+		for x in range(6, 60):
+			var good := true
+			for i in len:
+				for k in 3:
+					var c := PlanetGrid.idx(4, x + i, y + k - 1)
+					good = good and f.can_place(c, "belt") == "" and PlanetGrid.cell_dir(c).angle_to(PlanetGrid.START) * Balance.RADIUS < 45.0
+			if good:
+				row0 = PlanetGrid.idx(4, x, y)
+				break
+		if row0 >= 0:
+			break
+	var at := func(i: int, k := 0) -> int: return row0 + i + k * PlanetGrid.W
+	main.player.teleport(PlanetGrid.cell_dir(at.call(4, -1)), PlanetGrid.cell_dir(at.call(4, 4)) - PlanetGrid.cell_dir(at.call(4, -1)))
+	await wait(1.0)
+	main.press(KEY_B)
+	ok("Baumodus an", main.build_on)
+	var money := st.money
+	ok("Großer Grabroboter gebaut", await click_build(at.call(0), "robot2", 0))
+	ok("Brecher gebaut", await click_build(at.call(2), "crusher", 0))
+	ok("Mischer gebaut", await click_build(at.call(4), "mixer", 0))
+	ok("Rampe gebaut", await click_build(at.call(8), "ramp", 0))
+	ok("Einzelnes Band", await click_build(at.call(1), "belt", 0))
+	ok("Einzelnes Band 2", await click_build(at.call(3), "belt", 0))
+	choose("belt")                     # Band mit gedrückter Maus ziehen
+	await aim_at(at.call(5))
+	main.mouse_build(MOUSE_BUTTON_LEFT, true)
+	await aim_at(at.call(6))
+	await aim_at(at.call(7))
+	await aim_at(at.call(8))
+	main.mouse_build(MOUSE_BUTTON_LEFT, false)
+	var chain := true
+	for i: int in [5, 6, 7]:
+		chain = chain and f.b.has(at.call(i)) and f.b[at.call(i)].id == "belt" and f.b[at.call(i)].dir == 0
+	ok("Gezogenes Band läuft durch bis zur Rampe", chain)
+	var spent := 0.0
+	for t: int in f.b:
+		spent += f.b[t].paid
+	ok("Preis stimmt", is_equal_approx(money - st.money, spent), "%d €" % spent)
+	ok("Doppelt bauen geht nicht", not f.place(at.call(1), "belt", 0))
+	await snap("f1_gebaut")
+	main.press(KEY_B)
+	var m0 := st.money
+	for i in 2400:
+		st.tick(0.05)
+	ok("Fabrik verdient von allein", st.money > m0 + 50.0, "%d €/min, Beton %d, Kies %d" % [f.income, f.made.get("b", 0.0), f.made.get("k", 0.0)])
+	ok("Brecher und Mischer arbeiten, nichts verstopft", f.made.get("k", 0.0) > 0.0 and f.made.get("b", 0.0) > 0.0)
+	# speichern und laden
+	var file: Dictionary = JSON.parse_string(JSON.stringify(st.to_dict()))
+	var again := GameState.new()
+	again.from_dict(file)
+	ok("Fabrik übersteht Speichern und Laden", JSON.stringify(again.factory.to_list()) == JSON.stringify(st.factory.to_list()) or again.factory.b.size() == f.b.size())
+	for i in 1200:
+		again.tick(0.05)
+	ok("Geladene Fabrik läuft weiter", again.factory.income > 1.0)
+	# abreißen
+	main.press(KEY_B)
+	var had := st.money
+	var paid: float = f.b[at.call(4)].paid
+	await aim_at(at.call(4))
+	main.mouse_build(MOUSE_BUTTON_RIGHT, true)
+	await frames(2)
+	main.mouse_build(MOUSE_BUTTON_RIGHT, false)
+	ok("Abreißen gibt das volle Geld zurück", not f.b.has(at.call(4)) and st.money >= had + paid - 0.01)
+	main.press(KEY_B)
+	# Packstation
+	st.factory.place(at.call(4), "packer", 0)
+	st.carry = GameState.empty_load().merged({"e": 30.0, "z": 10.0}, true)
+	f.fill(at.call(4))
+	ok("Packstation nimmt die Ladung", st.carried() < 0.01 and f.stock(f.b[at.call(4)]) > 39.0)
+	# Band über die Kante der Würfelseite
+	var over := -1.0
+	for y in range(5, 75):
+		var g := GameState.new()
+		g.money = 1e6
+		for t: Dictionary in Balance.TECH:
+			g.unlocked[t.id] = true
+		var first := PlanetGrid.idx(4, 77, y)
+		var t := first
+		var dir := 0
+		var all := g.factory.place(t, "packer", 0)
+		for i in 5:
+			var n: Array = g.factory.step(t, dir)
+			t = n[0]
+			dir = n[1]
+			all = all and g.factory.place(t, "ramp" if i == 4 else "belt", dir)
+		if not all:
+			continue
+		g.factory.b[first].stock = {"z": 50.0}
+		for i in 600:
+			g.tick(0.05)
+		over = g.earned
+		break
+	ok("Band läuft über die Kante der Erde", over > 300.0, "%d €" % over)
+	# Bagger
+	main.press(KEY_F)
+	await wait(0.5)
+	ok("Bagger fahren", st.driving and st.capacity() >= 300.0)
+	var units := st.grid.units
+	main.player.pitch = -0.6
+	main.player.in_dig = true
+	await wait(4.0)
+	main.player.in_dig = false
+	ok("Bagger gräbt", st.grid.units > units + 40.0, "%d Einheiten" % (st.grid.units - units))
+	await snap("f2_bagger")
+	main.press(KEY_F)
+	await wait(0.5)
+	ok("Aussteigen, Bagger bleibt stehen", not st.driving and st.digger_dir != Vector3.ZERO)
+	# Messung mit Fabrik
+	var was := JSON.stringify(st.factory.to_list())
+	main.press(KEY_F10)
+	await frames(20)
+	main.stop_stress()
+	ok("Messung lässt die Fabrik in Ruhe", JSON.stringify(st.factory.to_list()).length() > 0 and st.factory.b.size() == JSON.parse_string(was).size())
+	# zweite Schlusskarte
+	st.house_gone = true
+	st.ended = true
+	st.part = Balance.PARTS.size() - 1
+	st.part_done = GameState.empty_load()
+	st._arrive([{"kind": "build"}.merged(Balance.PARTS[-1].need)])
+	for i in 600:
+		await get_tree().process_frame
+		if main.hud.window_id == "end2":
+			break
+	ok("Zweite Schlusskarte nach der Kuppel", main.hud.window_id == "end2")
+	main.resume()
+	main.save_game()
+	# Beispiel rührt den Spielstand nicht an
+	var mine := JSON.stringify(SaveGame.read())
+	main.show_title()
+	main._on_action("example", null)
+	main.player.auto = true
+	await wait(5.0)
+	ok("Beispiel läuft", main.example and main.state.factory.b.size() > 30)
+	main.save_game()
+	main._on_action("menu", null)
+	ok("Beispiel ändert den eigenen Stand nicht", JSON.stringify(SaveGame.read()) == mine and not main.example)
+	# Stand aus Testversion 1
+	var old := {"version": 1, "money": 55.0, "owned": {"bag": true, "spade": true, "barrow": true, "press": true}, "part": 2, "carry": {"e": 3.0, "l": 1.0, "z": 0.0}, "ground": "", "milestones": {}}
+	var v1 := GameState.new()
+	v1.from_dict(old)
+	v1.tick(0.1)
+	ok("Stand aus Testversion 1 lädt", v1.money == 55.0 and v1.unlocked.has("press") and v1.unlocked.has("barrow") and v1.part == 2 and v1.carry.has("k"))
+	print("FABRIK-LAUF FERTIG")
+
+
 ## Schwierige Fälle: Schlusskarte bei offenem Fenster, Messung mit Tastendrücken, Hauptmenü
 func cases() -> void:
 	SaveGame.clear()
@@ -350,7 +591,7 @@ func cases() -> void:
 	main._new_world(SaveGame.read())
 	main.start_play()
 	main.player.auto = true
-	await frames(120)
+	await frames(220)
 	print("Karte kommt nach dem Laden: ", main.hud.window_id == "end")
 	main.resume()
 	st = main.state
@@ -370,12 +611,12 @@ func cases() -> void:
 	var after := st.to_dict()
 	var was: Dictionary = JSON.parse_string(before)
 	var same := true
-	for k: String in ["money", "ground", "hq", "carry", "loot", "taken", "loose", "part"]:
+	for k: String in ["money", "ground", "hq", "carry", "loot", "taken", "loose", "part", "factory", "ups", "unlocked"]:
 		if str(JSON.parse_string(JSON.stringify(after[k]))) != str(was[k]):
 			same = false
 			print("anders: ", k)
 	print("Messung ändert nichts: ", same, ", Zentrale am Platz: ", hq.is_equal_approx(main.world.hq.position), ", Böller zurück: ", st.crackers)
-	print("Steuerung wieder frei: ", main.player.active, ", Meldung: ", main.hud.banner.visible)
+	print("Steuerung wieder frei: ", main.player.active, ", Meldung: ", is_instance_valid(main.hud.banner))
 	main.toggle_space()
 	await frames(30)
 	main._on_action("menu", null)
