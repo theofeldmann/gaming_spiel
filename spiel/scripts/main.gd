@@ -32,7 +32,7 @@ var _fps_n := 0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--bot") or a.begins_with("--shot") or a in ["--tempo", "--faelle"]:
+		if a.begins_with("--bot") or a.begins_with("--shot") or a.begins_with("--bild") or a in ["--tempo", "--faelle"]:
 			testing = true
 			SaveGame.suffix = "_test"
 	get_tree().auto_accept_quit = false
@@ -46,7 +46,11 @@ func _ready() -> void:
 	_new_world(SaveGame.read())
 	_apply_settings()
 	show_title()
-	if testing:
+	if testing and OS.get_cmdline_user_args()[0].begins_with("--bild"):
+		var studio: Node = load("res://tools/studio.gd").new()
+		studio.main = self
+		add_child(studio)
+	elif testing:
 		bot = Bot.new()
 		bot.main = self
 		add_child(bot)
@@ -342,7 +346,7 @@ func toggle_space() -> void:
 		else:
 			_leave_space()
 		player.visible = mode == "play"
-		world.planet.get_node("Rim").visible = mode == "space")
+		world.planet.set_space(mode == "space"))
 	t.tween_property(hud.fade, "color:a", 0.0, 0.22)
 	t.tween_callback(func() -> void:
 		_busy = false
@@ -355,7 +359,7 @@ func _leave_space() -> void:
 	world.station.zoom = 1.0
 	player.cam.current = true
 	player.visible = true
-	world.planet.get_node("Rim").visible = false
+	world.planet.set_space(false)
 	world.follow(player)
 
 

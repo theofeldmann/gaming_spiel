@@ -2,6 +2,13 @@ class_name Player
 extends Node3D
 ## Der kleine Dieb aus der Ich-Sicht. Läuft auf der Kugel, ohne Physik-Engine.
 
+## Wie jedes Werkzeug in den Händen liegt: Drehung, Größe, Hände [Höhe am Stiel, links?]
+const GRIP := {
+	"spoon": {"rot": Vector3(-0.75, 0.0, 0.55), "size": 1.25, "hands": [[-0.06, false]]},
+	"spade": {"rot": Vector3(-0.85, 0.0, 0.62), "size": 1.0, "hands": [[-0.18, false], [0.30, true]]},
+	"hammer": {"rot": Vector3(-1.75, 0.0, 0.30), "size": 1.15, "hands": [[-0.2, false], [0.36, true]]},
+}
+
 signal hit(cell: int, pos: Vector3)
 signal step_taken
 signal landed
@@ -29,9 +36,9 @@ var in_jump := false
 
 var _hands := Node3D.new()
 var _right := Node3D.new()
-var _left: MeshInstance3D
 var _tools := {}
 var _load := MeshInstance3D.new()
+var _load_mat := StandardMaterial3D.new()
 var _swing := -1.0
 var _struck := false
 var _step_len := 0.0
@@ -49,27 +56,36 @@ func setup(s: GameState, w: World) -> void:
 	cam.add_child(_hands)
 	_hands.scale = Vector3.ONE * 0.5
 	_hands.add_child(_right)
-	var arm := Models.arm()
-	arm.rotation = Vector3(0.95, 0.25, 0.75)
-	_right.add_child(arm)
-	_left = Models.arm()
-	_left.rotation = Vector3(0.95, -0.2, -0.8)
-	_left.position = Vector3(-0.62, -0.62, -1.0)
-	_hands.add_child(_left)
 	_tools["spoon"] = Models.spoon()
 	_tools["spade"] = Models.spade()
+	_tools["hammer"] = Models.jackhammer()
 	for id: String in _tools:
-		_tools[id].rotation = Vector3(-0.75, 0.0, 0.62)
-		_tools[id].scale = Vector3.ONE * (1.25 if id == "spoon" else 1.0)
-		_right.add_child(_tools[id])
+		var t: MeshInstance3D = _tools[id]
+		t.rotation = GRIP[id].rot
+		t.scale = Vector3.ONE * GRIP[id].size
+		_right.add_child(t)
+		for h: Array in GRIP[id].hands:
+			t.add_child(_hand(t.basis.orthonormalized(), h[0], h[1], GRIP[id].size))
 	var clump := MeshBuilder.new()
 	for o: Vector3 in [Vector3(0, 0, 0), Vector3(0.07, 0.03, 0.02), Vector3(-0.06, 0.02, 0.03)]:
 		clump.rock(0.085, Transform3D(Basis(), o), "white")
 	_load.mesh = clump.mesh()
-	_load.material_override = MeshBuilder.material().duplicate()
+	_load.material_override = _load_mat
+	_load_mat.roughness = 0.95
 	_load.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_load.visible = false
 	_right.add_child(_load)
+
+
+## Hand um den Stiel, der Ärmel läuft zur Schulter
+func _hand(tool: Basis, y: float, left: bool, size: float) -> MeshInstance3D:
+	var arm := Models.arm(left)
+	var m := -1.0 if left else 1.0
+	var to := tool.inverse() * Vector3(0.45 * m, -0.75, 0.75)
+	arm.rotation.y = Vector2(to.z, to.x).angle() - Vector2(-0.55, 0.27 * m).angle()
+	arm.position.y = y
+	arm.scale = Vector3.ONE / size
+	return arm
 
 
 func up() -> Vector3:
@@ -224,7 +240,7 @@ func _dig(dt: float) -> void:
 
 func show_load(color: Color) -> void:
 	_load.visible = true
-	_load.material_override.albedo_color = color
+	_load_mat.albedo_color = color
 
 
 func _animate(dt: float, walking: bool) -> void:
@@ -251,4 +267,3 @@ func _animate(dt: float, walking: bool) -> void:
 			rot = Vector3(-1.05, 0.0, 0.1) * b
 	_right.position = _right.position.lerp(rest + sway, minf(1.0, dt * 30.0))
 	_right.rotation = _right.rotation.lerp(rot, minf(1.0, dt * 30.0))
-	_left.position = Vector3(-0.62, -0.66, -1.0) - sway

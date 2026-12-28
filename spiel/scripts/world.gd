@@ -7,6 +7,7 @@ signal boom(d: Vector3)
 signal pocketed(money: float)
 
 const MAX_BITS := 420
+const MAX_PUFFS := 160
 var state: GameState
 var planet := PlanetView.new()
 var hq := Hq.new()
@@ -28,6 +29,7 @@ var _fixed: Array = []                 # Dinge, die mit dem Boden sinken: [node,
 var _solid: Array = []                 # [d, radius]
 var _bits: Array = []
 var _bits_mm := MultiMesh.new()
+var _puff_mm := MultiMesh.new()
 var _barrow_pos := Vector3.ZERO
 var _barrow_heap := MeshInstance3D.new()
 var _heap_n := -1
@@ -88,30 +90,53 @@ func _make_sky() -> void:
 	sky_mat.shader = load("res://shaders/sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
-	sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#6f86d8")
-	env.ambient_light_energy = 0.62
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.ambient_light_color = Color("#7f92e0")
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.25
+	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.8
+	env.glow_intensity = 0.55
 	env.glow_strength = 1.0
-	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 0.85
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 2.4
+	env.ssao_power = 1.4
+	env.ssao_light_affect = 0.15
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.06
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.010
+	env.volumetric_fog_albedo = Color("#8f9be8")
+	env.volumetric_fog_emission = Color("#141a40")
+	env.volumetric_fog_emission_energy = 0.5
+	env.volumetric_fog_length = 70.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_ambient_inject = 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	sun.light_color = Color("#c9d4ff")
-	sun.light_energy = 0.78
+	sun.light_color = Color("#cfdaff")
+	sun.light_energy = 1.55
+	sun.light_angular_distance = 0.6
+	sun.light_volumetric_fog_energy = 1.2
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 55.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_opacity = 0.75
+	sun.shadow_blur = 1.4
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
 	add_child(sun)
 
 
@@ -121,7 +146,10 @@ func follow(p: Player) -> void:
 	var east := p.side.cross(u)
 	sky_mat.set_shader_parameter("up", u)
 	sky_mat.set_shader_parameter("space", 0.0)
-	var from := (u * 1.0 - east * 0.75 - p.side * 0.35).normalized()
+	planet.look_from(p.pos)
+	var from := (u * 0.62 - east * 0.72 + p.side * 0.40).normalized()
+	sky_mat.set_shader_parameter("moon", from)
+	sky_mat.set_shader_parameter("band", (east * 0.7 + u * 0.55 - p.side * 0.45).normalized())
 	sun.look_at_from_position(p.pos + from * 60.0, p.pos, u)
 	var az := p.side.rotated(u, -0.62)
 	station.position = p.pos + (u * sin(0.30) + az * cos(0.30)) * 215.0
@@ -417,6 +445,22 @@ func _make_bits() -> void:
 	_bits_mm.mesh = Models.rock("white")
 	_bits_mm.instance_count = MAX_BITS
 	_bits_mm.visible_instance_count = 0
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2.6, 2.6)
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://shaders/puff.gdshader")
+	pm.set_shader_parameter("t_wear", load("res://textures/wear.png"))
+	qm.material = pm
+	_puff_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_puff_mm.use_custom_data = true
+	_puff_mm.mesh = qm
+	_puff_mm.instance_count = MAX_PUFFS
+	_puff_mm.visible_instance_count = 0
+	var pi := MultiMeshInstance3D.new()
+	pi.multimesh = _puff_mm
+	pi.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	pi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pi)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _bits_mm
 	mi.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
@@ -443,18 +487,23 @@ func dig_bits(p: Vector3, mat: String, n: int, toward: Vector3) -> void:
 		_bit(p + u * 0.05, v, randf_range(0.05, 0.13), c, 3.0, "home" if i < maxi(1, n / 2) else "fall", mat)
 
 
+	for i in (2 if n < 10 else 4):
+		smoke(p + u * 0.15 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.4, randf_range(0.10, 0.2), mat_color(mat).lightened(0.25), 1.1)
+
+
 func burst(p: Vector3, c: Color, n: int, power: float, size := 1.0) -> void:
 	for i in n:
 		_bit(p, (p.normalized() * 0.8 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0) * power, randf_range(0.07, 0.2) * size, c.lightened(randf() * 0.2), 1.3, "fall")
 
 
-func smoke(p: Vector3, s: float) -> void:
-	_bit(p, Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.6, s, Color("#9a94c8"), 1.6, "smoke")
+func smoke(p: Vector3, s: float, c := Color("#a9a4d4"), life := 1.8) -> void:
+	_bit(p, Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.6, s, c, life * randf_range(0.8, 1.2), "smoke")
 
 
 func _bits_tick(dt: float, player: Vector3) -> void:
 	var target := _barrow_pos + _barrow_pos.normalized() * 0.8 if state.has("barrow") else player + player.normalized() * 0.9
 	var n := 0
+	var puffs := 0
 	for i in range(_bits.size() - 1, -1, -1):
 		var b: Dictionary = _bits[i]
 		b.age += dt
@@ -462,8 +511,15 @@ func _bits_tick(dt: float, player: Vector3) -> void:
 		var s: float = b.s
 		match b.mode:
 			"smoke":
-				b.p += b.v * dt
-				s *= 1.0 - b.age / b.life
+				b.v *= 1.0 - minf(1.0, dt * 1.5)
+				b.p += (b.v + u * 0.25) * dt
+				if b.age < b.life and puffs < MAX_PUFFS:
+					var k: float = b.age / b.life
+					_puff_mm.set_instance_transform(puffs, Transform3D(Basis.from_scale(Vector3.ONE * s * (0.6 + 1.5 * sqrt(k))), b.p))
+					var pc: Color = b.c
+					pc.a = 0.5 * smoothstep(0.0, 0.12, k) * (1.0 - k) * (1.0 - k)
+					_puff_mm.set_instance_custom_data(puffs, pc)
+					puffs += 1
 			"home":
 				if b.age < 0.32:
 					b.v -= u * Balance.GRAVITY * dt
@@ -486,7 +542,7 @@ func _bits_tick(dt: float, player: Vector3) -> void:
 		if b.age >= b.life:
 			_bits.remove_at(i)
 			continue
-		if n < MAX_BITS:
+		if n < MAX_BITS and b.mode != "smoke":
 			_bits_mm.set_instance_transform(n, Transform3D(Basis(b.r, b.age * b.w).scaled(Vector3.ONE * maxf(0.001, s)), b.p))
 			_bits_mm.set_instance_color(n, b.c)
 			n += 1
@@ -509,6 +565,7 @@ func _bits_tick(dt: float, player: Vector3) -> void:
 			_bits_mm.set_instance_color(n, mat_color(l.mat))
 			n += 1
 	_bits_mm.visible_instance_count = n
+	_puff_mm.visible_instance_count = puffs
 
 
 func throw_cracker(from: Vector3, v: Vector3) -> void:
@@ -537,7 +594,7 @@ func _cracker_tick(dt: float) -> void:
 			c.v = Geo.flat(c.v, u) * c.v.length() * 0.35
 		c.n.transform = Transform3D(Basis(u, c.t * 9.0) * Geo.stand(u, Vector3.UP) * Basis(Vector3.RIGHT, 1.2), c.p)
 		if randf() < dt * 40.0:
-			_bit(c.p + u * 0.2, u * 2.0 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0, 0.03, Color("#ffc94d"), 0.4, "smoke")
+			_bit(c.p + u * 0.2, u * 2.0 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0, 0.03, Color("#ffc94d"), 0.4, "fall")
 		if c.t <= 0.0:
 			c.n.queue_free()
 			_crackers.erase(c)

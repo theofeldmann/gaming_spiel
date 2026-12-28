@@ -91,14 +91,17 @@ func _mix(a: PackedFloat32Array, g: Vector3) -> float:
 	var j := floori(y)
 	var fx := x - i
 	var fy := y - j
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fy = fy * fy * (3.0 - 2.0 * fy)
 	var t := idx(int(g.z), i, j)
 	return lerpf(lerpf(a[t], a[t + 1], fx), lerpf(a[t + W], a[t + W + 1], fx), fy)
 
 
-## Höhe der Oberfläche über dem Radius, in Metern
+## Höhe der Oberfläche über dem Radius, in Metern. Am Ufer bleibt ein Damm stehen.
 func height(d: Vector3) -> float:
 	var g := to_grid(d)
-	return _mix(elev, g) - _mix(dug, g)
+	var e := _mix(elev, g)
+	return e - _mix(dug, g) * smoothstep(-0.36, 0.08, e)
 
 
 func dug_at(d: Vector3) -> float:
@@ -207,7 +210,7 @@ func _make_elevation() -> void:
 				var ang := d.angle_to(START)
 				var n := noise.get_noise_3dv(d) + 0.02
 				n = lerpf(n, 0.4, 1.0 - smoothstep(0.35, 0.75, ang))
-				var h := -0.7
+				var h := maxf(-0.7 + n * 7.0, -3.2)
 				if n > 0.0:
 					var flat := smoothstep(0.20, 0.40, ang)
 					h = 0.3 * smoothstep(0.0, 0.06, n) + (hills.get_noise_3dv(d) + 0.45) * 1.7 * flat * smoothstep(0.03, 0.2, n)
