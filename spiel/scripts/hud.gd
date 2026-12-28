@@ -350,7 +350,7 @@ func show_banner(head: String, text: String) -> void:
 	b.visible = text != ""
 	v.add_child(b)
 	banner = panel(v, Vector2(44, 20))
-	play.add_child(place(banner, 0.5, 0.0, Vector2(0, 345)))
+	play.add_child(place(banner, 0.5, 0.0, Vector2(0, 395)))
 	banner.modulate.a = 0.0
 	var t := banner.create_tween()
 	t.tween_property(banner, "modulate:a", 1.0, 0.2)

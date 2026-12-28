@@ -55,6 +55,7 @@ func _ready() -> void:
 # ---------- Aufbau ----------
 
 func _new_world(save: Dictionary) -> void:
+	stop_stress()
 	if world != null:
 		world.queue_free()
 		player.queue_free()
@@ -244,6 +245,7 @@ func _on_action(id: String, arg: Variant) -> void:
 		"close":
 			resume()
 		"menu":
+			stop_stress()
 			save_game()
 			show_title()
 		"quit":
@@ -285,7 +287,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func press(k: int) -> void:
-	if not stress.is_empty():
+	if not stress.is_empty() and hud.window_id == "":
 		return                         # während der Messung ändert sich nichts am Spiel
 	if mode == "title":
 		if k == KEY_ESCAPE and hud.window_id == "settings":
@@ -789,17 +791,23 @@ func _stress_tick(dt: float) -> void:
 	if stress.t <= 0.0:
 		var avg := roundi(stress.n / stress.real)
 		var low := roundi(1.0 / stress.worst)
-		stress.node.queue_free()
-		var save: Dictionary = stress.save.duplicate(true)
-		for t in state.grid.dug.size():
-			if state.grid.dug[t] > 0.0 and state.grid.is_field(t):
-				state.grid.set_dug(t, 0.0)
-		state.from_dict(save)
-		stress = {}
-		world.station.refresh()
-		world.hq.place()
-		world.hq.refresh()
-		world.settle(true)
-		if hud.window_id == "":
-			resume()
+		stop_stress()
 		hud.show_banner("%d FPS" % avg, T.t("stress_done") % [avg, low])
+
+## Messung beenden und den gemerkten Spielstand wiederherstellen
+func stop_stress() -> void:
+	if stress.is_empty():
+		return
+	stress.node.queue_free()
+	var save: Dictionary = stress.save.duplicate(true)
+	for t in state.grid.dug.size():
+		if state.grid.dug[t] > 0.0 and state.grid.is_field(t):
+			state.grid.set_dug(t, 0.0)
+	state.from_dict(save)
+	stress = {}
+	world.station.refresh()
+	world.hq.place()
+	world.hq.refresh()
+	world.settle(true)
+	if hud.window_id == "":
+		resume()

@@ -382,6 +382,18 @@ func cases() -> void:
 	print("Hauptmenü: ", main.hud.window_id, " ", main.mode)
 	main._on_action("play", null)
 	print("Weiterspielen: ", main.mode, " ", main.player.active)
+	main.state.money = 777.0
+	main.press(KEY_F10)
+	await frames(10)
+	main.open_window("pause")
+	main.press(KEY_ESCAPE)
+	print("ESC schließt die Pause auch beim Messen: ", main.hud.window_id == "" and not main.player.active)
+	main.open_window("pause")
+	main._on_action("menu", null)
+	print("Messung im Hauptmenü beendet: ", main.stress.is_empty(), " ", main.state.money == 777.0)
+	main._on_action("new_yes", null)
+	await frames(30)
+	print("Neues Spiel ist leer: ", main.state.money == 0.0 and main.state.grid.units == 0.0)
 
 
 ## Wie viel Rechenzeit kostet was?
