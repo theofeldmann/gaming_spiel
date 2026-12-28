@@ -31,8 +31,9 @@ Rechte Maustaste       abreißen, du bekommst das ganze Geld zurück
 R                      drehen
 
 So geht deine erste Fabrik
-1. Schalte im Skilltree (K) das Förderband und den Grabroboter frei.
-2. Drück B und stell den Grabroboter auf eine Wiese. Der Pfeil zeigt, wohin er seine Kisten gibt.
+1. Schalte im Skilltree (K) das Förderband und den Grabroboter frei. Vorher brauchst du Schubkarre und Ziegelpresse.
+2. Drück B und stell den Grabroboter auf eine Wiese. Der gelbe Pfeil zeigt, wo die Kisten herauskommen.
+   Mit R drehst du ihn.
 3. Zieh von dort ein Förderband und stell ans Ende eine Verladerampe. Fertig, jetzt kommt Geld von allein.
 4. Später kommen Maschinen dazwischen. Was eine Maschine nicht braucht, läuft einfach durch.
 

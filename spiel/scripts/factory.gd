@@ -83,12 +83,14 @@ func can_place(t: int, id: String) -> String:
 		return "locked"
 	if s.grid.is_water(t):
 		return "water"
-	if s.grid.blocked.has(t) or (not s.house_gone and s.house_cells.has(t)):
+	if s.grid.blocked.has(t) or (not s.house_gone and (s.house_cells.has(t) or s.keep.has(t))):
 		return "blocked"
 	if s.hq_cells.has(t):
 		return "hq"
 	if b.has(t):
 		return "taken"
+	if s.has("digger") and not s.driving and s.digger_dir != Vector3.ZERO and Geo.dist(PlanetGrid.cell_dir(t), s.digger_dir) < 1.6:
+		return "digger"
 	if id in ROBOTS and robots() >= Balance.MAX_ROBOTS:
 		return "robots"
 	if s.money + 0.001 < price(id):
@@ -153,11 +155,17 @@ func remove(t: int) -> bool:
 	var v := 0.0
 	for it: Dictionary in x.get("items", []):
 		v += it.n * s.price(it.m)
-	for box: String in ["stock", "load", "out", "hold"]:
+	if x.id == "ramp":                 # Kisten der Rampe sind schon bezahlt oder eingeplant: gleich losschicken
+		_send(x)
+	for box: String in ["stock", "out", "hold"]:
 		for m: String in x.get(box, {}):
-			v += x[box][m] * s.price(m)
+			var n: float = x[box][m]
+			if x.id == "packer":       # deine Ladung bekommst du zurück, soweit Platz ist
+				n -= s.pick_up(m, n)
+			v += n * s.price(m)
 	if v > 0.0:
 		s.bonus(v)
+	wake()
 	s.event.emit("removed", {"cell": t, "id": x.id, "back": x.paid})
 	return true
 
@@ -366,6 +374,11 @@ func _ramp(x: Dictionary, dt: float) -> void:
 	if x.wait < Balance.RAMP_FLIGHT or x.load.is_empty():
 		return
 	x.wait = 0.0
+	_send(x)
+	s.event.emit("ramp", {"cell": b.find_key(x)})
+
+
+func _send(x: Dictionary) -> void:
 	var loads: Array = []
 	for kind: String in ["build", "loot"]:
 		var l := {"kind": kind}
@@ -376,8 +389,8 @@ func _ramp(x: Dictionary, dt: float) -> void:
 		if sum > 0.0:
 			loads.append(l)
 	x.load = {}
-	s.flights.append({"t": Balance.FLIGHT_TIME, "loads": loads})
-	s.event.emit("ramp", {"cell": b.find_key(x)})
+	if not loads.is_empty():
+		s.flights.append({"t": Balance.FLIGHT_TIME, "loads": loads})
 
 
 func _machine(t: int, x: Dictionary, dt: float) -> void:
@@ -410,7 +423,9 @@ func _robot(t: int, x: Dictionary, dt: float) -> void:
 		while x.hold[m] >= Balance.CRATE - 0.01 or (x.empty and x.hold[m] > 0.01):
 			var n := minf(Balance.CRATE, x.hold[m])
 			if not _push(t, x.dir, m, n):
+				x.jam = x.get("jam", 0.0) + dt
 				return
+			x.jam = 0.0
 			x.hold[m] -= n
 	if x.empty:
 		return

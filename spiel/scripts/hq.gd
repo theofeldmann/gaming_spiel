@@ -71,7 +71,7 @@ func setup(s: GameState, font: Font) -> void:
 		t.outline_modulate = Color("#0a0a24")
 		t.modulate = Color("#f0e6ff")
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		t.position = Vector3(SPOTS[id].x, LABEL_Y[id], SPOTS[id].z + (0.8 if id == "shop" else 0.0)) if id != "hq" else Vector3(0.35, 3.75, 0.6)
+		t.position = Vector3(SPOTS[id].x, LABEL_Y[id], SPOTS[id].z + (0.8 if id == "shop" else 0.0)) if id != "hq" else Vector3(0.35, 4.55, 0.6)
 		if id == "hq":
 			t.pixel_size = 0.0055
 			t.modulate = Color("#c99bff")

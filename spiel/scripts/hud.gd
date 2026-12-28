@@ -456,11 +456,13 @@ func close() -> void:
 		window.queue_free()
 		window = null
 	window_id = ""
+	play.modulate.a = 1.0
 
 
-func _open(id: String, content: Control, dim := 0.45, centered := true) -> void:
+func _open(id: String, content: Control, dim := 0.72, centered := true) -> void:
 	close()
 	window_id = id
+	play.modulate.a = 0.0              # immer nur ein Fenster: die Anzeige dahinter verschwindet
 	window = Control.new()
 	window.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()

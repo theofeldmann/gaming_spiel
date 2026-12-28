@@ -62,6 +62,7 @@ func setup(s: GameState, font: Font) -> void:
 	var a := PlanetGrid.START
 	house_dir = PlanetGrid.cell_dir(PlanetGrid.cell_at(Geo.offset(a, -6.5, 9.0)))
 	winch_dir = Geo.offset(house_dir, 3.6, -3.4)
+	state.keep[PlanetGrid.cell_at(winch_dir)] = true
 	var c := PlanetGrid.cell_at(house_dir)
 	s.house_dir = house_dir
 	var ring := PackedInt32Array()

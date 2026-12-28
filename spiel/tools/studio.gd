@@ -123,6 +123,9 @@ func run() -> void:
 				look(Geo.offset(a, -4, -13), Geo.offset(a, 6, 0), -0.4)
 				for i in 4: await get_tree().process_frame
 				main.set_build(true)
+				main.build_at = 3
+				if is_instance_valid(main.hud.banner):
+					main.hud.banner.visible = false
 				await snap(n, 10)
 			"bagger":
 				main._open_example()

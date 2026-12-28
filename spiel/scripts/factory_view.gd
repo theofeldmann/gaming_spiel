@@ -280,7 +280,7 @@ func _animate(t: int, e: Dictionary, x: Dictionary, dt: float, eye: Vector3) -> 
 				var stuck := false
 				for m: String in x.out:
 					stuck = stuck or x.out[m] > 0.01
-				text = T.t("w_stuck") if stuck else ""
+				text = _jam_text(t, x) if stuck else ""
 				if not stuck:
 					var miss := {}
 					for m: String in Balance.BUILD[x.id].in:
@@ -298,7 +298,7 @@ func _animate(t: int, e: Dictionary, x: Dictionary, dt: float, eye: Vector3) -> 
 				e.front = (e.front as Vector3).lerp(Geo.flat(goal - e.pos, e.pos), minf(1.0, dt * 7.0))
 				e.pos = (e.pos as Vector3).slerp(goal, minf(1.0, 2.6 * dt / gap))
 			e.swing = fmod(e.swing + dt * 7.0 * f.speed(x.id), TAU)
-			var work: bool = x.target >= 0 and not x.empty and gap < 0.8
+			var work: bool = x.target >= 0 and not x.empty and gap < 0.8 and x.get("jam", 0.0) < 1.0
 			for i in 2:
 				e.arms[i].rotation.x = (0.35 + 0.55 * sin(e.swing + i * PI)) if work else -0.4
 			var r := Balance.RADIUS + s.grid.height(e.pos)
@@ -308,11 +308,16 @@ func _animate(t: int, e: Dictionary, x: Dictionary, dt: float, eye: Vector3) -> 
 				r = maxf(r, foot(PlanetGrid.cell_at(e.pos)).length() + 0.5)
 			e.r = lerpf(e.get("r", r), r, minf(1.0, dt * 8.0))
 			e.bot.transform = Transform3D(Geo.stand(e.pos, e.front), e.pos * e.r)
-			text = T.t("w_empty") if x.empty else ""
+			text = T.t("w_empty") if x.empty else (_jam_text(t, x) if x.get("jam", 0.0) > 3.0 else "")
 	if x.id != "belt" and text == "" and f.power() < 0.99 and Balance.BUILD[x.id].get("power", 0) > 0:
 		text = T.t("w_power")
 	e.label.visible = near and text != ""
 	e.label.text = text
+
+
+## Warum kommen hier keine Kisten heraus?
+func _jam_text(t: int, x: Dictionary) -> String:
+	return T.t("w_stuck" if f.b.has(f.step(t, x.dir)[0]) else "w_open")
 
 
 func robot_pos(t: int) -> Vector3:

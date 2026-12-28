@@ -481,6 +481,32 @@ func factory_run() -> void:
 	main.mouse_build(MOUSE_BUTTON_RIGHT, false)
 	ok("Abreißen gibt das volle Geld zurück", not f.b.has(at.call(4)) and st.money >= had + paid - 0.01)
 	main.press(KEY_B)
+	# Rampe mit Ladung abreißen: nichts geht verloren, nichts zählt doppelt
+	var g2 := GameState.new()
+	g2.money = 1000.0
+	g2.unlocked["belt"] = true
+	var spot := -1
+	for i in 6000:
+		if g2.factory.can_place(PlanetGrid.idx(4, 10 + i % 60, 10 + i / 60 % 60), "ramp") == "":
+			spot = PlanetGrid.idx(4, 10 + i % 60, 10 + i / 60 % 60)
+			break
+	g2.factory.place(spot, "ramp", 0)
+	g2.factory.give(spot, 0, "e", 20.0)
+	g2.factory.give(spot, 0, "l", 5.0)
+	g2.factory.remove(spot)
+	for i in 80:
+		g2.tick(0.1)
+	ok("Volle Rampe abreißen verliert nichts", is_equal_approx(g2.money, 1010.0) and is_equal_approx(g2.part_done.e, 20.0), "%d €, %d Erde eingebaut" % [g2.money, g2.part_done.e])
+	# falsch herum gebauter Roboter meldet sich, die Drehung hilft
+	main.press(KEY_B)
+	var lone: int = at.call(2, 1)
+	ok("Roboter ohne Band gebaut", await click_build(lone, "robot1", 1))
+	main.press(KEY_B)
+	for i in 900:
+		st.tick(0.05)
+	await frames(3)
+	ok("Roboter ohne Band sagt Bescheid", f.b[lone].get("jam", 0.0) > 3.0 and main.world.factory._jam_text(lone, f.b[lone]) == T.t("w_open"))
+	f.remove(lone)
 	# Packstation
 	st.factory.place(at.call(4), "packer", 0)
 	st.carry = GameState.empty_load().merged({"e": 30.0, "z": 10.0}, true)
@@ -514,6 +540,11 @@ func factory_run() -> void:
 	main.press(KEY_F)
 	await wait(0.5)
 	ok("Bagger fahren", st.driving and st.capacity() >= 300.0)
+	main.press(KEY_B)
+	ok("B im Bagger: aussteigen und bauen", main.build_on and not st.driving)
+	main.press(KEY_F)
+	await wait(0.5)
+	ok("Wieder im Bagger", st.driving and not main.build_on)
 	var units := st.grid.units
 	main.player.pitch = -0.6
 	main.player.in_dig = true

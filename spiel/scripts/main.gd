@@ -27,6 +27,7 @@ var _drag := -1                        # letztes Feld beim Ziehen
 var _removing := false
 var _ghost := MeshInstance3D.new()
 var _ghost_id := ""
+var _pointer := MeshInstance3D.new()   # großer Pfeil: da kommen die Kisten heraus
 var _slow := 0.0
 
 var _save_t := 0.0
@@ -84,10 +85,17 @@ func _new_world(save: Dictionary) -> void:
 	_end_in = 4.0 if (state.house_gone and not state.ended) or (state.has_part("dome") and not state.ended2) else -1.0
 	if _ghost.get_parent() != null:
 		_ghost.get_parent().remove_child(_ghost)
+		_pointer.get_parent().remove_child(_pointer)
 	world = World.new()
 	add_child(world)
 	world.setup(state, hud.f7)
 	world.add_child(_ghost)
+	if _pointer.get_parent() == null:
+		_pointer.mesh = FactoryModels.pointer()
+		_pointer.material_override = MeshBuilder.material()
+		_pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ghost.get_parent().add_child(_pointer)
+	_pointer.visible = false
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
 	set_quality(settings.quality)
@@ -381,6 +389,7 @@ func set_build(on: bool) -> void:
 	_drag = -1
 	player.build = build_on
 	_ghost.visible = false
+	_pointer.visible = false
 	world.planet.mat.set_shader_parameter("build_on", 1.0 if build_on else 0.0)
 	if build_on:
 		audio.play("click", 0.6)
@@ -405,6 +414,7 @@ func _build_tick() -> void:
 	var t := player.far_cell
 	var note := ""
 	_ghost.visible = t >= 0
+	_pointer.visible = false
 	if t >= 0:
 		var why := state.factory.can_place(t, id)
 		if why != "" and not (why == "taken" and _drag >= 0):
@@ -417,6 +427,9 @@ func _build_tick() -> void:
 		_ghost.transform = world.factory.stand(t, build_dir(t))
 		_ghost.material_override.set_shader_parameter("ghost", Color(0.75, 0.48, 1.0, 1.0) if why == "" else Color(1.0, 0.25, 0.2, 1.0))
 		_ghost.visible = why != "taken"
+		var there: Dictionary = state.factory.b.get(t, {"id": id, "dir": build_dir(t)})
+		_pointer.visible = not there.id in ["ramp", "wind"]
+		_pointer.transform = world.factory.stand(t, there.dir) * Transform3D(Basis(Vector3.RIGHT, 0.7), Vector3(0, 1.7, -0.9) if there.id == "belt" else Vector3(0, 2.45, -0.15))   # zeigt schräg nach unten auf den Ausgang
 		var reach: int = Balance.BUILD[id].get("range", 0)
 		world.planet.aim(state.grid.surface(PlanetGrid.cell_dir(t)), true, (reach + 0.5) * FactoryModels.W if reach > 0 else 0.8)
 		if _removing and state.factory.b.has(t):
@@ -571,7 +584,10 @@ func press(k: int) -> void:
 			elif player.active:
 				open_window("shop", "tree")
 		KEY_B:
-			if player.active:
+			if player.active and state.driving and not buildable().is_empty():
+				toggle_drive()         # zum Bauen steigt man aus
+				set_build(true)
+			elif player.active:
 				if buildable().is_empty():
 					hud.toast(T.t("c_locked"), Color("#ffd98a"))
 				else:
@@ -929,6 +945,8 @@ func fetch_hq() -> void:
 		return
 	world.burst(world.hq.position, Color("#c07bff"), 12, 5.0)
 	state.place_hq(d, u - d)
+	if state.has("digger") and not state.driving and Geo.dist(d, state.digger_dir) < 7.0:
+		state.digger_dir = _free_near(d, 8.0)
 	for p: Dictionary in world.near_props(d, 5.2):
 		world.take(p)
 	world.hq.place()

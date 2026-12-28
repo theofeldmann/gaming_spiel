@@ -116,14 +116,26 @@ static func _mouth(b: MeshBuilder, z: float, turn := 0.0) -> void:
 	for s: float in [-1.0, 1.0]:
 		b.box(v(0.08, 0.60, 0.2), f * at(s * 0.51, TOP + 0.2, z), "signal", false, 0.03)
 	b.mat = -1
+	if turn == 0.0:                    # Schild mit leuchtendem Pfeil: hier kommen die Kisten heraus
+		b.box(v(0.52, 0.05, 0.56), at(0, TOP + 0.57, z + 0.10), "ink", false, 0.02)
+		_arrow(b, TOP + 0.605, 0.0, z + 0.06, "warm")
+
+
+## Großer Pfeil über der Vorschau im Baumodus
+static func pointer() -> ArrayMesh:
+	var b := MeshBuilder.new()
+	b.box(v(0.20, 0.06, 0.70), at(0, 0, 0.95), "yellow", true)
+	for s: float in [-1.0, 1.0]:
+		b.box(v(0.20, 0.06, 0.62), at(s * 0.185, 0, 1.22, 0, -s * 0.78), "yellow", true)
+	return b.mesh()
 
 
 ## Pfeil auf dem Dach, damit man die Fahrtrichtung sofort sieht
-static func _arrow(b: MeshBuilder, y: float, turn := 0.0, z := 0.0) -> void:
+static func _arrow(b: MeshBuilder, y: float, turn := 0.0, z := 0.0, color := "signal") -> void:
 	var f := at(0, y, 0, 0, turn)
-	b.box(v(0.09, 0.03, 0.30), f * at(0, 0, z + 0.02), "signal", true)
+	b.box(v(0.09, 0.03, 0.30), f * at(0, 0, z + 0.02), color, true)
 	for s: float in [-1.0, 1.0]:
-		b.box(v(0.09, 0.03, 0.24), f * at(s * 0.07, 0, z + 0.13, 0, -s * 0.78), "signal", true)
+		b.box(v(0.09, 0.03, 0.24), f * at(s * 0.07, 0, z + 0.13, 0, -s * 0.78), color, true)
 
 
 static func _lamp(b: MeshBuilder, p: Vector3) -> void:

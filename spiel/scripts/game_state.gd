@@ -42,6 +42,7 @@ var order_next := 0
 var order_wait := Balance.ORDER_FIRST
 var house_dir := Vector3.UP
 var house_cells := PackedInt32Array()
+var keep := {}                         # Felder, die frei bleiben (Winde), wird nicht gespeichert
 var hooks := [false, false, false, false]
 var lift := 0.0
 var house_gone := false
@@ -229,11 +230,14 @@ func after_dig(t: int) -> void:
 		var got := empty_load()
 		for c in grid.zone_cells(z):
 			take(c, 999.0, Balance.TOP_DEPTH, got)
+		var sum := 0.0
 		for m: String in got:
 			loot[m] += got[m]
+			sum += got[m]
 			by_machine += got[m]
 			_earn(got[m] * price(m))
-		event.emit("zone", {"zone": z})
+		if sum > 0.01:                 # unter Gebäuden bleibt etwas stehen, das zählt nicht noch einmal
+			event.emit("zone", {"zone": z})
 
 
 ## Ein Böller reißt ein Loch. Zurück kommt, was herumfliegt; aufsammeln muss man es selbst.
@@ -284,6 +288,7 @@ func place_hq(d: Vector3, front: Vector3) -> void:
 	hq_cells = {}
 	for t in cells_near(d, Balance.HQ_RADIUS):
 		hq_cells[t] = true
+	factory.wake()
 
 
 func cells_near(d: Vector3, radius: float) -> Array[int]:
@@ -655,6 +660,7 @@ func crank(delta: float) -> void:
 		house_gone = true
 		for t: int in cells_near(house_dir, 0.1):
 			grid.blocked.erase(t)
+		factory.wake()
 		mark("house_gone")
 		event.emit("house_gone", {})
 
