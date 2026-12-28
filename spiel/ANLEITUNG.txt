@@ -1,25 +1,47 @@
-STEAL THE EARTH, TESTVERSION 1
+STEAL THE EARTH, TESTVERSION 2
 
 So startest du
 1. Klick mit der rechten Maustaste auf die ZIP-Datei und wähle "Alle extrahieren", dann "Extrahieren".
 2. Öffne den neuen Ordner und mach einen Doppelklick auf "StealTheEarth.exe".
 3. Windows kennt das Programm noch nicht und zeigt vielleicht "Der Computer wurde durch Windows geschützt".
    Klick dort auf "Weitere Informationen" und dann auf "Trotzdem ausführen".
+Dein Spielstand aus Testversion 1 geht einfach weiter.
+
+Zuerst ausprobieren
+Klick im Hauptmenü auf "Fabrik ansehen (Beispiel)". Dort ist alles freigeschaltet und du kannst sofort bauen.
+Dein eigener Spielstand bleibt dabei unberührt.
 
 Steuerung
 W A S D            laufen            Umschalt   schneller laufen
-Maus               umsehen           Leertaste  springen
+Maus               umsehen           Leertaste  springen, mit Raketenrucksack halten und fliegen
 Linke Maustaste    graben, gedrückt halten
 E                  verkaufen, einbauen, Laden öffnen, kurbeln (halten)
+K                  Skilltree und Upgrades
+B                  Bauen an und aus (ab dem Förderband)
+F                  in den Minibagger ein- und aussteigen
 Q                  Zentrale zu dir holen
 TAB                die ganze Erde und deine Station ansehen
 Rechte Maustaste   Böller werfen, sobald du welche hast
 ESC                Pause, Einstellungen, Beenden
 
+Beim Bauen
+Mausrad oder 1 bis 0   auswählen
+Linke Maustaste        bauen. Bei Förderbändern gedrückt halten und ziehen
+Rechte Maustaste       abreißen, du bekommst das ganze Geld zurück
+R                      drehen
+
+So geht deine erste Fabrik
+1. Schalte im Skilltree (K) das Förderband und den Grabroboter frei.
+2. Drück B und stell den Grabroboter auf eine Wiese. Der Pfeil zeigt, wohin er seine Kisten gibt.
+3. Zieh von dort ein Förderband und stell ans Ende eine Verladerampe. Fertig, jetzt kommt Geld von allein.
+4. Später kommen Maschinen dazwischen. Was eine Maschine nicht braucht, läuft einfach durch.
+
 Das Spiel speichert von allein.
 
-Kurz messen, wie flüssig es läuft
-Drück im Spiel F10. Nach 15 Sekunden steht da, wie viele Bilder pro Sekunde dein Computer schafft. Dein Spielstand bleibt unverändert.
+Wenn es ruckelt
+Das Spiel stellt die Grafik von allein eine Stufe niedriger. Du findest sie auch unter ESC, "Einstellungen", "Grafik".
+Drück im Spiel F10. Nach 15 Sekunden steht da, wie viele Bilder pro Sekunde dein Computer schafft.
+Dein Spielstand bleibt unverändert.
 
 Mit Freunden und Familie testen
 - Setz jeden vor einen neuen Spielstand (ESC, "Hauptmenü", "Neues Spiel") und erklär nichts.

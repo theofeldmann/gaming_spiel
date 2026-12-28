@@ -1,7 +1,9 @@
-Steal the Earth, Testversion 1: Herkunft aller Bestandteile
+Steal the Earth, Testversion 2: Herkunft aller Bestandteile
 
 Selbst gemacht
-- Alle 3D-Modelle, Farben und Oberflächen: entstehen im Programmcode (scripts/models.gd, scripts/mesh_builder.gd, scripts/station_view.gd, shaders/)
+- Alle 3D-Modelle, Farben und Oberflächen: entstehen im Programmcode (scripts/models.gd, scripts/factory_models.gd, scripts/mesh_builder.gd, scripts/station_view.gd, shaders/)
+- Oberflächen von Erde, Lehm, Stein und Wiese (textures/): berechnet von tools/make_textures.py, keine Fotos
+- Alle Bildchen im Laden und Skilltree (icons/): aufgenommen von den eigenen 3D-Modellen mit tools/make_icons.gd
 - Alle Geräusche und die Musik: berechnet von tools/make_sounds.py, keine fremden Aufnahmen
 - Symbol des Spiels (icon.svg): von Hand als Vektorgrafik geschrieben
 

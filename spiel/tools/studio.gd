@@ -89,6 +89,20 @@ func run() -> void:
 				if is_instance_valid(main.hud.banner):
 					main.hud.banner.visible = false
 				await snap(n, 20)
+			"luft", "luft2":               # Fabrik von oben, ohne Anzeige
+				main._open_example()
+				for i in 1500:
+					main.state.tick(0.05)
+				var e: Vector3 = Geo.offset(a, -6.0, -14.0) if n == "luft" else Geo.offset(a, 9.0, -13.0)
+				var to: Vector3 = Geo.offset(a, 1.0, -4.0)
+				look(Geo.offset(a, -3.0, -9.0), to, 0.0)
+				main.player.visible = false
+				main.state.owned.erase("barrow")
+				main.hud.play.visible = false
+				main.title_cam.fov = 60.0
+				main.title_cam.look_at_from_position(e * (Balance.RADIUS + 6.0), to * (Balance.RADIUS + 0.8), e)
+				main.title_cam.current = true
+				await snap(n)
 			"baum":
 				main._open_example()
 				main.state.unlocked = {"bag": true, "spade": true, "barrow": true, "cracker": true, "u_dig": true}

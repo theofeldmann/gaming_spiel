@@ -393,9 +393,11 @@ static func cracker() -> MeshInstance3D:
 
 static func spoon() -> MeshInstance3D:
 	var b := MeshBuilder.new()
+	b.mat = MeshBuilder.PAINT          # Metall spiegelt nur den Nachthimmel und wirkt schwarz
 	b.tube([v(0, -0.16, 0), v(0, 0.0, 0.004), v(0, 0.25, 0.012), v(0, 0.42, 0.0), v(0, 0.50, -0.004)], [0.026, 0.021, 0.014, 0.013, 0.02], "metal", 10)
 	b.ball(0.15, at(0, 0.62, 0, 0, 0, 0, v(0.74, 1.12, 0.30)), "metal", 2)
 	b.ball(0.128, at(0, 0.62, 0.021, 0, 0, 0, v(0.74, 1.12, 0.26)), "steel", 2)
+	b.mat = -1
 	return b.node(false)
 
 

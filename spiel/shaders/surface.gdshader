@@ -37,7 +37,7 @@ void fragment() {
 		base *= 0.86 + wear.a * 0.26;
 		rough = 0.34 + wear.a * 0.22 + fine.a * 0.08;
 	} else if (id == 1) {
-		metal = 0.85;
+		metal = 0.5;
 		rough = 0.24 + wear.a * 0.30 + fine.a * 0.10;
 		base *= 0.75 + wear.a * 0.35;
 	} else if (id == 2) {

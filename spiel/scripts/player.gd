@@ -73,6 +73,14 @@ func setup(s: GameState, w: World) -> void:
 		_right.add_child(t)
 		for h: Array in GRIP[id].hands:
 			t.add_child(_hand(t.basis.orthonormalized(), h[0], h[1], GRIP[id].size))
+	var lamp := OmniLight3D.new()      # kleine Stirnlampe: Hände und Boden vor den Füßen bleiben gut sichtbar
+	lamp.position = Vector3(-0.25, 0.25, 0.1)
+	lamp.light_color = Color("#fff0dc")
+	lamp.light_energy = 0.55
+	lamp.omni_range = 7.0
+	lamp.omni_attenuation = 0.8
+	lamp.light_specular = 0.6
+	cam.add_child(lamp)
 	_make_digger()
 	var clump := MeshBuilder.new()
 	for o: Vector3 in [Vector3(0, 0, 0), Vector3(0.07, 0.03, 0.02), Vector3(-0.06, 0.02, 0.03)]:
@@ -336,14 +344,14 @@ func _make_digger() -> void:
 	_boom.rotation.y = PI
 	_digger.add_child(_boom)
 	var b := MeshBuilder.new()         # Haube, Hebel und Käfig vor dem Fahrer
-	b.box(Vector3(2.1, 0.20, 0.5), Models.at(0, -1.42, -1.1, 0.25), "signal", false, 0.09)
-	b.box(Vector3(1.0, 0.12, 0.3), Models.at(0, -1.22, -0.98, 0.5), "ink", false, 0.05)
+	b.box(Vector3(2.1, 0.20, 0.5), Models.at(0, -1.12, -1.35, 0.25), "signal", false, 0.09)
+	b.box(Vector3(1.0, 0.12, 0.3), Models.at(0, -0.95, -1.25, 0.5), "ink", false, 0.05)
 	for i in 3:
-		b.ball(0.035, Models.at(-0.25 + i * 0.25, -1.17, -0.90), ["green", "warm", "red"][i], 1, true)
+		b.ball(0.035, Models.at(-0.25 + i * 0.25, -0.90, -1.17), ["green", "warm", "red"][i], 1, true)
 	for s: float in [-1.0, 1.0]:
 		b.tube([Vector3(1.95 * s, -1.6, -1.2), Vector3(1.93 * s, 0.2, -1.25), Vector3(1.75 * s, 1.35, -1.1)], [0.035, 0.035, 0.035], "dark", 10)
-		b.tube([Vector3(0.55 * s, -1.4, -0.85), Vector3(0.53 * s, -1.05, -0.88)], [0.022, 0.02], "steel", 8)
-		b.ball(0.055, Models.at(0.53 * s, -1.02, -0.88), "black")
+		b.tube([Vector3(0.62 * s, -1.2, -1.15), Vector3(0.60 * s, -0.80, -1.18)], [0.022, 0.02], "steel", 8)
+		b.ball(0.055, Models.at(0.60 * s, -0.77, -1.18), "black")
 	_digger.add_child(b.node(false))
 	_digger.visible = false
 
