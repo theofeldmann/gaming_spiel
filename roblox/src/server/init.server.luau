@@ -554,11 +554,12 @@ function act.neu(p, d)
 	if p ~= host then
 		return tell(p, "nur_gastgeber")
 	end
+	local before = d.force or g.run
 	local new = G.new(math.random(1, 1e6))
 	new.run, new.owner = os.time(), g.owner
 	swap(new)
-	if not d.noSave and not Speicher.save(p, g:save(), true, d) then
-		d.force = true -- der naechste Speichertakt holt es nach
+	if not d.noSave and not Speicher.save(p, g:save(), before, d) then
+		d.force = before -- der naechste Speichertakt holt es nach
 		tell(p, "nicht_gespeichert")
 	end
 end

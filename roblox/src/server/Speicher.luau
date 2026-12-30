@@ -30,9 +30,10 @@ end
 
 -- Jeder Spieler hat zwei Plaetze: "game" ist seine eigene Welt, "mit" die letzte, in der er bei Freunden mitgespielt hat.
 -- Die beiden kommen sich nie in die Quere, und ein aelterer Stand ersetzt nie einen neueren derselben Welt.
+-- force = Kennung der Welt, die durch "Ganz von vorn" ersetzt wird
 function S.merge(old, data, uid, force)
 	local slot = if data.owner == uid then "game" else "mit"
-	if slot == "game" and old.game and old.game.run ~= data.run and not force then
+	if slot == "game" and old.game and old.game.run ~= data.run and old.game.run ~= force then
 		slot = "mit" -- eine andere Fassung der eigenen Welt, bei Freunden weitergespielt: die eigene bleibt, wie sie ist
 	end
 	local now = old[slot]
