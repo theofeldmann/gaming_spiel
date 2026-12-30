@@ -117,5 +117,16 @@ do
 	for i = 1, 3 do ok("Roboter " .. i .. " liefert " .. (f.b[T(5, 3 * i)].got or 0), (f.b[T(5, 3 * i)].got or 0) > 20) end
 	g = G.load(g:save()); ok("Fabrik geladen", g.factory.b[T(3, 9)].id == "roboter3")
 end
+-- Kisten auf dem Band ueberstehen das Speichern
+do
+	local g = rich(); local f = g.factory; f:place(T(3, 3), "band", 0); f:give(T(3, 3), 0, "krone", 5)
+	local h = G.load(g:save()); local it = h.factory.b[T(3, 3)].items[1]; ok("Kiste gespeichert", it and it.m == "krone" and it.n == 5)
+end
+-- Auch wenn nur noch hartes Gestein da ist, steht nie alles still
+do
+	local g = rich(); g.own = { spaten = 1, spitzhacke = 1 }; for c, d in g.depth do g.nodes[c] = nil; if d < 33 then g:take(c, 1e6, 3, {}) end end
+	local t, tier, force = g:digWith(4); ok("Hacke geht langsam", t and tier == 4 and force < 1); g.own = {}; ok("Loeffel zu schwach", g:digWith(3) == nil)
+	local f = g.factory; f:place(T(3, 3), "roboter1", 0); f:place(T(4, 3), "rampe", 0); for _ = 1, 3000 do g:tick(0.1) end; ok("Roboter arbeitet weiter", (f.b[T(4, 3)].got or 0) > 3)
+end
 print(good .. " in Ordnung, " .. bad .. " Fehler")
 if bad > 0 then error("Fehler") end

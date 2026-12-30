@@ -230,7 +230,7 @@ end
 local rest = {}
 local function release(it)
 	pool[it.mat] = pool[it.mat] or {}
-	it.p.CFrame = CFrame.new(0, -5000, 0)
+	it.p.CFrame = CFrame.new(0, 5000, 0)
 	table.insert(pool[it.mat], it.p)
 end
 local function place(t, p, from)
@@ -425,7 +425,7 @@ function B.burst(pos, color, n, up)
 			if #bits >= 90 then
 				return
 			end
-			e = { p = B.part(Vector3.one, CFrame.new(0, -5000, 0), color) }
+			e = { p = B.part(Vector3.one, CFrame.new(0, 5000, 0), color) }
 			table.insert(bits, e)
 		end
 		e.p.Color = color
@@ -594,6 +594,19 @@ function B.reset()
 		o.m:Destroy()
 	end
 	B.woods, B.nodes = {}, {}
+	for _, m in station or {} do
+		m:Destroy()
+	end
+	station, shown = station and {}, {}
+	for _, x in house do -- Haus, Kurbel und Haken
+		if typeof(x) == "Instance" then
+			x:Destroy()
+		end
+	end
+	for _, h in house.hook or {} do
+		h.p:Destroy()
+	end
+	house = {}
 end
 
 -- ---------- Jedes Bild ----------
@@ -666,7 +679,7 @@ function B.step(dt)
 			e.life -= dt
 			e.v -= Vector3.new(0, 75 * dt, 0)
 			e.pos += e.v * dt
-			e.p.CFrame = if e.life > 0 then CFrame.new(e.pos) * CFrame.Angles(e.life * 9, e.life * 7, 0) else CFrame.new(0, -5000, 0)
+			e.p.CFrame = if e.life > 0 then CFrame.new(e.pos) * CFrame.Angles(e.life * 9, e.life * 7, 0) else CFrame.new(0, 5000, 0)
 		end
 	end
 	for _, m in station or {} do

@@ -46,7 +46,21 @@ end
 local function hum()
 	return me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 end
+-- Daumen-Stick auf dem Handy genauso anhalten
+local still = false
+local function stick()
+	pcall(function()
+		local c = require(me.PlayerScripts:WaitForChild("PlayerModule", 10)):GetControls()
+		if still then
+			c:Disable()
+		else
+			c:Enable()
+		end
+	end)
+end
 local function freeze(v) -- im Baumodus bleibt die Figur stehen
+	still = v
+	task.spawn(stick)
 	if v then
 		Actions:BindActionAtPriority("Stehen", function()
 			return Enum.ContextActionResult.Sink
@@ -87,13 +101,33 @@ for _, p in B.fMisc:GetChildren() do
 		p.Transparency = 1
 	end
 end
+local fetch = B.point(C.SPOT.holen[1], 4, C.SPOT.holen[2])
+fetch.Transparency = 1
+B.prompt(fetch, "e_cars", 12, 0, function()
+	net:FireServer("holen")
+end)
+-- "Figur zuruecksetzen" im Roblox-Menue bringt einen nach Hause, statt den Bagger zu zerlegen
+task.spawn(function()
+	local e = Instance.new("BindableEvent")
+	e.Event:Connect(function()
+		net:FireServer("heim")
+	end)
+	for _ = 1, 20 do
+		if pcall(function()
+			game:GetService("StarterGui"):SetCore("ResetButtonCallback", e)
+		end) then
+			break
+		end
+		task.wait(0.5)
+	end
+end)
 local signs = {}
 local function names()
 	for _, s in signs do
 		s:Destroy()
 	end
 	signs = {}
-	for _, e in { { C.SPOT.verkauf, "e_sell", U.COL.money }, { C.SPOT.station, "w_station", U.COL.violet }, { C.SPOT.laden, "w_shop", U.COL.text } } do
+	for _, e in { { C.SPOT.verkauf, "e_sell", U.COL.money }, { C.SPOT.station, "w_station", U.COL.violet }, { C.SPOT.laden, "w_shop", U.COL.text }, { C.SPOT.holen, "e_cars", U.COL.text } } do
 		local p = B.point(e[1][1], 9, e[1][2])
 		p.Transparency = 1
 		B.sign(p, X.t(e[2]), e[3], 2.4, 150)
@@ -124,7 +158,7 @@ local function carPrompts()
 	end
 	for m, p in seats do
 		local free = m:GetAttribute("Frei") and not car
-		p.Position = if free then m:GetPivot().Position + Vector3.new(0, 4, 0) else Vector3.new(0, -500, 0)
+		p.Position = if free then m:GetPivot().Position + Vector3.new(0, 4, 0) else Vector3.new(0, 5000, 0)
 	end
 end
 
@@ -132,7 +166,7 @@ end
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 local function reach()
-	return if car then C.CAR[car].reach else C.REACH
+	return if car then C.CAR[car].reach else C.REACH + (st and (st.ups.arm or 0) * C.up.arm.step or 0)
 end
 local function target(byButton)
 	local r = root()
@@ -535,7 +569,7 @@ function on.ladung(c, r, id)
 	U.load(c, r)
 	if st and was ~= car then
 		U.keys(mode(), st)
-		me.CameraMinZoomDistance = if car == "schaufelrad" then 40 elseif car then 22 else 0.5
+		me.CameraMinZoomDistance = if car == "schaufelrad" then 40 elseif car then 22 else 8
 		me.CameraMaxZoomDistance = if car then 90 else 60
 	end
 end
@@ -621,6 +655,7 @@ end)
 local tCar, tLook = 0, 0
 Run.RenderStepped:Connect(function(dt)
 	B.step(dt)
+	Ton.step(dt)
 	Bau.step(dt, Input:GetMouseLocation())
 	if looking and not Bau.on and not Story.on then
 		tLook += dt

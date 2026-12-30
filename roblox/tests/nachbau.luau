@@ -31,7 +31,7 @@ local function signal()
 	function s:Wait() local co = coroutine.running(); s:Connect(function(...) if co then local k = co; co = nil; resume(k, ...) end end); return coroutine.yield() end
 	return s
 end
-local SIGNALS = {}
+local SIGNALS = { Died = 1, Event = 1,}
 for k in string.gmatch("Triggered Activated MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
 -- Diese gibt es in Roblox wirklich, nur nicht in der Datei-Beschreibung (von Hand mit der API verglichen)
 local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true }
@@ -51,7 +51,7 @@ function new(class)
 	local o = setmetatable({}, MT)
 	D[o] = { class = class, real = real, props = { Name = class }, kids = {}, attrs = {}, sig = {}, tags = {} }
 	if class == "Model" then D[o].props.WorldPivot = roblox.CFrame.new() end
-	if class == "Humanoid" then D[o].props.FloorMaterial = roblox.Enum.Material.Grass; D[o].props.HipHeight = 2; D[o].props.Jump = false end
+	if class == "Humanoid" then D[o].props.FloorMaterial = roblox.Enum.Material.Grass; D[o].props.HipHeight = 2; D[o].props.Health = 100; D[o].props.Jump = false end
 	return o
 end
 N.new = new

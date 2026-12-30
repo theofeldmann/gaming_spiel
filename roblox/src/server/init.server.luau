@@ -155,6 +155,13 @@ local function home(c)
 	return CFrame.new(s[1] + (c.nr - 1) * 3, 0.3, s[2] + (c.nr - 1) * 9 - (if c.nr > 1 then 4 else 0)) * CFrame.Angles(0, -math.pi / 2, 0)
 end
 local function syncCars()
+	for i = #cars, 1, -1 do -- kaputte oder geloeschte Fahrzeuge neu bauen
+		local c = cars[i]
+		if not c.driver and (not c.model.Parent or not c.model:FindFirstChildWhichIsA("BasePart", true)) then
+			c.model:Destroy()
+			table.remove(cars, i)
+		end
+	end
 	for id in C.CAR do
 		for nr = 1, g.own[id] or 0 do
 			local have = false
@@ -183,8 +190,13 @@ local function leaveCar(p)
 	end
 	d.car = nil
 	c.driver = nil
-	Models.unweld(c.model)
-	c.model.Parent = carFolder
+	local ok = pcall(function()
+		Models.unweld(c.model)
+		c.model.Parent = carFolder
+	end)
+	if not ok then -- ging mit der Figur verloren
+		return syncCars()
+	end
 	local ch = p.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -217,7 +229,7 @@ local function enterCar(p, model)
 	local ch = p.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
-	if not (hum and root) or d.car then
+	if not (hum and root) or d.car or hum.Health <= 0 then
 		return
 	end
 	for _, c in cars do
@@ -260,7 +272,7 @@ function act.graben(p, d, pos)
 		return
 	end
 	local car = d.car and d.car.id
-	if not near(p, pos, (if car then C.CAR[car].reach + 12 else C.REACH + 8)) then
+	if not near(p, pos, (if car then C.CAR[car].reach + 12 else C.REACH + g:effect("arm") + 8)) then
 		return
 	end
 	local now = os.clock()
@@ -295,15 +307,19 @@ function act.graben(p, d, pos)
 		if not l then
 			return
 		end
-		local strong
-		tool, strong = g:toolFor(l.tier, car)
+		local tier, force
+		tool, tier, force = g:digWith(l.tier, car)
 		if not tool then
 			d.next = now + 1
 			return tell(p, "braucht" .. l.tier)
 		end
 		mat = l.mat
+		if force < 1 and now > (d.slow or 0) then
+			d.slow = now + 45
+			tell(p, "langsam")
+		end
 		local wide = tool.wide + (if tool.id == "loeffel" then 0 else math.floor(g:effect("breite")))
-		got = g:digAt(c, math.min(room, tool.units * g:power() * (1 + g:effect("breite") * 0.3)), if tool.car then tool.tier else strong, wide, d.carry)
+		got = g:digAt(c, math.min(room, tool.units * g:power() * force * (1 + g:effect("breite") * 0.3)), tier, wide, d.carry)
 	end
 	d.next = now + g:toolTime(tool) * 0.85
 	if got > 0 then
@@ -387,11 +403,14 @@ function act.sortieren(p, _, t, m)
 	end
 end
 
+local function side(dir)
+	return dir == 0 or dir == 1 or dir == 2 or dir == 3
+end
 function act.bauen(p, _, t, id, dir)
-	if type(t) ~= "number" or type(id) ~= "string" or type(dir) ~= "number" then
+	if type(t) ~= "number" or type(id) ~= "string" or not side(dir) then
 		return
 	end
-	local why = g.factory:check(t, id) or g.factory:place(t, id, math.floor(dir) % 4)
+	local why = g.factory:check(t, id) or g.factory:place(t, id, dir)
 	if why then
 		tell(p, "bau_" .. why)
 	else
@@ -399,8 +418,8 @@ function act.bauen(p, _, t, id, dir)
 	end
 end
 function act.drehen(_, _, t, dir)
-	if type(dir) == "number" and dir == dir then
-		g.factory:turn(t, math.floor(dir) % 4)
+	if type(t) == "number" and side(dir) then
+		g.factory:turn(t, dir)
 	end
 end
 function act.abreissen(p, _, t)
@@ -450,6 +469,25 @@ function act.heim(p, d)
 		p.Character:PivotTo(CFrame.new(SPOT.start[1], if d.car then 16 else 5, SPOT.start[2]) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 end
+local function allHome() -- bevor neue Erde kommt: alle heraus aus der Grube
+	for q, d in P do
+		leaveCar(q)
+		act.heim(q, d)
+	end
+	for _, c in cars do
+		parkCar(c, home(c))
+	end
+end
+function act.holen(p) -- leere Fahrzeuge zurueck auf den Parkplatz
+	if near(p, v3(SPOT.holen), 24) then
+		syncCars()
+		for _, c in cars do
+			if not c.driver then
+				parkCar(c, home(c))
+			end
+		end
+	end
+end
 function act.einsteigen(p, _, model)
 	if typeof(model) == "Instance" then
 		enterCar(p, model)
@@ -479,9 +517,7 @@ function act.boeller(p, d, pos)
 end
 function act.naechste(p)
 	if g.empty then
-		for q in P do
-			leaveCar(q)
-		end
+		allHome()
 		g:nextEarth(#Players:GetPlayers())
 		Welt.pit(g)
 		g.dirty = {}
@@ -494,8 +530,8 @@ end
 function act.neu(p)
 	-- ganz von vorn: nur der Gastgeber darf das
 	if p == host then
-		for q, d in P do
-			leaveCar(q)
+		allHome()
+		for _, d in P do
 			d.carry, d.tool = {}, nil
 		end
 		for _, c in cars do
@@ -511,7 +547,7 @@ function act.neu(p)
 			outfit(q)
 			sendCarry(q)
 		end
-		Speicher.save(p, g:save(), true, true)
+		Speicher.save(p, g:save(), true)
 		net:FireAllClients("neue_erde", 1)
 	else
 		tell(p, "nur_gastgeber")
@@ -554,6 +590,10 @@ local function welcome(p)
 	end
 	loading = not g
 	local save, why = Speicher.load(p)
+	if not p.Parent then -- ist beim Laden schon wieder gegangen
+		loading = false
+		return
+	end
 	if not g then
 		host = p
 		local ok, old = pcall(function()
@@ -586,6 +626,13 @@ local function welcome(p)
 		if P[p] and P[p].car then
 			leaveCar(p)
 		end
+		local hum = p.Character and p.Character:WaitForChild("Humanoid", 10)
+		if hum then
+			hum.BreakJointsOnDeath = false -- sonst zerfaellt der Bagger mit
+			hum.Died:Connect(function()
+				leaveCar(p)
+			end)
+		end
 		task.wait(0.5)
 		outfit(p)
 		sendCarry(p)
@@ -607,7 +654,7 @@ end
 local function store(p, force)
 	local d = P[p]
 	if d and g and not d.noSave then
-		return Speicher.save(p, g:save(), p == host, force, d)
+		return Speicher.save(p, g:save(), force, d)
 	end
 	return true
 end

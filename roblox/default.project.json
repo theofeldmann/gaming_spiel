@@ -5,6 +5,7 @@
     "Workspace": {
       "$properties": {
         "StreamingEnabled": false,
+        "SignalBehavior": "Immediate",
         "Gravity": 130,
         "FallenPartsDestroyHeight": -400
       },
@@ -99,6 +100,7 @@
     "StarterPlayer": {
       "$properties": {
         "CameraMaxZoomDistance": 60,
+        "CameraMinZoomDistance": 8,
         "CharacterUseJumpPower": true
       },
       "StarterPlayerScripts": {

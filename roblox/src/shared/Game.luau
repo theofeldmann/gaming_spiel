@@ -338,6 +338,18 @@ function G:toolFor(tier: number, car: string?): (any, number)
 	return best, strong
 end
 
+-- Werkzeug fuer eine Schicht: Werkzeug, Stufe, Anteil der Kraft
+function G:digWith(tier: number, car: string?): (any, number, number)
+	local t, strong = self:toolFor(tier, car)
+	if t then
+		return t, if t.car then t.tier else strong, 1
+	end
+	if strong >= C.SLOW.from then
+		return self:toolFor(strong, car), tier, C.SLOW.hand
+	end
+	return nil, strong, 0
+end
+
 function G:oreTool(car: string?): any
 	if car then
 		return C.tool[car]

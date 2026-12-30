@@ -55,6 +55,8 @@ C.TOOLS = {
 	{ id = "bagger", units = 150, time = 0.8, tier = 4, wide = 3, ore = 20, car = true },
 	{ id = "schaufelrad", units = 100, time = 0.2, tier = 4, wide = 4, ore = 12, car = true },
 }
+-- Zu hart gibt es nur am Anfang. Spaeter geht es mit schwachem Werkzeug langsam weiter, damit nie alles stillsteht.
+C.SLOW = { from = 3, hand = 0.25, robot = 0.4 }
 C.REACH = 15 -- Studs, so weit reicht der Arm
 C.CAR = { -- Fahrzeuge: Platz, Tempo, Hoehe des Sitzes, Reichweite, seitlicher Versatz
 	minibagger = { room = 300, speed = 24, seat = 4.6, reach = 22, side = 0 },
@@ -138,6 +140,7 @@ C.UPS = {
 	{ id = "kraft", tech = "u_graben", cost = 80, grow = 2.2, max = 8, step = 0.25 },
 	{ id = "tempo", tech = "u_graben", cost = 100, grow = 1.95, max = 5, step = 0.09 },
 	{ id = "breite", tech = "u_graben", cost = 900, grow = 2.6, max = 3, step = 1 },
+	{ id = "arm", tech = "u_graben", cost = 150, grow = 1.9, max = 3, step = 5 },
 	{ id = "platz", tech = "u_tragen", cost = 90, grow = 2.2, max = 8, step = 0.35 },
 	{ id = "beine", tech = "u_tragen", cost = 80, grow = 1.9, max = 5, step = 0.08 },
 	{ id = "preis", tech = "u_handel", cost = 350, grow = 2.3, max = 8, step = 0.06 },
@@ -235,7 +238,7 @@ C.STORE = "StealTheEarth_1"
 -- ---- Orte auf dem Streifen zwischen Grube und Fabrik ----
 C.SPOT = {
 	start = { 24, 0 }, zentrale = { 27, -44 }, verkauf = { 14, -20 }, station = { 27, -20 }, laden = { 27, -31 }, -- x, z
-	parken = { { 24, 30 }, { 24, 54 }, { 24, 84 } },
+	holen = { 14, 14 }, parken = { { 24, 30 }, { 24, 54 }, { 24, 84 } },
 	himmel = { 40, 210, -330 },
 }
 

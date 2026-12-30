@@ -138,17 +138,25 @@ g.part = 7; run(1); cam.CFrame = CFrame.lookAt(V.new(40, 150, -190), B.SKY); sho
 -- zweiter Spieler: Erde waechst
 local side = g.side; local two = join(2, "Zwei"); run(1); ok("Erde waechst mit dem Team", g.side > side); quiet("Zweiter")
 N.active = two; N.net.OnServerEvent:Fire(two, "neu"); run(0.5); ok("Gast darf nicht loeschen", g.earned > 100)
-for _, bad_ in { { "graben", V.new(0 / 0, 0, 0) }, { "bauen", "x", 5, {} }, { "bauen", -5, "band", 0 / 0 }, { "bauen", 1.5, "band", 0 }, { "skill", {} }, { "kaufen", 5 }, { "sortieren", 1 }, { "drehen", 1, "x" }, { "einsteigen", 5 }, { "boeller", V.new(1e9, 0, 0) }, { "gibtsnicht" }, { 5 }, { "aufwerten", {} }, { "abreissen", "a" }, { "einwurf", {} }, { "upgrade", {} }, { "graben", "a" } } do N.net.OnServerEvent:Fire(two, table.unpack(bad_)) end
+for _, bad_ in { { "graben", V.new(0 / 0, 0, 0) }, { "bauen", "x", 5, {} }, { "bauen", -5, "band", 0 / 0 }, { "bauen", 1.5, "band", 0 }, { "skill", {} }, { "kaufen", 5 }, { "sortieren", 1 }, { "drehen", 1, "x" }, { "einsteigen", 5 }, { "boeller", V.new(1e9, 0, 0) }, { "drehen", T(5, 12), 1 / 0 }, { "bauen", T(25, 2), "band", 1 / 0 }, { "bauen", T(25, 3), "band", 0 / 0 }, { "holen", {} }, { "gibtsnicht" }, { 5 }, { "aufwerten", {} }, { "abreissen", "a" }, { "einwurf", {} }, { "upgrade", {} }, { "graben", "a" } } do N.net.OnServerEvent:Fire(two, table.unpack(bad_)) end
 run(0.5); quiet("Unsinn vom Spieler"); N.active = me
 -- Erde leer, naechste
 for cc in g.depth do g.nodes[cc] = nil; g:take(cc, 1e9, 4, {}) end; g:afterDig(); run(1); ok("Gewonnen-Karte", find(X.t("win"))); shot.ui("gewonnen")
-press(X.t("next_earth")); run(1); ok("Erde 2", g.earth == 2 and g:share() > 0.97); ok("Karte weg", not find(X.t("win"))); quiet("Naechste Erde")
+U.open("shop", nil, nil); ok("nur ein Fenster", not find(X.t("shop_sub")))
+ch:PivotTo(CFrame.new(-20, -44, 0)); local deep = N.workspace.Fahrzeuge:GetChildren()[1]; deep:PivotTo(CFrame.new(-30, -44, 0))
+press(X.t("next_earth")); run(1); ok("Spieler steht oben", ch:GetPivot().Position.Y > 0 and ch:GetPivot().Position.X > 0); ok("Fahrzeug steht oben", deep:GetPivot().Position.X > 0 and deep:GetPivot().Position.Y > -1)
+deep:PivotTo(CFrame.new(-30, 0, 0)); ch:PivotTo(CFrame.new(C.SPOT.holen[1], 4, C.SPOT.holen[2])); ok("herholen", use("e_cars")); run(0.3); ok("Fahrzeug geholt", deep:GetPivot().Position.X > 0)
+-- Tod im Fahrzeug: es bleibt ganz
+ch:PivotTo(CFrame.new(deep:GetPivot().Position + V.new(0, 4, 0))); run(0.3); N.net.OnServerEvent:Fire(me, "einsteigen", deep); run(0.3); ok("sitzt drin", deep.Parent == ch); ch.Humanoid.Died:Fire(); run(0.2); ok("Bagger ueberlebt", deep.Parent == N.workspace.Fahrzeuge)
+ ok("Erde 2", g.earth == 2 and g:share() > 0.97); ok("Karte weg", not find(X.t("win"))); quiet("Naechste Erde")
 -- Speichern, gehen, wiederkommen
 run(125); ok("gespeichert", (N.saves or 0) > 0); local money, fac = g.money, #g.factory:save()
 two.Parent = nil; N.players.PlayerRemoving:Fire(two); me.Parent = nil; N.players.PlayerRemoving:Fire(me); run(1); quiet("Gehen")
 N.clients = {}; me = join(1, "Eins"); run(1); quiet("Wiederkommen")
 ok("Stand geladen", g.earth == 2 and #g.factory:save() == fac and g.money >= money * 0.99); ok("Autos wieder da", #N.workspace.Fahrzeuge:GetChildren() >= 3)
-me.Parent = nil; N.players.PlayerRemoving:Fire(me); run(0.5); local keep = N.disk.p1
+-- wer beim Laden geht, wird kein Gastgeber
+N.net.OnServerEvent:Fire(me, "neu"); run(1); ok("ganz von vorn", g.earth == 1 and g.earned == 0); ok("alter Himmel weg", #N.workspace.Fahrzeuge:GetChildren() == 0); quiet("Von vorn")
+g.earth = 2; g.earned = 5000; me.Parent = nil; N.players.PlayerRemoving:Fire(me); run(0.5); local keep = N.disk.p1
 N.storeFail = true; me = join(1, "Eins"); run(8); me.Parent = nil; N.players.PlayerRemoving:Fire(me); N.storeFail = false; run(1); ok("Ausfall loescht nichts", N.disk.p1 == keep and N.disk.p1.game.earth == 2)
 table.clear(N.warnings); quiet("Ausfall")
 for k in N.unknown do print("unbekannt: " .. k) end

@@ -53,24 +53,24 @@ function M.bar()
 	end
 	table.insert(ids, "remove")
 	table.insert(ids, "mk")
-	local w = math.min(U.w - 24, #ids * 104 + 20)
+	local w = math.min(U.w - 24, #ids * 124 + 20)
 	bar = U.round(U.make("Frame", U.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(w, 176), BackgroundColor3 = U.COL.bg, BackgroundTransparency = 0.1, ZIndex = 5, Active = true }), 16)
 	U.edge(bar, U.COL.violet, 1.5)
 	M.info = U.label(bar, "", 19, 16, 128, w - (if U.touch then 330 else 32), 42, U.COL.text)
 	local s = U.make("ScrollingFrame", bar, { Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(w - 20, 120), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.fromOffset(#ids * 104, 0), ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.X })
 	for i, id in ids do
 		local on = M.tool == id
-		local f = U.round(U.make("TextButton", s, { Position = UDim2.fromOffset((i - 1) * 104, 0), Size = UDim2.fromOffset(98, 112), Text = "", BackgroundColor3 = if on then U.COL.deep else U.COL.card, BorderSizePixel = 0 }), 10)
+		local f = U.round(U.make("TextButton", s, { Position = UDim2.fromOffset((i - 1) * 124, 0), Size = UDim2.fromOffset(118, 112), Text = "", BackgroundColor3 = if on then U.COL.deep else U.COL.card, BorderSizePixel = 0 }), 10)
 		U.edge(f, if on then U.COL.violet else U.COL.line, if on then 3 else 1)
 		if C.build[id] then
-			U.picture(f, id, 16, 2, 66)
+			U.picture(f, id, 28, 2, 62)
 		else
-			U.make("TextLabel", f, { Position = UDim2.fromOffset(16, 6), Size = UDim2.fromOffset(66, 58), BackgroundTransparency = 1, Text = if id == "mk" then "⭐" else "🗑", TextSize = 42 })
+			U.make("TextLabel", f, { Position = UDim2.fromOffset(26, 6), Size = UDim2.fromOffset(66, 58), BackgroundTransparency = 1, Text = if id == "mk" then "⭐" else "🗑", TextSize = 42 })
 		end
-		local n = U.label(f, if C.build[id] then X.t(id) else X.t("b_" .. id), 15, 3, 66, 92, 22, U.COL.text, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
+		local n = U.label(f, if C.build[id] then X.t(id) else X.t("b_" .. id), 17, 2, 63, 114, 25, U.COL.text, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
 		n.TextScaled = true
-		U.make("UITextSizeConstraint", n, { MaxTextSize = 15, MinTextSize = 9 })
-		U.label(f, if C.build[id] then X.num(price(id)) .. " $" else (if id == "mk" then "V" else "X"), 16, 3, 88, 92, 20, U.COL.money, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
+		U.make("UITextSizeConstraint", n, { MaxTextSize = 17, MinTextSize = 13 })
+		U.label(f, if C.build[id] then X.num(price(id)) .. " $" else (if id == "mk" then "V" else "X"), 18, 3, 87, 112, 22, U.COL.money, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
 		f.Activated:Connect(function()
 			Ton.play("klick")
 			M.pick(id)
@@ -219,6 +219,7 @@ function M.step(dt, pos)
 	local cam = workspace.CurrentCamera
 	-- von der Grube her gesehen: oben auf dem Bildschirm ist +X
 	local want = CFrame.lookAt(focus + Vector3.new(-zoom * 0.55, zoom, 0), focus)
+	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = cam.CFrame:Lerp(want, 1 - math.exp(-12 * dt))
 	local t = tileUnder(pos)
 	M.at = t

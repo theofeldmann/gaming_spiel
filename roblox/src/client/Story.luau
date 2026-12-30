@@ -131,6 +131,7 @@ function S.play(done)
 			a, b, look = shot.to[1], shot.to[2], shot.to[3]
 			k = math.clamp((t - 3.4) / 4, 0, 1)
 		end
+		cam.CameraType = Enum.CameraType.Scriptable -- Roblox stellt das beim Erscheinen der Figur zurueck
 		cam.CFrame = CFrame.lookAt(a:Lerp(b, 1 - (1 - k) ^ 2), look)
 		local full = X.t(shot[1])
 		text.MaxVisibleGraphemes = math.floor(t * 38)

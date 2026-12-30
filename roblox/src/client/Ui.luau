@@ -79,7 +79,7 @@ U.fit()
 local PIC = {
 	spaten = "spaten", spitzhacke = "spitzhacke", boeller = "boeller", nachschub = "boeller", hammer = "hammer", bohrer = "bohrer", karre = "karre", rakete = "rucksack", minibagger = "minibagger", bagger = "bagger", schaufelrad = "schaufelrad", roboter1 = "roboter", roboter2 = "roboter2", roboter3 = "roboter2",
 }
-local SIGN = { sack = "🎒", stiefel = "🥾", mk2 = "⭐", mk3 = "🌟", u_graben = "💪", u_tragen = "🦵", u_handel = "🤝", u_fabrik = "🔧", kraft = "💪", tempo = "⏱", breite = "↔", platz = "🎒", beine = "🦵", preis = "🤝", rabatt = "🏷", bandtempo = "⏩", maschinen = "⚙", roboter = "🤖" }
+local SIGN = { sack = "🎒", stiefel = "🥾", mk2 = "⭐", mk3 = "🌟", u_graben = "💪", u_tragen = "🦵", u_handel = "🤝", u_fabrik = "🔧", kraft = "💪", arm = "📏", tempo = "⏱", breite = "↔", platz = "🎒", beine = "🦵", preis = "🤝", rabatt = "🏷", bandtempo = "⏩", maschinen = "⚙", roboter = "🤖" }
 function U.picture(parent, id, x, y, size)
 	local name = PIC[id] or (C.build[id] and C.build[id].model) or (C.mat[id] and C.mat[id].look)
 	if SIGN[id] or not name then
@@ -120,15 +120,15 @@ function U.buildHud()
 	-- links: Geld, Ladung, Ziel
 	local a = card(16, 10, 300, 118)
 	H.money = label(a, "", 40, 16, 4, 270, 46, COL.money, BOLD)
-	H.income = label(a, "", 17, 16, 44, 270, 20, COL.soft)
+	H.income = label(a, "", 18, 16, 44, 270, 20, COL.soft)
 	H.carry = label(a, "", 18, 16, 66, 270, 22, COL.text)
 	local bar = round(frame(a, 16, 92, 268, 14, COL.card2), 7)
 	H.bar = round(frame(bar, 0, 0, 0, 14, COL.violet), 7)
 	H.goalCard = card(16, 138, 300, 92)
-	label(H.goalCard, X.t("goal"), 16, 16, 6, 260, 20, COL.violet, BOLD)
+	label(H.goalCard, X.t("goal"), 18, 16, 5, 260, 22, COL.violet, BOLD)
 	H.goal = label(H.goalCard, "", 19, 16, 26, 270, 60, COL.text)
 	H.orderCard = card(16, 240, 300, 62)
-	label(H.orderCard, X.t("order"), 16, 16, 6, 270, 20, COL.money, BOLD)
+	label(H.orderCard, X.t("order"), 18, 16, 5, 270, 22, COL.money, BOLD)
 	H.order = label(H.orderCard, "", 19, 16, 28, 270, 26, COL.text)
 	H.orderCard.Visible = false
 	-- oben Mitte: nur die Prozentzahl
@@ -356,7 +356,7 @@ local function sig(st) -- nur neu zeichnen, wenn sich etwas Sichtbares geaendert
 	elseif tab == "price" then
 		s ..= (st.ups.preis or 0) .. st.earth .. st.part
 	end
-	return s .. tab .. X.lang .. tostring(Ton.on) .. tostring(U.controls) .. tostring(U.sure)
+	return s .. tab .. X.lang .. tostring(Ton.on) .. tostring(Ton.music) .. tostring(U.controls) .. tostring(U.sure)
 end
 function U.priceOf(kind, e, st)
 	local off = 1 - (st.ups.rabatt or 0) * C.up.rabatt.step
@@ -434,7 +434,7 @@ function PAGES.tree(body, st, w, h, net)
 		at[t.id] = Vector2.new(left + t.x * (cw + gx) + cw / 2, t.y * (ch + gy) + ch / 2)
 	end
 	for y = 0, 5 do
-		label(s, X.t("row" .. y), 15, 0, y * (ch + gy), left - 8, ch, COL.soft, BOLD)
+		label(s, X.t("row" .. y), 17, 0, y * (ch + gy), left - 8, ch, COL.soft, BOLD)
 	end
 	for _, t in C.TECH do
 		for _, a in t.after do
@@ -456,7 +456,7 @@ function PAGES.tree(body, st, w, h, net)
 		U.picture(f, t.id, 4, 12, 60).ZIndex = 3
 		local n = label(f, X.t(t.id), 18, 66, 6, cw - 70, 48, if state == "zu" then COL.soft else COL.text, BOLD)
 		n.TextScaled = true
-		make("UITextSizeConstraint", n, { MaxTextSize = 19, MinTextSize = 11 })
+		make("UITextSizeConstraint", n, { MaxTextSize = 19, MinTextSize = 13 })
 		n.ZIndex = 3
 		label(f, if state == "frei" then X.t("open") elseif t.cost == 0 then X.t("free") else X.num(t.cost) .. " $", 18, 66, 54, cw - 70, 24, if state == "frei" then COL.green elseif state == "bereit" then COL.money else COL.soft, BOLD).ZIndex = 3
 		local function explain()
@@ -529,6 +529,9 @@ function PAGES.set(body, _, w, h, net)
 		{ X.t("s_music", X.t(if Ton.on then "on" else "off")), function()
 			Ton.on = not Ton.on
 		end },
+		{ X.t("s_tune", X.t(if Ton.music then "on" else "off")), function()
+			Ton.music = not Ton.music
+		end },
 		{ X.t("s_controls", X.t(if U.controls then "on" else "off")), function()
 			U.controls = not U.controls
 			U.keysFor = nil
@@ -548,7 +551,7 @@ function PAGES.set(body, _, w, h, net)
 		end },
 	}
 	for i, r in rows do
-		button(s, r[1], 0, (i - 1) * 66, math.min(620, w - 60), 56, if i == 5 and U.sure then hex("8c2f4a") elseif i == 5 then COL.card2 else COL.deep, function()
+		button(s, r[1], 0, (i - 1) * 66, math.min(620, w - 60), 56, if i == 6 and U.sure then hex("8c2f4a") elseif i == 6 then COL.card2 else COL.deep, function()
 			r[2]()
 			U.refresh(true)
 		end)
@@ -569,6 +572,9 @@ function U.refresh(force, st)
 	U.open(tab, lastState, lastNet)
 end
 function U.open(which, st, net)
+	if U.winCard then -- immer nur ein Fenster
+		return
+	end
 	U.sure = U.sure and which == "set"
 	local spot = nil
 	if win then
@@ -631,18 +637,23 @@ end
 
 -- Erde geschafft
 function U.win(st, net)
-	if U.winCard then
+	if U.winCard or os.clock() < (U.winLater or 0) then
 		return
 	end
+	U.close()
 	local w, h = math.min(760, U.w - 24), 330
 	local f = round(make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.05, ZIndex = 20, Active = true }), 20)
 	U.winCard = f
 	edge(f, COL.money, 3)
 	U.picture(f, "krone", 24, 60, 180)
-	label(f, X.t("win"), 40, 220, 20, w - 240, 56, COL.money, BOLD)
+	label(f, X.t("win"), 40, 220, 20, w - 310, 56, COL.money, BOLD)
 	label(f, X.t("win_d", C.NEXT_BONUS * 100 * st.earth), 21, 220, 80, w - 240, 140, COL.text)
 	button(f, X.t("next_earth"), 220, 246, w - 250, 56, COL.deep, function()
 		net:FireServer("naechste")
+	end)
+	button(f, "X", w - 64, 12, 48, 42, COL.card2, function() -- spaeter: kommt nach einer Minute wieder
+		U.winLater = os.clock() + 60
+		U.winOff()
 	end)
 end
 function U.winOff()

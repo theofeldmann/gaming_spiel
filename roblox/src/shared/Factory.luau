@@ -473,6 +473,11 @@ function F:robot(t: number, x: any, dt: number)
 		else
 			x.cell = g:findCell(d.tier)
 		end
+		x.slow = nil
+		if not x.cell then -- nichts Passendes mehr da: langsam im harten Gestein weiter, statt herumzustehen
+			x.cell = g:findCell(4)
+			x.slow = d.tier < 4
+		end
 		if not x.cell then
 			x.look = 5
 			x.state = "leer"
@@ -503,7 +508,7 @@ function F:robot(t: number, x: any, dt: number)
 				got = g:take(x.cell, want * 1.5, d.tier, x.hold)
 			end
 		else
-			got = g:digAt(x.cell, want, d.tier, d.wide, x.hold)
+			got = g:digAt(x.cell, if x.slow then want * C.SLOW.robot else want, if x.slow then 4 else d.tier, d.wide, x.hold)
 			g.byRobot += got
 		end
 		if got <= 0.001 or sum(x.hold) >= d.load then
@@ -536,6 +541,13 @@ function F:save(): { any }
 		if next(rest) then
 			e[7] = rest
 		end
+		if x.items and x.items[1] then -- Kisten, die gerade auf dem Band liegen
+			e[7] = e[7] or {}
+			e[8] = {}
+			for _, it in x.items do
+				table.insert(e[8], { it.m, it.n, math.round(it.p * 100) / 100, it.from })
+			end
+		end
 		table.insert(out, e)
 	end
 	return out
@@ -557,6 +569,14 @@ function F:load(list: { any })
 				for m, n in e[7] do
 					if C.mat[m] then
 						box[m] = n
+					end
+				end
+			end
+			if x.items and e[8] then
+				for _, it in e[8] do
+					if C.mat[it[1]] then
+						self.uid = self.uid % 60000 + 1
+						table.insert(x.items, { m = it[1], n = it[2], p = it[3], from = it[4], u = self.uid })
 					end
 				end
 			end

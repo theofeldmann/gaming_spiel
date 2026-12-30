@@ -68,12 +68,11 @@ while g.time < limit and g.earth == 1 and os.clock() - t0 < 55 do
 					b.n += g:mine(id, ore.ore * g:power(), b.got); b.busy += g:toolTime(ore) * 1.3
 				else
 					local cell = g:findCell(1) or g:findCell(4)
-					local tier = 4
 					local _, strong = g:toolFor(1, c)
-					cell = g:findCell(strong)
+					cell = g:findCell(strong) or g:findCell(4)
 					if cell then
-						local t = g:toolFor(g:layer(g.depth[cell]).tier, c)
-						b.n += g:digAt(cell, t.units * g:power(), t.tier, t.wide, b.got); b.busy += g:toolTime(t) * 1.3
+						local t, tier, force = g:digWith(g:layer(g.depth[cell]).tier, c)
+						b.n += g:digAt(cell, t.units * g:power() * force, tier, t.wide, b.got); b.busy += g:toolTime(t) * 1.3
 					else b.busy += 3 end
 				end
 			end
