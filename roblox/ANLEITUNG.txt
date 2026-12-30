@@ -115,22 +115,22 @@ Was eine Maschine nicht braucht, läuft einfach durch.
 
 
 GETESTET UND NICHT GETESTET
-Im echten Roblox Studio ausprobiert (30.12.2026):
-- Lobby, Startplatz mit Schwierigkeit und Spielerzahl, Zurück in die Lobby
-- Geschichte, Graben, Kapseln, Schubkarre, Jetpack mit Tankanzeige
-- Skilltree, die Läden, tägliche Belohnung, Robux-Shop öffnen
-- Mini-Rolli und Mini-Ufo sammeln und verkaufen von allein
-- Minibagger fahren, baggern, aussteigen, Rettung beim Herunterfallen
-- Kleine Fabrik: Grabroboter, Bänder, Ziegelpresse, Erzscanner, Windrad
+Im echten Roblox Studio ausprobiert, eingestellt als iPhone 17 Pro (30.12.2026):
+- Lobby, mit dem Daumen laufen, Startplatz, Geschichte, Tutorial (die ersten Schritte)
+- Graben mit grünen Punkten, braune Erde, voller Rucksack, Verkaufen mit Münzregen
+- Skilltree: Neues ist sofort in der Hand, je Gerät ein Slot, Böller werfen und zählen
+- Förderband ziehen: 38 Meter für 114 $
+- Schatztruhe öffnen, mit Herrn Krause reden, Upgrades und Robux-Shop ansehen
+- Minibagger bis Titan-Roboter freischalten, mit dem Titan fliegen und graben
 
 Nur vom Prüfprogramm gerechnet, nicht im echten Roblox gesehen:
-- Ende bei 100 Prozent, Eintrag in die Rangliste, Belohnungen bei 1 bis 100 Prozent
-- Großer Bagger und Schaufelradbagger fahren, sehr große Fabriken
+- Ende bei 100 Prozent, Eintrag in die Rangliste, Belohnungen je Fortschritt
+- Automatischer Spaten, Drohne, Laser, Sternenspaten, sehr große Fabriken
 - Reise vom Startplatz in den eigenen Server, Spielen mit Freunden
 - Speichern
 
-Noch gar nicht getestet: Handy, echte Robux-Käufe, Klang. Freunde, Speichern,
-Rangliste und Käufe gehen erst, wenn das Spiel bei Roblox hochgeladen ist.
+Noch gar nicht getestet: ein echtes Handy, echte Robux-Käufe, Klang. Freunde,
+Speichern, Rangliste und Käufe gehen erst, wenn das Spiel bei Roblox liegt.
 
 Rote Zeilen im Fenster "Ausgabe" (Reiter Skript > Ausgabe) bitte kopieren und mir schicken.
 
