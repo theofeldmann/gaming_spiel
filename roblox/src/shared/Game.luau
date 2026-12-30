@@ -529,11 +529,11 @@ function G:gift(w: any): number
 		self:rain(w.chest)
 	end
 	if w.mini then
-		if (self.own.mini_flug or 0) < 3 then
+		if (self.own.mini_flug or 0) < C.GIFT.minis then
 			self.own.mini_flug = (self.own.mini_flug or 0) + 1
 			self.tech.mini_fahr, self.tech.mini_flug = true, true
 		else -- schon alle da: dafuer Geld
-			v += self:pack(12)
+			v += self:pack(C.GIFT.mini)
 			self.money += v
 		end
 	end
@@ -543,7 +543,7 @@ function G:gift(w: any): number
 			self.tech[id], self.own[id] = true, 1
 			self:say("frei_da", id)
 		else
-			v += self:pack(9)
+			v += self:pack(C.GIFT.tool)
 			self.money += v
 		end
 	end

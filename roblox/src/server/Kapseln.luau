@@ -155,7 +155,7 @@ function K.step(g, dt)
 				local best, far = nil, 1e9
 				for id, q in K.pods do
 					local v = (q.x - r.x) ^ 2 + (q.z - r.z) ^ 2
-					if v < far then
+					if v < far and os.clock() > (q.rest or 0) then
 						local free = true
 						for _, o in K.minis do
 							free = free and (o == r or o.goal ~= id)

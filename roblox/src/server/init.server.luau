@@ -285,7 +285,7 @@ local function syncCars()
 		end
 	end
 end
-local function leaveCar(p)
+local function leaveCar(p, keep) -- keep = steigt nur um, die Ladung bleibt
 	local d = P[p]
 	local c = d and d.car
 	if not c then
@@ -319,7 +319,7 @@ local function leaveCar(p)
 	-- was nicht mehr in den Sack passt, wird gleich verkauft
 	local over = carried(d) - roomOf(d)
 	for m, n in d.carry do
-		if over > 0 then
+		if over > 0 and not keep then
 			local v = math.min(n, over)
 			d.carry[m] = n - v
 			g:sell(m, v)
@@ -624,7 +624,7 @@ local function equip(id, who) -- Neues hat jeder sofort in der Hand
 	local old = who and P[who].car
 	if C.CAR[id] and who and (not old or C.CAR[old.id].room < C.CAR[id].room) then -- wer das Fahrzeug holt, sitzt gleich darin, auch wenn er schon in einem kleineren faehrt
 		if old then
-			leaveCar(who)
+			leaveCar(who, true)
 		end
 		for _, c in cars do
 			if c.id == id and not c.driver and who.Character then
@@ -1262,7 +1262,7 @@ end
 local function sellAll(p, d)
 	local v = 0
 	for m, n in d.carry do
-		v += g:sell(m, n)
+		v += g:sell(m, n - g:install(m, n)) -- was die Station braucht, geht zuerst dorthin
 	end
 	d.carry = {}
 	sendCarry(p)
@@ -1313,7 +1313,7 @@ local function helpers()
 			end
 			-- volle Ladung abholen
 			local load_ = carried(d)
-			if d.pass.p_auto and load_ > 0.5 and now > (d.sold or 0) then
+			if d.pass.p_auto and load_ >= math.min(roomOf(d) * 0.5, C.AUTOSELL) and now > (d.sold or 0) then
 				d.sold = now + 3
 				net:FireClient(p, "kasse", sellAll(p, d), true)
 			elseif g:has("drohne") and load_ >= g:room(d.car and d.car.id) * 0.97 and now > (d.drone or 0) then

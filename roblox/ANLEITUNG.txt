@@ -16,7 +16,8 @@ Nur in Studio: Taste T gibt dir 50.000 $ Testgeld, und im Shop steht überall
 
 SO GEHT DAS SPIEL (am Handy)
 Nach der Geschichte führt dich ein Tutorial in 7 Schritten. Herr Krause am Fenster
-seines Hauses erklärt alles noch einmal: hingehen und auf Reden tippen.
+seines Hauses erklärt alles noch einmal: hingehen und auf Reden tippen. Er ist da,
+solange das Haus steht. Danach startest du das Tutorial im Menü neu.
 Graben: auf den Rasen gehen und den großen Knopf  Graben  halten. Er zielt selbst.
 Grüne Punkte = kannst du abbauen. Rote Punkte = zu hart, du brauchst ein besseres
 Werkzeug. Der Rasen verschwindet, die Erde darunter ist braun.
@@ -94,7 +95,7 @@ mit bestätigter E-Mail und ab 30.000 verdienten Robux. Das sind rund 114 US-Dol
 SCHRITT 4: MIT FREUNDEN
 Alle stellen sich in der Lobby auf denselben Startplatz. Wer zuerst da ist, wählt aus.
 Danach fliegt das Team in einen eigenen Server nur für euch.
-Je mehr ihr seid, desto größer ist die Erde.
+Je mehr ihr seid (bis 4), desto größer ist die Erde.
 Tipp: In den Spieleinstellungen die Servergröße auf 12 stellen, dann treffen sich
 mehr Leute in der Lobby. Die Welt gehört dem, der auswählt. Wer mitspielt, behält
 seine eigene Welt.

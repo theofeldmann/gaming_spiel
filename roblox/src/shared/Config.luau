@@ -138,7 +138,9 @@ C.ROBUX = {
 }
 
 -- ---- Boeller ----
-C.BOOM = { rest = 4, count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12, mega = 1.7 }
+C.GIFT = { minis = 3, mini = 12, tool = 9 } -- gekauftes Mini-Ufo oder Werkzeug, obwohl schon alles da ist: dafuer Geld
+C.AUTOSELL = 60 -- Auto-Verkauf: ab halb vollem Rucksack oder so vielen Kilo; weniger kann man noch selbst wegtragen
+C.BOOM = { rest = 4, throw = 17, count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12, mega = 1.7 }
 
 -- ---- Erzadern: von/bis Tiefe, Anteil, Kilo je Ader ----
 C.ORES = {

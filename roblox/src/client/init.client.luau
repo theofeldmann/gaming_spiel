@@ -133,7 +133,7 @@ Bau.onToggle = function(v)
 		U.keys(mode(), st)
 	end
 	if U.pad then
-		U.pad.Visible = not v
+		U.pad.Visible = not v and not U.talking
 	end
 end
 
@@ -286,7 +286,7 @@ local function target(at)
 				return B.nodes[best].m:GetPivot().Position + Vector3.new(0, 1, 0), Vector3.yAxis, best
 			end
 		end
-		local out = if car then far * 0.55 elseif U.slot == "boeller" then 17 else math.min(far * 0.45, 7) -- Boeller fliegen weiter weg
+		local out = if car then far * 0.55 elseif U.slot == "boeller" then C.BOOM.throw else math.min(far * 0.45, 7) -- Boeller fliegen weiter weg
 		hit = workspace:Raycast(feet + d * out + Vector3.new(0, 16, 0), Vector3.new(0, -90, 0), ray)
 	else
 		local c = workspace.CurrentCamera:ViewportPointToRay(at.X, at.Y)
@@ -872,6 +872,7 @@ local function pad()
 		end
 	end)
 	U.pad = d
+	d.Visible = not U.talking
 end
 pad()
 
