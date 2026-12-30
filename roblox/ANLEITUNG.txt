@@ -1,0 +1,66 @@
+STEAL THE EARTH FÜR ROBLOX
+==========================
+
+Du brauchst: einen Windows-PC, ein Roblox-Konto und das kostenlose Programm
+Roblox Studio (https://create.roblox.com, Knopf "Studio herunterladen").
+
+
+SCHRITT 1: SPIEL ÖFFNEN
+Doppelklick auf  StealTheEarth.rbxl
+Roblox Studio startet. Der Bildschirm sieht noch leer aus. Das ist richtig,
+die Welt baut sich erst beim Spielen auf.
+
+SCHRITT 2: MODELLE EINFÜGEN (nur einmal)
+1. Oben links auf  Datei (File)  und dann  Importieren (Import).
+2. Die Datei  StealTheEarth-Modelle.glb  auswählen.
+3. Nichts verstellen, nur auf  Importieren (Import)  klicken und warten.
+   Das kann ein paar Minuten dauern, weil es viele Modelle sind.
+4. Danach liegen alle Modelle nebeneinander in der Welt. So lassen.
+   Beim Spielen verschwinden sie von allein und tauchen an der richtigen Stelle auf.
+5. Speichern mit Strg + S.
+Ohne diesen Schritt läuft das Spiel auch, aber mit einfachen Kästen statt Modellen.
+
+SCHRITT 3: SPIELEN
+F5 drücken. Zuerst läuft die Geschichte, du kannst sie überspringen.
+Beenden mit Umschalt + F5.
+
+SCHRITT 4: SPEICHERN EINSCHALTEN
+1. Datei (File), dann  In Roblox veröffentlichen (Publish to Roblox).
+   Das Spiel bleibt dabei privat, nur du kannst es sehen.
+2. In den Spieleinstellungen (Game Settings) unter  Sicherheit (Security)
+   "Enable Studio Access to API Services" einschalten.
+Ab dann speichert das Spiel alle zwei Minuten und beim Verlassen.
+
+SCHRITT 5: MIT FREUNDEN TESTEN
+Bis zu vier Leute graben am selben Stück Erde. Je mehr ihr seid, desto größer ist es.
+Zum Ausprobieren allein: in Studio beim Testen "2 Spieler" als lokalen Server starten.
+
+
+STEUERUNG (steht im Spiel auch rechts)
+W A S D laufen, linke Maustaste graben, E benutzen, Leertaste springen
+Q zurück zur Zentrale, L Laden, K Skilltree, U Upgrades, B Fabrik bauen
+G Böller, F aus dem Bagger aussteigen, M Station ansehen, H Liste ein/aus
+Beim Bauen: R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten
+Auf Handy und Tablet gibt es Knöpfe am rechten Rand.
+
+
+SO VERDIENST DU MEHR PRO KILO
+Erde > Aufteiler > Sand, Lehm, Kies, Kohle, Erz
+Golderz (40 $) > Schmelzofen > Goldbarren (90 $) > Goldschmiede > Ring (190 $)
+Gold und Diamant > Goldschmiede > Krone (460 $)
+Erste Fabrik:  Einwurf > Band > Aufteiler > Band > Ziegelpresse > Band > Verladerampe
+Was eine Maschine nicht braucht, läuft einfach durch.
+
+
+NICHT GETESTET
+Roblox Studio läuft auf meinem Rechner nicht. Ich habe das Spiel in einem Nachbau
+komplett durchgespielt, aber nicht im echten Roblox. Bitte achte beim ersten Test auf:
+- Sehen die Modelle richtig aus, steht keines schief?
+- Läuft es flüssig, auch mit großer Fabrik?
+- Fahren die Bagger gut aus dem Loch wieder heraus?
+Rote Zeilen im Fenster "Output" (Ansicht > Output) bitte kopieren und mir schicken.
+
+
+HERKUNFT
+Alle Modelle, Texte und Programme sind für dieses Spiel selbst gemacht.
+Die Geräusche sind die, die in Roblox schon eingebaut sind.

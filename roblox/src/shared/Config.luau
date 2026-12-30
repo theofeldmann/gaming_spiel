@@ -1,0 +1,257 @@
+--!strict
+-- Alle Zahlen des Spiels: Preise, Mengen, Zeiten. Nur hier etwas aendern.
+local C = {}
+
+-- ---- Die Erde ----
+C.CELL = 4 -- Studs je Feld
+C.DEPTH = 48 -- so tief ist die Erde
+C.SIDE = { 28, 36, 42, 48 } -- Felder je Kante bei 1, 2, 3, 4 Spielern
+C.LAYERS = { -- Unterkante der Schicht, Material, noetige Werkzeugstufe, Kilo je Stud Tiefe und Feld
+	{ to = 8, mat = "erde", tier = 1, kg = 3 },
+	{ to = 16, mat = "lehm", tier = 2, kg = 5 },
+	{ to = 32, mat = "stein", tier = 3, kg = 12 },
+	{ to = 48, mat = "tief", tier = 4, kg = 26 },
+}
+C.REST = 0.02 -- unter 2 % saugt die Station den Rest ein
+C.NEXT_BONUS = 0.25 -- jede weitere Erde bringt so viel mehr Geld
+C.NEXT_DENSE = 1.5 -- und ist so viel schwerer
+C.HOUSE = { size = 5, i = 5, depth = 8, money = 2500 } -- Gartenhaus: Felder, Abstand, Tiefe rundherum
+
+-- ---- Materialien: Geld je Kilo beim Verkaufen, Farbe, Aussehen auf dem Band ----
+C.MATS = {
+	{ id = "erde", price = 1, color = "7a4a2e", look = "haufen" },
+	{ id = "lehm", price = 2, color = "c8733f", look = "haufen" },
+	{ id = "stein", price = 4, color = "8b8e98", look = "haufen" },
+	{ id = "tief", price = 7, color = "4c4a66", look = "haufen" },
+	{ id = "kohle", price = 8, color = "26262c", look = "haufen" },
+	{ id = "kupfererz", price = 12, color = "b8683c", look = "haufen" },
+	{ id = "eisenerz", price = 15, color = "a08a86", look = "haufen" },
+	{ id = "golderz", price = 40, color = "d9a530", look = "haufen" },
+	{ id = "diamant", price = 100, color = "8fe6ff", look = "edelstein", shine = true },
+	{ id = "sand", price = 2, color = "e3c98f", look = "haufen" },
+	{ id = "kies", price = 8, color = "a5a6ac", look = "haufen" },
+	{ id = "ziegel", price = 7, color = "bf4f3a", look = "stapel" },
+	{ id = "beton", price = 26, color = "c0c1c6", look = "stapel" },
+	{ id = "glas", price = 9, color = "9fd8e8", look = "platten", shine = true },
+	{ id = "kupfer", price = 26, color = "d97a45", look = "barren", metal = true },
+	{ id = "eisen", price = 32, color = "c6cad2", look = "barren", metal = true },
+	{ id = "gold", price = 90, color = "ffc83c", look = "barren", metal = true },
+	{ id = "stahl", price = 58, color = "777d8a", look = "barren", metal = true },
+	{ id = "kupferblech", price = 48, color = "e08a55", look = "platten", metal = true },
+	{ id = "eisenblech", price = 58, color = "d6dae2", look = "platten", metal = true },
+	{ id = "traeger", price = 105, color = "8a92a3", look = "platten", metal = true },
+	{ id = "ring", price = 190, color = "ffd35c", look = "barren", metal = true },
+	{ id = "krone", price = 460, color = "ffc83c", look = "krone" },
+}
+
+-- ---- Werkzeuge: units = Kilo je Stich, ore = Kilo Erz je Schlag, wide = Radius in Feldern ----
+C.TOOLS = {
+	{ id = "loeffel", units = 1.2, time = 0.38, tier = 1, wide = 0, ore = 0 },
+	{ id = "spaten", units = 6, time = 0.55, tier = 2, wide = 1, ore = 0 },
+	{ id = "spitzhacke", units = 3.5, time = 0.45, tier = 3, wide = 0, ore = 2 },
+	{ id = "hammer", units = 4.5, time = 0.18, tier = 3, wide = 1, ore = 1.5 },
+	{ id = "bohrer", units = 7, time = 0.15, tier = 4, wide = 1, ore = 3 },
+	{ id = "minibagger", units = 40, time = 0.7, tier = 3, wide = 2, ore = 6, car = true },
+	{ id = "bagger", units = 150, time = 0.8, tier = 4, wide = 3, ore = 20, car = true },
+	{ id = "schaufelrad", units = 100, time = 0.2, tier = 4, wide = 4, ore = 12, car = true },
+}
+C.REACH = 15 -- Studs, so weit reicht der Arm
+C.CAR = { -- Fahrzeuge: Platz, Tempo, Hoehe des Sitzes, Reichweite, seitlicher Versatz
+	minibagger = { room = 300, speed = 24, seat = 4.6, reach = 22, side = 0 },
+	bagger = { room = 1200, speed = 21, seat = 6.6, reach = 30, side = 2.6 },
+	schaufelrad = { room = 5000, speed = 19, seat = 11, reach = 42, side = 3.6 },
+}
+C.CARRY = { haende = 12, sack = 30, karre = 110 }
+C.WALK = 18
+C.JUMP = 42
+C.JUMP_BOOTS = 78
+C.ROCKET = { time = 1.6, push = 46 }
+
+-- ---- Boeller ----
+C.BOOM = { count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12 }
+
+-- ---- Erzadern: von/bis Tiefe, Anteil, Kilo je Ader ----
+C.ORES = {
+	{ mat = "kohle", from = 4, to = 30, part = 0.30, kg = 40 },
+	{ mat = "kupfererz", from = 6, to = 32, part = 0.27, kg = 40 },
+	{ mat = "eisenerz", from = 14, to = 44, part = 0.24, kg = 45 },
+	{ mat = "golderz", from = 24, to = 46, part = 0.13, kg = 40 },
+	{ mat = "diamant", from = 32, to = 46, part = 0.06, kg = 25 },
+}
+C.ORE_SHARE = 0.055 -- so viele Felder haben eine Ader
+
+-- ---- Skilltree: x und y = Platz, kind: buy = danach im Laden, build = danach baubar, up = danach Upgrades, now = wirkt sofort ----
+C.TECH = {
+	{ id = "sack", x = 0, y = 1, cost = 0, after = {}, kind = "buy" },
+	{ id = "spaten", x = 0, y = 0, cost = 10, after = { "sack" }, kind = "buy" },
+	{ id = "spitzhacke", x = 1, y = 0, cost = 60, after = { "spaten" }, kind = "buy" },
+	{ id = "boeller", x = 2, y = 0, cost = 100, after = { "spitzhacke" }, kind = "buy" },
+	{ id = "hammer", x = 3, y = 0, cost = 700, after = { "boeller" }, kind = "buy" },
+	{ id = "bohrer", x = 4, y = 0, cost = 20000, after = { "hammer" }, kind = "buy" },
+	{ id = "karre", x = 1, y = 1, cost = 40, after = { "sack" }, kind = "buy" },
+	{ id = "stiefel", x = 2, y = 1, cost = 90, after = { "karre" }, kind = "buy" },
+	{ id = "rakete", x = 3, y = 1, cost = 1500, after = { "stiefel" }, kind = "buy" },
+	{ id = "minibagger", x = 4, y = 1, cost = 5000, after = { "hammer" }, kind = "buy" },
+	{ id = "bagger", x = 5, y = 1, cost = 60000, after = { "minibagger", "bohrer" }, kind = "buy" },
+	{ id = "schaufelrad", x = 6, y = 1, cost = 900000, after = { "bagger" }, kind = "buy" },
+	{ id = "band", x = 1, y = 2, cost = 90, after = { "karre" }, kind = "build" },
+	{ id = "presse", x = 2, y = 2, cost = 150, after = { "band" }, kind = "build" },
+	{ id = "trenner", x = 3, y = 2, cost = 350, after = { "presse", "spitzhacke" }, kind = "build" },
+	{ id = "brecher", x = 4, y = 2, cost = 1500, after = { "trenner" }, kind = "build" },
+	{ id = "mischer", x = 5, y = 2, cost = 5000, after = { "brecher" }, kind = "build" },
+	{ id = "ofen", x = 3, y = 3, cost = 1000, after = { "trenner" }, kind = "build" },
+	{ id = "walzwerk", x = 4, y = 3, cost = 12000, after = { "ofen" }, kind = "build" },
+	{ id = "schmiede", x = 5, y = 3, cost = 70000, after = { "walzwerk" }, kind = "build" },
+	{ id = "mk2", x = 6, y = 2, cost = 35000, after = { "mischer" }, kind = "now" },
+	{ id = "mk3", x = 6, y = 3, cost = 500000, after = { "mk2", "schmiede" }, kind = "now" },
+	{ id = "verteiler", x = 1, y = 3, cost = 120, after = { "band" }, kind = "build" },
+	{ id = "sortierer", x = 2, y = 3, cost = 250, after = { "verteiler" }, kind = "build" },
+	{ id = "roboter1", x = 2, y = 4, cost = 500, after = { "band" }, kind = "build" },
+	{ id = "windrad", x = 3, y = 4, cost = 200, after = { "roboter1" }, kind = "build" },
+	{ id = "roboter2", x = 4, y = 4, cost = 9000, after = { "windrad", "ofen" }, kind = "build" },
+	{ id = "roboter3", x = 5, y = 4, cost = 120000, after = { "roboter2" }, kind = "build" },
+	{ id = "u_graben", x = 0, y = 5, cost = 40, after = { "spaten" }, kind = "up" },
+	{ id = "u_tragen", x = 1, y = 5, cost = 50, after = { "karre" }, kind = "up" },
+	{ id = "u_handel", x = 2, y = 5, cost = 250, after = { "u_tragen" }, kind = "up" },
+	{ id = "u_fabrik", x = 3, y = 5, cost = 700, after = { "roboter1" }, kind = "up" },
+}
+
+-- ---- Laden ----
+C.SHOP = {
+	{ id = "sack", price = 15 },
+	{ id = "spaten", price = 50 },
+	{ id = "karre", price = 180 },
+	{ id = "spitzhacke", price = 200 },
+	{ id = "boeller", price = 160 },
+	{ id = "nachschub", price = 40, after = "boeller", again = true },
+	{ id = "stiefel", price = 300 },
+	{ id = "hammer", price = 2500 },
+	{ id = "rakete", price = 4000 },
+	{ id = "minibagger", price = 16000, max = 4 },
+	{ id = "bohrer", price = 60000 },
+	{ id = "bagger", price = 180000, max = 4 },
+	{ id = "schaufelrad", price = 2500000, max = 2 },
+}
+
+-- ---- Upgrades: Preis der Stufe = cost * grow hoch Stufe, step = Wirkung je Stufe ----
+C.UPS = {
+	{ id = "kraft", tech = "u_graben", cost = 80, grow = 2.2, max = 8, step = 0.25 },
+	{ id = "tempo", tech = "u_graben", cost = 100, grow = 1.95, max = 5, step = 0.09 },
+	{ id = "breite", tech = "u_graben", cost = 900, grow = 2.6, max = 3, step = 1 },
+	{ id = "platz", tech = "u_tragen", cost = 90, grow = 2.2, max = 8, step = 0.35 },
+	{ id = "beine", tech = "u_tragen", cost = 80, grow = 1.9, max = 5, step = 0.08 },
+	{ id = "preis", tech = "u_handel", cost = 350, grow = 2.3, max = 8, step = 0.06 },
+	{ id = "rabatt", tech = "u_handel", cost = 300, grow = 2.2, max = 5, step = 0.05 },
+	{ id = "bandtempo", tech = "u_fabrik", cost = 500, grow = 2.0, max = 5, step = 0.35 },
+	{ id = "maschinen", tech = "u_fabrik", cost = 900, grow = 2.2, max = 8, step = 0.20 },
+	{ id = "roboter", tech = "u_fabrik", cost = 1000, grow = 2.2, max = 8, step = 0.25 },
+}
+
+-- ---- Fabrik ----
+C.TILE = 6 -- Studs je Bauplatz
+C.DECK = { w = 28, h = 26, x = 50 } -- Bauplaetze und Abstand zur Grube
+C.DECK_Y = 0.4 -- Hoehe des Fabrikbodens
+C.CRATE = 5 -- Kilo je Kiste
+C.BELT = 1.4 -- Bauplaetze je Sekunde
+C.POWER = 6 -- so viel Strom liefert die Zentrale
+C.ROOM = 30 -- so viel je Zutat passt in eine Maschine
+C.INTAKE = 3000 -- so viel passt in einen Einwurf
+C.MAX_ROBOTS = 40
+C.ROBOT_GROW = 1.3 -- jeder weitere Roboter derselben Art kostet so viel mehr
+C.MK = { -- Stufen der Maschinen: Tempo, Preis als Vielfaches des Grundpreises, Farbe
+	{ speed = 1, cost = 0 },
+	{ speed = 2.5, cost = 3 },
+	{ speed = 6, cost = 12 },
+}
+C.BUILD = {
+	{ id = "band", price = 5, tech = "band", model = "band" },
+	{ id = "einwurf", price = 60, tech = "band", model = "einwurf" },
+	{ id = "rampe", price = 60, tech = "band", model = "rampe" },
+	{ id = "verteiler", price = 40, tech = "verteiler", model = "verteiler" },
+	{ id = "zusammen", price = 40, tech = "verteiler", model = "zusammen" },
+	{ id = "sortierer", price = 80, tech = "sortierer", model = "sortierer" },
+	{ id = "presse", price = 250, tech = "presse", model = "presse", power = 1, time = 3, make = { { ["in"] = { lehm = 10 }, out = { ziegel = 5 } } } },
+	{
+		id = "trenner", price = 600, tech = "trenner", model = "aufteiler", power = 2, time = 3,
+		make = {
+			{ ["in"] = { tief = 10 }, out = { kies = 3, eisenerz = 3, golderz = 2, kohle = 1.5, diamant = 0.5 } },
+			{ ["in"] = { stein = 10 }, out = { kies = 5.5, sand = 1.5, eisenerz = 1.4, kupfererz = 0.8, kohle = 0.6, golderz = 0.2 } },
+			{ ["in"] = { erde = 10 }, out = { sand = 5, lehm = 3, kies = 1, kohle = 0.6, kupfererz = 0.4 } },
+		},
+	},
+	{ id = "brecher", price = 1500, tech = "brecher", model = "brecher", power = 2, time = 3, make = { { ["in"] = { stein = 10 }, out = { kies = 10 } } } },
+	{ id = "mischer", price = 4000, tech = "mischer", model = "mischer", power = 2, time = 4, make = { { ["in"] = { sand = 5, kies = 5 }, out = { beton = 5 } } } },
+	{
+		id = "ofen", price = 2000, tech = "ofen", model = "ofen", power = 2, time = 4,
+		make = {
+			{ ["in"] = { golderz = 5 }, out = { gold = 5 } },
+			{ ["in"] = { eisenerz = 5, kohle = 5 }, out = { stahl = 5 } },
+			{ ["in"] = { eisenerz = 5 }, out = { eisen = 5 } },
+			{ ["in"] = { kupfererz = 5 }, out = { kupfer = 5 } },
+			{ ["in"] = { sand = 5 }, out = { glas = 5 } },
+		},
+	},
+	{
+		id = "walzwerk", price = 12000, tech = "walzwerk", model = "walzwerk", power = 3, time = 4,
+		make = {
+			{ ["in"] = { stahl = 5 }, out = { traeger = 5 } },
+			{ ["in"] = { eisen = 5 }, out = { eisenblech = 5 } },
+			{ ["in"] = { kupfer = 5 }, out = { kupferblech = 5 } },
+		},
+	},
+	{
+		id = "schmiede", price = 60000, tech = "schmiede", model = "schmiede", power = 3, time = 5,
+		make = {
+			{ ["in"] = { gold = 5, diamant = 5 }, out = { krone = 5 } },
+			{ ["in"] = { gold = 5 }, out = { ring = 5 } },
+		},
+	},
+	{ id = "roboter1", price = 800, tech = "roboter1", model = "dock", power = 1, rate = 2.5, load = 50, tier = 2, wide = 1 },
+	{ id = "roboter2", price = 8000, tech = "roboter2", model = "dock2", power = 2, rate = 4, load = 60, tier = 4, wide = 0, ore = true },
+	{ id = "roboter3", price = 90000, tech = "roboter3", model = "dock2", power = 4, rate = 30, load = 400, tier = 4, wide = 2 },
+	{ id = "windrad", price = 300, tech = "windrad", model = "windrad", power = -6 },
+}
+C.ROBOT_WAY = 3 -- Sekunden je Weg zwischen Station und Grube
+
+-- ---- Raumstation: Teile der Reihe nach ----
+C.PARTS = {
+	{ id = "antenne", need = { erde = 40 } },
+	{ id = "boden", need = { erde = 200, lehm = 150 } },
+	{ id = "dach", need = { stein = 300, ziegel = 200 } },
+	{ id = "tuer", need = { eisen = 80, kies = 400 } },
+	{ id = "huelle", need = { stahl = 300, beton = 400, glas = 200 } },
+	{ id = "ring", need = { traeger = 600, gold = 300, krone = 50 } },
+}
+C.BONUS = { boden = 0.10, tuer = 0.25, huelle = 0.50, ring = 0.50 } -- Preise, Maschinen, Roboter, Preise
+
+-- ---- Bestellungen ----
+C.ORDER = { first = 10, pause = 50, factor = 2 }
+C.TREE_MONEY = 6
+
+-- ---- Speichern ----
+C.SAVE_EVERY = 120
+C.STORE = "StealTheEarth_1"
+
+-- ---- Orte auf dem Streifen zwischen Grube und Fabrik ----
+C.SPOT = {
+	start = { 24, 0 }, zentrale = { 27, -44 }, verkauf = { 14, -20 }, station = { 27, -20 }, laden = { 27, -31 }, -- x, z
+	parken = { { 24, 30 }, { 24, 54 }, { 24, 84 } },
+	himmel = { 40, 210, -330 },
+}
+
+-- ---- Nachschlagen ----
+C.price = {} :: { [string]: number }
+C.mat = {} :: { [string]: any }
+C.matAt = {} :: { [string]: number }
+for i, m in C.MATS do
+	C.price[m.id], C.mat[m.id], C.matAt[m.id] = m.price, m, i
+end
+local function index(list: { any }): { [string]: any }
+	local t = {}
+	for _, v in list do
+		t[v.id] = v
+	end
+	return t
+end
+C.tool, C.tech, C.shop, C.up, C.build = index(C.TOOLS), index(C.TECH), index(C.SHOP), index(C.UPS), index(C.BUILD)
+return C

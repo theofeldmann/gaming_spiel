@@ -1,0 +1,715 @@
+--!nonstrict
+-- Der Server: ein gemeinsames Spiel fuer alle. Er prueft jede Aktion und speichert.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Run = game:GetService("RunService")
+local C = require(RS.Shared.Config)
+local G = require(RS.Shared.Game)
+local Models = require(RS.Shared.Models)
+local Speicher = require(script.Speicher)
+
+local net = Instance.new("RemoteEvent")
+net.Name = "Netz"
+net.Parent = RS
+workspace:SetAttribute("Modelle", Models.prepare())
+local Welt = require(script.Welt)
+Welt.build()
+
+local g -- der gemeinsame Spielstand
+local P = {} -- Spieler -> { carry, car, ... }
+local cars = {} -- { id, nr, model, arm, driver }
+local carFolder = Instance.new("Folder")
+carFolder.Name = "Fahrzeuge"
+carFolder.Parent = workspace
+local host, loading = nil, false
+
+local function tell(p, key, ...)
+	net:FireClient(p, "sag", key, ...)
+end
+local function near(p, pos, dist)
+	local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	return r ~= nil and (r.Position - pos).Magnitude <= dist
+end
+local function carried(d)
+	local n = 0
+	for _, v in d.carry do
+		n += v
+	end
+	return n
+end
+local function sendCarry(p)
+	local d = P[p]
+	if d then
+		net:FireClient(p, "ladung", d.carry, g:room(d.car and d.car.id), d.car and d.car.id)
+	end
+end
+local function state()
+	local dug, all = 0, 0
+	if g.house == "da" then
+		dug, all = g:houseDug()
+	end
+	return {
+		time = g.time, money = g.money, earned = g.earned, share = g:share(), side = g.side, earth = g.earth, empty = g.empty, tech = g.tech, own = g.own, ups = g.ups, booms = g.booms,
+		part = g.part, partDone = g.partDone, order = g.order, house = g:houseStep(), hooks = g.hooks, crank = g.crank, dug = dug, dugAll = all,
+		income = g.factory.income, supply = g.factory.supply, demand = g.factory.demand, team = #Players:GetPlayers(), host = host and host.UserId,
+	}
+end
+local function sendState(p)
+	if p then
+		net:FireClient(p, "stand", state())
+	else
+		net:FireAllClients("stand", state())
+	end
+end
+
+-- ---------- Fabrik verschicken ----------
+local function layout()
+	local out = {}
+	for t, x in g.factory.b do
+		table.insert(out, { t, x.id, x.dir, x.mk or 0, x.mat or "" })
+	end
+	return out
+end
+local function nodes()
+	local out, woods = {}, {}
+	for id, n in g.nodes do
+		if g:open(n) then
+			table.insert(out, { id, n.mat, n.at, n.kg / n.full })
+		end
+	end
+	for c, kind in g.woods do
+		table.insert(woods, { c, kind })
+	end
+	return out, woods
+end
+local function moving() -- Kisten und Roboter als kurzes Datenpaket
+	local items, robots, info = {}, {}, {}
+	for t, x in g.factory.b do
+		if x.items then
+			for _, it in x.items do
+				table.insert(items, { it.u, t, C.matAt[it.m], math.floor(it.p * 200), it.from })
+			end
+		elseif x.phase then
+			table.insert(robots, { t, x.phase, x.cell or 0, math.floor(x.t * 100) / 100, x.state or "", math.floor(g.factory.sum(x.hold)) })
+		elseif x.work then
+			table.insert(info, { t, if x.busy then 1 else 0, x.state or "" })
+		elseif x.id == "einwurf" then
+			table.insert(info, { t, math.floor(g.factory.sum(x.stock)), "" })
+		elseif x.id == "rampe" then
+			table.insert(info, { t, x.got or 0, "" })
+		end
+	end
+	local b = buffer.create(#items * 7)
+	for i, e in items do
+		local o = (i - 1) * 7
+		buffer.writeu16(b, o, e[1])
+		buffer.writeu16(b, o + 2, e[2])
+		buffer.writeu8(b, o + 4, e[3])
+		buffer.writeu8(b, o + 5, e[4])
+		buffer.writeu8(b, o + 6, e[5])
+	end
+	return b, robots, info
+end
+
+-- ---------- Spielfigur ----------
+local function outfit(p)
+	local d, ch = P[p], p.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not (d and hum and root) then
+		return
+	end
+	hum.UseJumpPower = true
+	hum.JumpPower = if d.car then 30 elseif g:has("stiefel") then C.JUMP_BOOTS else C.JUMP
+	hum.WalkSpeed = (if d.car then C.CAR[d.car.id].speed else C.WALK) * (1 + g:effect("beine"))
+	local function wear(name, model, to, off, want)
+		local old = ch:FindFirstChild(name)
+		if old and (not want or old:GetAttribute("Art") ~= model) then
+			old:Destroy()
+			old = nil
+		end
+		if want and not old and to then
+			local m = Models.get(model)
+			m.Name = name
+			m:SetAttribute("Art", model)
+			Models.weld(m, to, off)
+			m.Parent = ch
+		end
+	end
+	local hand = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
+	local grip = hand and hand:FindFirstChild("RightGripAttachment")
+	local tool = d.tool or "loeffel"
+	wear("Werkzeug", tool, hand, if grip then grip.CFrame else CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0), not d.car)
+	wear("Karre", "karre", root, CFrame.new(0, -3, 7), g:has("karre") and not d.car)
+	wear("Rucksack", "rucksack", ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso"), CFrame.new(0, 0.1, 1) * CFrame.Angles(0, math.pi, 0), g:has("rakete") and not d.car)
+end
+
+-- ---------- Fahrzeuge ----------
+local ARM = { minibagger = { "minibagger_arm", Vector3.new(1.27, 3.64, 1.45) }, bagger = { "bagger_arm", Vector3.new(2, 5.6, 2.4) }, schaufelrad = { "schaufelrad_dreh", Vector3.new(0, 9.1, 20.4) } }
+local function parkCar(c, cf)
+	c.model:PivotTo(cf)
+	c.arm:PivotTo(cf * CFrame.new(ARM[c.id][2]))
+end
+local function home(c)
+	local s = C.SPOT.parken[if c.id == "minibagger" then 1 elseif c.id == "bagger" then 2 else 3]
+	return CFrame.new(s[1] + (c.nr - 1) * 3, 0.3, s[2] + (c.nr - 1) * 9 - (if c.nr > 1 then 4 else 0)) * CFrame.Angles(0, -math.pi / 2, 0)
+end
+local function syncCars()
+	for id in C.CAR do
+		for nr = 1, g.own[id] or 0 do
+			local have = false
+			for _, c in cars do
+				have = have or (c.id == id and c.nr == nr)
+			end
+			if not have then
+				local c = { id = id, nr = nr, model = Models.get(id), arm = Models.get(ARM[id][1]) }
+				c.arm.Name = "Arm"
+				c.arm.Parent = c.model
+				c.model.Name = id .. nr
+				c.model:SetAttribute("Auto", id)
+				c.model:SetAttribute("Frei", true)
+				parkCar(c, home(c))
+				c.model.Parent = carFolder
+				table.insert(cars, c)
+			end
+		end
+	end
+end
+local function leaveCar(p)
+	local d = P[p]
+	local c = d and d.car
+	if not c then
+		return
+	end
+	d.car = nil
+	c.driver = nil
+	Models.unweld(c.model)
+	c.model.Parent = carFolder
+	local ch = p.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if hum and root then
+		local low = root.Position.Y - hum.HipHeight - root.Size.Y / 2
+		local _, yaw = root.CFrame:ToOrientation()
+		local cf = CFrame.new(root.Position.X, low, root.Position.Z) * CFrame.Angles(0, yaw + math.pi, 0)
+		parkCar(c, cf)
+		hum.HipHeight = d.hip or 2
+		root.CFrame += Vector3.new(0, 2, 0)
+	else
+		parkCar(c, home(c))
+	end
+	c.model:SetAttribute("Frei", true)
+	-- was nicht mehr in den Sack passt, wird gleich verkauft
+	local over = carried(d) - g:room()
+	for m, n in d.carry do
+		if over > 0 then
+			local v = math.min(n, over)
+			d.carry[m] = n - v
+			g:sell(m, v)
+			over -= v
+		end
+	end
+	outfit(p)
+	sendCarry(p)
+end
+local function enterCar(p, model)
+	local d = P[p]
+	local ch = p.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not (hum and root) or d.car then
+		return
+	end
+	for _, c in cars do
+		if c.model == model and not c.driver and near(p, model:GetPivot().Position, 34) then
+			c.driver, d.car = p, c
+			d.hip = hum.HipHeight
+			local s = C.CAR[c.id]
+			root.CFrame = CFrame.new(model:GetPivot().Position + Vector3.new(0, s.seat + 6, 0)) * root.CFrame.Rotation
+			hum.HipHeight = d.hip + s.seat
+			local ground = -(hum.HipHeight + root.Size.Y / 2)
+			local off = CFrame.new(-s.side, ground, 0) * CFrame.Angles(0, math.pi, 0)
+			c.arm.Parent = nil
+			Models.weld(c.model, root, off)
+			Models.weld(c.arm, root, off * CFrame.new(ARM[c.id][2]))
+			c.arm.Parent = c.model
+			c.model.Parent = ch
+			c.model:SetAttribute("Frei", false)
+			outfit(p)
+			sendCarry(p)
+			return
+		end
+	end
+end
+
+-- ---------- Aktionen der Spieler ----------
+local SPOT = C.SPOT
+local function v3(s)
+	return Vector3.new(s[1], 2, s[2])
+end
+local function tile(t)
+	return Vector3.new(C.DECK.x + ((t - 1) % C.DECK.w + 0.5) * C.TILE, C.DECK_Y, ((t - 1) // C.DECK.w + 0.5 - C.DECK.h / 2) * C.TILE)
+end
+local function good(v)
+	return typeof(v) == "Vector3" and v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 2000
+end
+local act = {}
+
+function act.graben(p, d, pos)
+	if not good(pos) then
+		return
+	end
+	local car = d.car and d.car.id
+	if not near(p, pos, (if car then C.CAR[car].reach + 12 else C.REACH + 8)) then
+		return
+	end
+	local now = os.clock()
+	if now < (d.next or 0) then
+		return
+	end
+	local c = G.cellAt(pos.X, pos.Z)
+	if not c or not g.depth[c] then
+		return
+	end
+	if g.block[c] then
+		d.next = now + 1
+		return tell(p, "hier_wohnt")
+	end
+	local room = g:room(car) - carried(d)
+	if room <= 0.01 then
+		d.next = now + 0.6
+		return tell(p, "voll")
+	end
+	local node = g.nodes[c]
+	local tool, got, mat
+	if node and g:open(node) then
+		tool = g:oreTool(car)
+		if not tool then
+			d.next = now + 1
+			return tell(p, "braucht_hacke")
+		end
+		mat = node.mat
+		got = g:mine(c, math.min(room, tool.ore * g:power()), d.carry)
+	else
+		local l = g:layer(g.depth[c])
+		if not l then
+			return
+		end
+		local strong
+		tool, strong = g:toolFor(l.tier, car)
+		if not tool then
+			d.next = now + 1
+			return tell(p, "braucht" .. l.tier)
+		end
+		mat = l.mat
+		local wide = tool.wide + (if tool.id == "loeffel" then 0 else math.floor(g:effect("breite")))
+		got = g:digAt(c, math.min(room, tool.units * g:power() * (1 + g:effect("breite") * 0.3)), if tool.car then tool.tier else strong, wide, d.carry)
+	end
+	d.next = now + g:toolTime(tool) * 0.85
+	if got > 0 then
+		g.byHand += got
+		if not car and d.tool ~= tool.id then
+			d.tool = tool.id
+			outfit(p)
+		end
+		p:SetAttribute("Schlag", (p:GetAttribute("Schlag") or 0) % 1000 + 1)
+		sendCarry(p)
+		for q in P do
+			if q ~= p then
+				net:FireClient(q, "staub", pos, mat)
+			end
+		end
+	end
+end
+
+function act.verkaufen(p, d)
+	if not near(p, v3(SPOT.verkauf), 22) then
+		return
+	end
+	local v = 0
+	for m, n in d.carry do
+		v += g:sell(m, n)
+	end
+	if v > 0 then
+		d.carry = {}
+		tell(p, "verkauft", math.floor(v))
+		sendCarry(p)
+	else
+		tell(p, "leer_tasche")
+	end
+end
+
+function act.einbauen(p, d)
+	if not near(p, v3(SPOT.station), 22) then
+		return
+	end
+	local sum = 0
+	for m, n in d.carry do
+		local v = g:install(m, n)
+		d.carry[m] = n - v
+		sum += v
+	end
+	if sum > 0 then
+		tell(p, "eingebaut", math.floor(sum + 0.5))
+		sendCarry(p)
+	else
+		tell(p, "nichts_passt")
+	end
+end
+
+function act.einwurf(p, d, t)
+	local x = g.factory.b[t]
+	if not x or x.id ~= "einwurf" or not near(p, tile(t), 26) then
+		return
+	end
+	local room, sum = C.INTAKE - g.factory.sum(x.stock), 0
+	for m, n in d.carry do
+		local v = math.min(n, room - sum)
+		if v > 0 then
+			x.stock[m] = (x.stock[m] or 0) + v
+			d.carry[m] = n - v
+			sum += v
+		end
+	end
+	if sum > 0 then
+		tell(p, "eingefuellt", math.floor(sum + 0.5))
+		sendCarry(p)
+	else
+		tell(p, if room <= 0 then "einwurf_voll" else "leer_tasche")
+	end
+end
+
+function act.sortieren(p, _, t, m)
+	local x = g.factory.b[t]
+	if x and x.id == "sortierer" and C.mat[m] then
+		x.mat = m
+		g.factory:changed()
+	end
+end
+
+function act.bauen(p, _, t, id, dir)
+	if type(t) ~= "number" or type(id) ~= "string" or type(dir) ~= "number" then
+		return
+	end
+	local why = g.factory:check(t, id) or g.factory:place(t, id, math.floor(dir) % 4)
+	if why then
+		tell(p, "bau_" .. why)
+	else
+		g:mark("bau_" .. id)
+	end
+end
+function act.drehen(_, _, t, dir)
+	if type(dir) == "number" and dir == dir then
+		g.factory:turn(t, math.floor(dir) % 4)
+	end
+end
+function act.abreissen(p, _, t)
+	local v = g.factory:remove(t)
+	if v then
+		tell(p, "abgerissen", v)
+	end
+end
+function act.aufwerten(p, _, t)
+	local why = g.factory:improve(t)
+	if why then
+		tell(p, "mk_" .. why)
+	else
+		tell(p, "mk_fertig", g.factory.b[t].mk)
+	end
+end
+function act.skill(_, _, id)
+	g:unlock(id)
+end
+function act.kaufen(_, _, id)
+	if g:buy(id) then
+		syncCars()
+		for q in P do
+			outfit(q)
+			sendCarry(q)
+		end
+	end
+end
+function act.upgrade(_, _, id)
+	if g:upgrade(id) then
+		for q in P do
+			outfit(q)
+			sendCarry(q)
+		end
+	end
+end
+function act.haken(p)
+	g:hook()
+end
+function act.kurbeln(p)
+	g:turnCrank()
+end
+function act.heim(p, d)
+	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+		p.Character:PivotTo(CFrame.new(SPOT.start[1], if d.car then 16 else 5, SPOT.start[2]) * CFrame.Angles(0, math.pi / 2, 0))
+	end
+end
+function act.einsteigen(p, _, model)
+	if typeof(model) == "Instance" then
+		enterCar(p, model)
+	end
+end
+function act.aussteigen(p)
+	leaveCar(p)
+end
+function act.boeller(p, d, pos)
+	if not good(pos) or not near(p, pos, 90) or os.clock() < (d.boom or 0) then
+		return
+	end
+	local c = G.cellAt(pos.X, pos.Z)
+	if not c or not g.depth[c] then
+		return
+	end
+	if g.booms < 1 then
+		return tell(p, "keine_boeller")
+	end
+	d.boom = os.clock() + 1
+	net:FireAllClients("wurf", p, pos)
+	task.delay(C.BOOM.fuse, function()
+		if g:boom(c) then
+			net:FireAllClients("knall", pos)
+		end
+	end)
+end
+function act.naechste(p)
+	if g.empty then
+		for q in P do
+			leaveCar(q)
+		end
+		g:nextEarth(#Players:GetPlayers())
+		Welt.pit(g)
+		g.dirty = {}
+		net:FireAllClients("neue_erde", g.earth)
+	end
+end
+function act.geschichte(_, d)
+	d.seen = true
+end
+function act.neu(p)
+	-- ganz von vorn: nur der Gastgeber darf das
+	if p == host then
+		for q, d in P do
+			leaveCar(q)
+			d.carry, d.tool = {}, nil
+		end
+		for _, c in cars do
+			c.model:Destroy()
+		end
+		cars = {}
+		g = G.new(math.random(1, 1e6))
+		g.run = os.time()
+		g:setTeam(#Players:GetPlayers())
+		Welt.pit(g)
+		g.dirty, g.news = {}, {}
+		for q in P do
+			outfit(q)
+			sendCarry(q)
+		end
+		Speicher.save(p, g:save(), true, true)
+		net:FireAllClients("neue_erde", 1)
+	else
+		tell(p, "nur_gastgeber")
+	end
+end
+
+net.OnServerEvent:Connect(function(p, what, ...)
+	local d, f = P[p], type(what) == "string" and act[what]
+	if not (d and g and f) then
+		return
+	end
+	-- hoechstens 40 Aktionen je Sekunde
+	local now = os.clock()
+	if now - (d.second or 0) > 1 then
+		d.second, d.count = now, 0
+	end
+	d.count += 1
+	if d.count > 40 then
+		return
+	end
+	local ok, err = pcall(f, p, d, ...)
+	if not ok then
+		warn("Aktion " .. what .. ": " .. tostring(err))
+	end
+	if what ~= "graben" and what ~= "geschichte" then
+		sendState()
+	end
+end)
+
+-- ---------- Kommen und Gehen ----------
+local function welcome(p)
+	if P[p] then
+		return
+	end
+	while loading do -- es wird gerade ein Spielstand geladen
+		task.wait(0.1)
+	end
+	if P[p] or not p.Parent then
+		return
+	end
+	loading = not g
+	local save, why = Speicher.load(p)
+	if not g then
+		host = p
+		local ok, old = pcall(function()
+			return save and save.game and G.load(save.game)
+		end)
+		g = if ok and old then old else G.new(math.random(1, 1e6))
+		if not (ok and old) then
+			g.run = os.time()
+		end
+		if save and save.game and not ok then
+			warn("Spielstand unlesbar: " .. tostring(old))
+			why = "kaputt"
+		end
+		g:setTeam(#Players:GetPlayers())
+		Welt.pit(g)
+		g.dirty, g.news = {}, {}
+		syncCars()
+	elseif g:setTeam(#Players:GetPlayers()) then
+		Welt.pit(g)
+		g.dirty = {}
+	end
+	loading = false
+	P[p] = { carry = (save and save.carry) or {}, seen = save and save.seen, count = 0, noSave = why ~= nil }
+	for m in P[p].carry do
+		if not C.mat[m] then
+			P[p].carry[m] = nil
+		end
+	end
+	local function body()
+		if P[p] and P[p].car then
+			leaveCar(p)
+		end
+		task.wait(0.5)
+		outfit(p)
+		sendCarry(p)
+	end
+	p.CharacterAdded:Connect(body)
+	p.CharacterRemoving:Connect(function()
+		leaveCar(p)
+	end)
+	if p.Character then
+		task.spawn(body)
+	end
+	net:FireClient(p, "hallo", { seen = P[p].seen or false, saves = why, host = p == host })
+	sendState()
+	net:FireClient(p, "fabrik", layout())
+	net:FireClient(p, "adern", nodes())
+	sendCarry(p)
+end
+
+local function store(p, force)
+	local d = P[p]
+	if d and g and not d.noSave then
+		return Speicher.save(p, g:save(), p == host, force, d)
+	end
+	return true
+end
+
+Players.PlayerAdded:Connect(welcome)
+Players.PlayerRemoving:Connect(function(p)
+	if P[p] then
+		leaveCar(p)
+		store(p)
+		P[p] = nil
+	end
+	if p == host then
+		host = nil
+		for q in P do
+			host = host or q
+		end
+		if not host then
+			g = nil -- alle weg: der naechste bringt seinen eigenen Spielstand mit
+			for _, c in cars do
+				c.model:Destroy()
+			end
+			cars = {}
+		end
+	end
+end)
+for _, p in Players:GetPlayers() do
+	task.spawn(welcome, p)
+end
+game:BindToClose(function()
+	local left = 0
+	for p in P do
+		left += 1
+		task.spawn(function()
+			store(p)
+			left -= 1
+		end)
+	end
+	local t = os.clock()
+	while left > 0 and os.clock() - t < 20 do
+		task.wait(0.1)
+	end
+end)
+
+-- ---------- Takt ----------
+local tTick, tSend, tState, tSave, seenF, seenN = 0, 0, 0, 0, -1, -1
+Run.Heartbeat:Connect(function(dt)
+	if not g or loading then
+		return
+	end
+	tTick += dt
+	if tTick >= 0.1 then
+		g:tick(math.min(tTick, 0.5))
+		tTick = 0
+		local n = 0
+		for c in g.dirty do
+			Welt.cell(g, c)
+			g.dirty[c] = nil
+			n += 1
+			if n >= 160 then
+				break
+			end
+		end
+		for _, e in g.news do
+			net:FireAllClients("sag", table.unpack(e))
+			if e[1] == "haus_weg" then
+				net:FireAllClients("haus_flug")
+			end
+		end
+		g.news = {}
+	end
+	tSend += dt
+	if tSend >= 0.2 then
+		tSend = 0
+		if g.factory.version ~= seenF then
+			seenF = g.factory.version
+			net:FireAllClients("fabrik", layout())
+		end
+		if next(g.factory.b) then
+			net:FireAllClients("kisten", moving())
+		end
+	end
+	tState += dt
+	if tState >= 0.5 then
+		tState = 0
+		sendState()
+		local a, w = nodes()
+		local sum = #a * 1000 + #w + g.nodeVersion * 0.001 + g.earth * 1e7
+		if sum ~= seenN then
+			seenN = sum
+			net:FireAllClients("adern", a, w)
+		end
+	end
+	tSave += dt
+	if tSave >= C.SAVE_EVERY then
+		tSave = 0
+		for p in P do
+			task.spawn(function()
+				if P[p].noSave then
+					return -- wurde beim Start schon gesagt
+				end
+				tell(p, if store(p) then "gespeichert" else "nicht_gespeichert")
+			end)
+		end
+	end
+end)
