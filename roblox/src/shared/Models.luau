@@ -179,9 +179,9 @@ function M.weld(m, to: BasePart, off: CFrame)
 		end
 	end
 end
-function M.unweld(m, to: BasePart)
+function M.unweld(m, to: BasePart?)
 	local off = m:GetAttribute("Halt")
-	if off then -- unterwegs sind nur die Teile mitgekommen, der Bezugspunkt des Modells steht noch beim Einsteigen
+	if off and to then -- unterwegs sind nur die Teile mitgekommen, der Bezugspunkt des Modells steht noch beim Einsteigen
 		m.WorldPivot = to.CFrame * off
 	end
 	for _, p in m:GetDescendants() do

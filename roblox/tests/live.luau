@@ -58,6 +58,9 @@ else
 	N.net.OnServerEvent:Fire(a, "aussteigen"); N.step(1 / 30, 10); local seat = a.Character.HumanoidRootPart.CFrame.Position
 	local far = 0; for _, x in car:GetDescendants() do if N.D[x].class:find("Part") then far = math.max(far, (N.D[x].props.CFrame.Position - seat).Magnitude) end end
 	ok("Fahrzeug bleibt beim Aussteigen da, abgestellt " .. math.round(far) .. " Studs entfernt", car.Parent == N.workspace.Fahrzeuge and far < 14)
+	-- fehlt der Koerper gerade, kommt das Fahrzeug trotzdem zurueck auf den Parkplatz
+	a.Character:PivotTo(CFrame.new(car:GetPivot().Position + V.new(0, 3, 4))); N.step(1 / 30, 5); N.net.OnServerEvent:Fire(a, "einsteigen", car); N.step(1 / 30, 10); ok("wieder im Fahrzeug", car.Parent == a.Character)
+	local body = a.Character.HumanoidRootPart; body.Parent = nil; N.net.OnServerEvent:Fire(a, "aussteigen"); N.step(1 / 30, 10); ok("ohne Koerper: Fahrzeug nicht verloren", car.Parent == N.workspace.Fahrzeuge and car:GetAttribute("Frei") == true); body.Parent = a.Character
 	g.paid = false; g.time = 3000.4; for cc in g.depth do g.nodes[cc] = nil; g:take(cc, 1e9, 4, {}) end; g:afterDig(); N.step(1 / 30, 60); ok("Zeit gespeichert", N.ordered.Zeit_schwer_frei["1"] == 3000 and N.ordered.Zeit_schwer_frei["2"] == 3000)
 	b.Parent = nil; N.players.PlayerRemoving:Fire(b); N.step(1 / 30, 10); ok("alte Welt bleibt auch beim Gehen", N.disk.p2.game.run == 7 and N.disk.p2.mit.run ~= 7); N.net.OnServerEvent:Fire(a, "lobby"); N.step(1 / 30, 10); ok("zurueck in die Lobby", N.teleports[1].id == 77 and N.teleports[1].list[1] == a and not N.teleports[1].code)
 	N.net.OnServerEvent:Fire(a, "testgeld"); ok("kein Testgeld im echten Spiel", not g.test)

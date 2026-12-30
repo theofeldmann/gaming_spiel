@@ -218,7 +218,7 @@ local function leaveCar(p)
 	d.car = nil
 	c.driver = nil
 	local ok = pcall(function()
-		local seat = p.Character.HumanoidRootPart
+		local seat = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		Models.unweld(c.arm, seat)
 		Models.unweld(c.model, seat)
 		c.model.Parent = carFolder
