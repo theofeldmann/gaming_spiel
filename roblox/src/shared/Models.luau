@@ -76,7 +76,15 @@ end
 local function finish(p, e)
 	p.Name = e.part
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = true, false, false, false, true
-	if e.licht then
+	if e.glas then
+		for _, x in p:GetChildren() do
+			x:Destroy()
+		end
+		if p:IsA("MeshPart") then
+			p.TextureID = ""
+		end
+		p.Material, p.Color, p.Transparency, p.CastShadow = Enum.Material.Glass, Color3.fromHex("bfe8ff"), 0.62, false
+	elseif e.licht then
 		for _, x in p:GetChildren() do
 			x:Destroy()
 		end

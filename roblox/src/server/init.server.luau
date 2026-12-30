@@ -7,6 +7,9 @@ local C = require(RS.Shared.Config)
 local G = require(RS.Shared.Game)
 local Models = require(RS.Shared.Models)
 local Speicher = require(script.Speicher)
+local Kasse = require(script.Kasse)
+local Kapseln = require(script.Kapseln)
+local Rang = require(script.Rang)
 
 local net = Instance.new("RemoteEvent")
 net.Name = "Netz"
@@ -14,15 +17,20 @@ net.Parent = RS
 workspace:SetAttribute("Modelle", Models.prepare())
 local Welt = require(script.Welt)
 Welt.build()
+local Lobby = require(script.Lobby)
+local reserved = Lobby.reserved() -- eigener Server eines Teams, alles andere ist die Lobby
+if not reserved then
+	Lobby.build()
+end
 
-local g -- der gemeinsame Spielstand
+local g -- der gemeinsame Spielstand, in der Lobby leer
 local P = {} -- Spieler -> { carry, car, ... }
 local cars = {} -- { id, nr, model, arm, driver }
 local carFolder = Instance.new("Folder")
 carFolder.Name = "Fahrzeuge"
 carFolder.Parent = workspace
 local host, loading = nil, false
-local seenF, seenN, had = -1, -1, false -- zuletzt verschickter Stand von Fabrik, Adern, Kisten
+local seenF, seenN, had, some = -1, -1, 0, false -- zuletzt verschickter Stand von Fabrik, Adern, Kisten
 
 local function tell(p, key, ...)
 	net:FireClient(p, "sag", key, ...)
@@ -40,22 +48,29 @@ local function carried(d)
 end
 local function sendCarry(p)
 	local d = P[p]
-	if d then
+	if d and g then
 		net:FireClient(p, "ladung", d.carry, g:room(d.car and d.car.id), d.car and d.car.id)
 	end
 end
 local function state()
 	local dug, all = 0, 0
+	local goals = {}
+	for _, z in C.GOALS do
+		goals[z.id] = g.marks[z.id] ~= nil
+	end
 	if g.house == "da" then
 		dug, all = g:houseDug()
 	end
 	return {
-		time = g.time, money = g.money, earned = g.earned, share = g:share(), side = g.side, earth = g.earth, empty = g.empty, tech = g.tech, own = g.own, ups = g.ups, booms = g.booms,
+		time = g.time, finish = g.finish, diff = g.diff, boost = g.boost, luck = g:luck(), marks = goals, paid = g.paid, plus = g.double, money = g.money, earned = g.earned, share = g:share(), side = g.side, earth = g.earth, empty = g.empty, tech = g.tech, own = g.own, ups = g.ups, booms = g.booms,
 		part = g.part, partDone = g.partDone, order = g.order, house = g:houseStep(), hooks = g.hooks, crank = g.crank, dug = dug, dugAll = all,
 		income = g.factory.income, supply = g.factory.supply, demand = g.factory.demand, team = #Players:GetPlayers(), host = host and host.UserId,
 	}
 end
 local function sendState(p)
+	if not g then
+		return
+	end
 	if p then
 		net:FireClient(p, "stand", state())
 	else
@@ -120,6 +135,15 @@ local function outfit(p)
 	if not (d and hum and root) then
 		return
 	end
+	if not g then -- in der Lobby ohne Ausruestung
+		hum.UseJumpPower, hum.JumpPower, hum.WalkSpeed = true, C.JUMP, 24
+		for _, n in { "Werkzeug", "Karre", "Rucksack" } do
+			if ch:FindFirstChild(n) then
+				ch[n]:Destroy()
+			end
+		end
+		return
+	end
 	hum.UseJumpPower = true
 	hum.JumpPower = if d.car then 30 elseif g:has("stiefel") then C.JUMP_BOOTS else C.JUMP
 	hum.WalkSpeed = (if d.car then C.CAR[d.car.id].speed else C.WALK) * (1 + g:effect("beine"))
@@ -142,7 +166,7 @@ local function outfit(p)
 	local tool = d.tool or "loeffel"
 	wear("Werkzeug", tool, hand, if grip then grip.CFrame else CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0), not d.car)
 	wear("Karre", "karre", root, CFrame.new(0, -3, 7), g:has("karre") and not d.car)
-	wear("Rucksack", "rucksack", ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso"), CFrame.new(0, 0.1, 1) * CFrame.Angles(0, math.pi, 0), g:has("rakete") and not d.car)
+	wear("Rucksack", "rucksack", ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso"), CFrame.new(0, 0.1, 0.95) * CFrame.Angles(0, math.pi, 0), g:has("rakete") and not d.car)
 end
 
 -- ---------- Fahrzeuge ----------
@@ -289,9 +313,13 @@ function act.graben(p, d, pos)
 		return tell(p, "hier_wohnt")
 	end
 	local room = g:room(car) - carried(d)
+	if not car then -- zu Fuss faellt alles als Kapsel heraus. Erst wenn viel herumliegt, muss man fegen.
+		room = if room > 0.01 or Kapseln.mass < g:room() * C.POD.heap then 1e9 else 0
+	end
+	local into = if car then d.carry else {}
 	if room <= 0.01 then
 		d.next = now + 0.6
-		return tell(p, "voll")
+		return tell(p, if car then "voll" else "liegt")
 	end
 	local node = g.nodes[c]
 	local tool, got, mat
@@ -302,7 +330,7 @@ function act.graben(p, d, pos)
 			return tell(p, "braucht_hacke")
 		end
 		mat = node.mat
-		got = g:mine(c, math.min(room, tool.ore * g:power()), d.carry)
+		got = g:mine(c, math.min(room, tool.ore * g:power()), into)
 	else
 		local l = g:layer(g.depth[c])
 		if not l then
@@ -320,11 +348,16 @@ function act.graben(p, d, pos)
 			tell(p, "langsam")
 		end
 		local wide = tool.wide + (if tool.id == "loeffel" then 0 else math.floor(g:effect("breite")))
-		got = g:digAt(c, math.min(room, tool.units * g:power() * force * (1 + g:effect("breite") * 0.3)), tier, wide, d.carry)
+		got = g:digAt(c, math.min(room, tool.units * g:power() * force * (1 + g:effect("breite") * 0.3)), tier, wide, into)
 	end
 	d.next = now + g:toolTime(tool) * 0.85
 	if got > 0 then
 		g.byHand += got
+		d.dug = now
+		if not car then
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			Kapseln.add(pos, into, r and r.Position)
+		end
 		if not car and d.tool ~= tool.id then
 			d.tool = tool.id
 			outfit(p)
@@ -466,6 +499,7 @@ end
 function act.testgeld() -- Taste T, geht nur in Roblox Studio und nie im echten Spiel
 	if game:GetService("RunService"):IsStudio() then
 		g.money += 50000
+		g.test = true -- zaehlt nicht fuer die Rangliste
 	end
 end
 function act.heim(p, d)
@@ -523,6 +557,7 @@ function act.boeller(p, d, pos)
 end
 function act.naechste(p)
 	if g.empty then
+		Kapseln.clear(g)
 		allHome()
 		g:nextEarth(#Players:GetPlayers())
 		Welt.pit(g)
@@ -536,6 +571,7 @@ function act.geschichte(_, d)
 end
 -- eine andere Welt aufbauen: neu oder aus dem Speicher
 local function swap(new)
+	Kapseln.clear(nil)
 	allHome()
 	for _, c in cars do
 		c.model:Destroy()
@@ -560,7 +596,7 @@ function act.neu(p, d)
 		return tell(p, "nur_gastgeber")
 	end
 	local before = d.force or g.run
-	local new = G.new(math.random(1, 1e6))
+	local new = G.new(math.random(1, 1e6), g.diff)
 	new.run, new.owner = os.time(), g.owner
 	swap(new)
 	if not d.noSave and not Speicher.save(p, g:save(), before, d) then
@@ -576,6 +612,7 @@ function act.welt(p, d)
 		return tell(p, "welt_aus")
 	end
 	d.swap = true
+	Kapseln.clear(g)
 	for m, n in d.carry do -- die Ladung gehoert zu dieser Welt
 		g:sell(m, n)
 	end
@@ -600,9 +637,86 @@ function act.welt(p, d)
 	end
 end
 
+-- ---------- Lobby, Belohnungen, Robux ----------
+local function lobbyInfo(p)
+	local d = P[p]
+	local own = Speicher.pick(d.save)
+	return {
+		seen = d.seen or false, saves = d.why,
+		world = own and { share = own.left or 0, diff = own.diff or "mittel", side = own.side, earth = own.earth, time = own.time } or nil,
+	}
+end
+local function sendBonus(p)
+	local d = P[p]
+	net:FireClient(p, "bonus", { tag = Kasse.dailyState(d), pass = d.pass, studio = Run:IsStudio() })
+end
+local function passes() -- ein Pass "Doppeltes Geld" hilft dem ganzen Team
+	local any = false
+	for _, d in P do
+		any = any or d.pass.p_doppelt == true
+	end
+	if g then
+		g.double = any
+		g.paid = g.paid or any
+	end
+	for p in P do
+		sendBonus(p)
+	end
+end
+local store
+local function redeem(p)
+	if g and P[p] and Kasse.redeem(p, g, function(...)
+		tell(p, ...)
+	end) then
+		store(p) -- sofort sichern, damit nichts verloren geht
+	end
+end
+Kasse.changed = passes
+Kasse.post = function(p)
+	if g then
+		redeem(p)
+	else
+		tell(p, "post_wartet")
+	end
+end
+Kasse.setup(P)
+
+local free = {} -- diese Aktionen gehen auch in der Lobby
+function free.platz_wahl(p, _, diff, size)
+	Lobby.choose(p, diff, size)
+end
+function free.platz_start(p, _, new)
+	Lobby.go(p, new)
+end
+function free.geschichte(_, d)
+	d.seen = true
+end
+function free.testkauf(p, d, id)
+	Kasse.test(p, d, id)
+end
+function free.taeglich(p, d)
+	if d.claim then
+		return
+	end
+	d.claim = true
+	local day = Kasse.daily(p, d)
+	d.claim = nil
+	if day then
+		tell(p, "tag_geholt", day)
+		if g then
+			redeem(p)
+		else
+			tell(p, "post_wartet")
+		end
+	end
+	sendBonus(p)
+end
+act.geschichte = nil
+
 net.OnServerEvent:Connect(function(p, what, ...)
-	local d, f = P[p], type(what) == "string" and act[what]
-	if not (d and g and f) then
+	local d = P[p]
+	local f = type(what) == "string" and (free[what] or (g and act[what]))
+	if not (d and f) then
 		return
 	end
 	-- hoechstens 40 Aktionen je Sekunde
@@ -618,55 +732,152 @@ net.OnServerEvent:Connect(function(p, what, ...)
 	if not ok then
 		warn("Aktion " .. what .. ": " .. tostring(err))
 	end
-	if what ~= "graben" and what ~= "geschichte" then
+	if what ~= "graben" and not free[what] then
 		sendState()
 	end
 end)
 
 -- ---------- Kommen und Gehen ----------
+function store(p, force)
+	local d = P[p]
+	if d and g and not d.noSave then
+		local good = Speicher.save(p, g:save(), force or d.force, d)
+		if good then
+			d.force = nil
+		end
+		return good
+	end
+	return true
+end
+-- Figur an den richtigen Ort stellen und ausruesten
+local function placeBody(p)
+	local ch = p.Character
+	if not (P[p] and ch and ch:FindFirstChild("HumanoidRootPart")) then
+		return
+	end
+	if g then
+		ch:PivotTo(CFrame.new(SPOT.start[1], 5, SPOT.start[2]) * CFrame.Angles(0, math.pi / 2, 0))
+	else
+		ch:PivotTo(Lobby.start * CFrame.new(math.random(-8, 8), 0, math.random(-4, 4)))
+	end
+	outfit(p)
+	sendCarry(p)
+end
+-- Ein Spieler ist im Spiel: alles schicken, was er sehen muss
+local function enter(p)
+	local d = P[p]
+	if p.UserId == g.leader or not host then
+		host = p
+	end
+	if g:setTeam(#Players:GetPlayers()) then
+		Welt.pit(g)
+		g.dirty = {}
+	end
+	passes()
+	net:FireClient(p, "hallo", { seen = d.seen or false, saves = d.why, host = p == host })
+	sendState()
+	net:FireClient(p, "fabrik", layout())
+	net:FireClient(p, "adern", nodes())
+	net:FireClient(p, "kapseln", Kapseln.all(), {}, {})
+	placeBody(p)
+	redeem(p)
+end
+-- Das Spiel beginnt: Stand des Anfuehrers laden oder eine neue Erde
+local function begin(conf)
+	local save, why = Speicher.load({ UserId = conf.leader })
+	local ok, old = pcall(function()
+		local data = not conf.new and Speicher.pick(save)
+		return data and G.load(data)
+	end)
+	local new = if ok and old then old else G.new(math.random(1, 1e6), conf.diff)
+	if not (ok and old) then
+		new.run, new.owner = os.time(), conf.leader
+	end
+	new.leader = conf.leader
+	for q, d in P do
+		if q.UserId == conf.leader then
+			if not ok then
+				warn("Spielstand unlesbar: " .. tostring(old))
+				d.why, d.noSave = "kaputt", true
+			elseif conf.new and not why and save and save.game then
+				d.force = save.game.run -- die alte eigene Welt wird durch die neue ersetzt
+			end
+		end
+		if conf.new then
+			d.carry = {}
+		end
+	end
+	new:setTeam(math.max(conf.size, #Players:GetPlayers()))
+	Kapseln.clear(nil)
+	Welt.pit(new)
+	new.dirty, new.news = {}, {}
+	g = new
+	syncCars()
+	seenF, seenN = -1, -1
+end
+local function toLobby(p)
+	placeBody(p)
+	net:FireClient(p, "lobby", lobbyInfo(p), Lobby.ranks())
+	for i in Lobby.pads do
+		net:FireClient(p, "schild", i, Lobby.info(i))
+	end
+	sendBonus(p)
+end
+-- Spiel in diesem Server beenden und zurueck in die Lobby (nur Roblox Studio, sonst gibt es eigene Server)
+local function finish()
+	Kapseln.clear(g)
+	for p in P do
+		leaveCar(p)
+		store(p)
+	end
+	g, host = nil, nil
+	for _, c in cars do
+		c.model:Destroy()
+	end
+	cars = {}
+	for p, d in P do
+		d.save = Speicher.load(p) or d.save
+		d.tool = nil
+		toLobby(p)
+	end
+end
+function act.lobby(p)
+	if Run:IsStudio() then
+		return finish()
+	end
+	store(p)
+	local ok = pcall(Lobby.back, p)
+	if not ok then
+		tell(p, "start_fehler")
+	end
+end
+local function launch(conf, list)
+	if Run:IsStudio() then
+		begin(conf)
+		for p in P do
+			enter(p)
+		end
+	else
+		for _, p in list do
+			tell(p, "start_los")
+		end
+		Lobby.send(conf, list)
+	end
+end
+
 local function welcome(p)
 	if P[p] then
 		return
 	end
-	while loading do -- es wird gerade ein Spielstand geladen
-		task.wait(0.1)
-	end
-	if P[p] or not p.Parent then
-		return
-	end
-	loading = not g
 	local save, why = Speicher.load(p)
-	if not p.Parent then -- ist beim Laden schon wieder gegangen
-		loading = false
+	if P[p] or not p.Parent then -- ist beim Laden schon wieder gegangen
 		return
 	end
-	if not g then
-		host = p
-		local ok, old = pcall(function()
-			local data = Speicher.pick(save)
-			return data and G.load(data)
-		end)
-		g = if ok and old then old else G.new(math.random(1, 1e6))
-		if not (ok and old) then
-			g.run, g.owner = os.time(), p.UserId
-		end
-		if not ok then
-			warn("Spielstand unlesbar: " .. tostring(old))
-			why = "kaputt"
-		end
-		g:setTeam(#Players:GetPlayers())
-		Welt.pit(g)
-		g.dirty, g.news = {}, {}
-		syncCars()
-	elseif g:setTeam(#Players:GetPlayers()) then
-		Welt.pit(g)
-		g.dirty = {}
-	end
-	loading = false
-	P[p] = { carry = (save and save.carry) or {}, seen = save and save.seen, count = 0, noSave = why ~= nil }
-	for m in P[p].carry do
+	local d = { carry = (save and save.carry) or {}, seen = save and save.seen, tag = save and save.tag, save = save, why = why, count = 0, noSave = why ~= nil, pass = {} }
+	P[p] = d
+	for m in d.carry do
 		if not C.mat[m] then
-			P[p].carry[m] = nil
+			d.carry[m] = nil
 		end
 	end
 	local function body()
@@ -681,39 +892,49 @@ local function welcome(p)
 			end)
 		end
 		task.wait(0.5)
-		outfit(p)
-		sendCarry(p)
+		placeBody(p)
 	end
 	p.CharacterAdded:Connect(body)
 	p.CharacterRemoving:Connect(function()
 		leaveCar(p)
 	end)
+	Kasse.join(p, d)
+	if reserved and not g then
+		if loading then
+			while loading do
+				task.wait(0.1)
+			end
+		else
+			loading = true
+			local ok, err = pcall(function()
+				begin(Lobby.config(p))
+			end)
+			loading = false
+			if not ok then
+				warn("Start: " .. tostring(err))
+			end
+		end
+	end
+	if not P[p] then
+		return
+	end
+	if g then
+		enter(p)
+	else
+		toLobby(p)
+	end
 	if p.Character then
 		task.spawn(body)
 	end
-	net:FireClient(p, "hallo", { seen = P[p].seen or false, saves = why, host = p == host })
-	sendState()
-	net:FireClient(p, "fabrik", layout())
-	net:FireClient(p, "adern", nodes())
-	sendCarry(p)
-end
-
-local function store(p, force)
-	local d = P[p]
-	if d and g and not d.noSave then
-		local good = Speicher.save(p, g:save(), force or d.force, d)
-		if good then
-			d.force = nil
-		end
-		return good
-	end
-	return true
 end
 
 Players.PlayerAdded:Connect(welcome)
 Players.PlayerRemoving:Connect(function(p)
 	if P[p] then
 		leaveCar(p)
+		if g and #Players:GetPlayers() <= 1 then
+			Kapseln.clear(g)
+		end
 		store(p)
 		P[p] = nil
 	end
@@ -722,19 +943,24 @@ Players.PlayerRemoving:Connect(function(p)
 		for q in P do
 			host = host or q
 		end
-		if not host then
-			g = nil -- alle weg: der naechste bringt seinen eigenen Spielstand mit
-			for _, c in cars do
-				c.model:Destroy()
-			end
-			cars = {}
+	end
+	if not next(P) then
+		g = nil -- alle weg
+		for _, c in cars do
+			c.model:Destroy()
 		end
+		cars = {}
+	elseif g then
+		passes()
 	end
 end)
 for _, p in Players:GetPlayers() do
 	task.spawn(welcome, p)
 end
 game:BindToClose(function()
+	if g then
+		Kapseln.clear(g)
+	end
 	local left = 0
 	for p in P do
 		left += 1
@@ -750,14 +976,75 @@ game:BindToClose(function()
 end)
 
 -- ---------- Takt ----------
-local tTick, tSend, tState, tSave = 0, 0, 0, 0
+local tTick, tSend, tState, tSave, tPad, tRank, tPod = 0, 0, 0, 0, 0, 0, 0
+local function sweep() -- wer an Kapseln vorbeilaeuft, fegt sie ein
+	for p, d in P do
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root and Kapseln.count > 0 then
+			local radius = (if d.car then C.POD.car else C.POD.reach) * (1 + g:effect("besen")) * (if d.pass.p_besen then 2 else 1)
+			local n = Kapseln.sweep(root, radius, g:room(d.car and d.car.id) - carried(d), d.carry, p.UserId)
+			if n > 0 then
+				sendCarry(p)
+				if not d.car and os.clock() - (d.dug or 0) > 0.8 then
+					if d.tool ~= "besen" then
+						d.tool = "besen"
+						outfit(p)
+					end
+					p:SetAttribute("Schlag", (p:GetAttribute("Schlag") or 0) % 1000 + 1)
+				end
+			end
+		end
+	end
+end
+local function ranking() -- Zeit stoppen, sobald die erste Erde weg ist
+	if g.empty and g.earth == 1 and not g.finish then
+		g.finish = math.floor(g.time)
+		if not g.test then
+			for p in P do
+				task.spawn(Rang.submit, g.diff, g.paid == true, p.UserId, g.finish)
+			end
+		end
+		net:FireAllClients("sag", "zeit_da", g.finish)
+	end
+end
 Run.Heartbeat:Connect(function(dt)
-	if not g or loading then
+	if not g then
+		if reserved then
+			return
+		end
+		tPad += dt
+		if tPad >= 0.2 then
+			tPad = 0
+			Lobby.step(net, launch)
+		end
+		tRank += dt
+		if tRank > 60 then
+			tRank = 0
+			task.spawn(function()
+				local list = Lobby.ranks()
+				net:FireAllClients("rang", list)
+			end)
+		end
 		return
+	end
+	if loading then
+		return
+	end
+	tPod += dt
+	if tPod >= 0.12 then
+		sweep()
+		Kapseln.step(g, tPod)
+		tPod = 0
+		local a, b, c = Kapseln.news()
+		if #a + #b + #c > 0 or had ~= #c then
+			had = #c
+			net:FireAllClients("kapseln", a, b, c)
+		end
 	end
 	tTick += dt
 	if tTick >= 0.1 then
 		g:tick(math.min(tTick, 0.5))
+		ranking()
 		tTick = 0
 		local n = 0
 		for c in g.dirty do
@@ -783,11 +1070,11 @@ Run.Heartbeat:Connect(function(dt)
 			seenF = g.factory.version
 			net:FireAllClients("fabrik", layout())
 		end
-		local some = next(g.factory.b) ~= nil
-		if some or had then -- einmal leer, damit nichts in der Luft stehen bleibt
+		local now = next(g.factory.b) ~= nil
+		if now or some then -- einmal leer, damit nichts in der Luft stehen bleibt
 			net:FireAllClients("kisten", moving())
 		end
-		had = some
+		some = now
 	end
 	tState += dt
 	if tState >= 0.5 then

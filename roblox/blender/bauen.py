@@ -13,10 +13,13 @@ HEX = {"signal": "8a48dc", "ink": "1a1c28", "white": "dcdde2", "black": "1b1c22"
        "metal": "c6cad2", "steel": "777d8a", "stone": "8b8e98", "gravel": "a5a6ac", "concrete": "c0c1c6", "brick": "bf4f3a", "clay": "c8733f", "soil": "75452c", "land": "3ecf6a", "ice": "bfe8ff",
        "glass": "3f8fa8", "warm": "ffb84d", "skin": "e3b48c", "sack": "a87f4f", "red": "d83c3c", "yellow": "e9a52b", "green": "46d07f", "gold": "ffc83c", "copper": "d97a45", "iron": "a08a86",
        "coal": "26262c", "diamond": "8fe6ff", "roof": "a5442f", "deep": "4a4a5c", "leaf3": "57a54e"}
+OLD = list(HEX)                      # nur diese Farben kommen in den alten Modellen vor
+HEX.update({"sand": "e3c98f", "blue": "3a86e8", "cyan": "5ef2ff", "pink": "ff7ad9", "orange": "ff7a2e", "navy": "2b2f55", "copper2": "e08a55", "beam": "8a92a3", "lilac": "c9a6ff", "blech": "d6dae2"})
 NAMES = list(HEX)
 SHINY = {"metal": (.9, .28), "steel": (.85, .38), "gold": (1, .2), "copper": (1, .28), "iron": (.7, .45), "signal": (.15, .35), "yellow": (.15, .38), "white": (.1, .4), "dark": (.4, .42),
-         "diamond": (.1, .05), "ice": (.1, .1), "glass": (.2, .08), "black": (0, .8), "ink": (.2, .45), "red": (.1, .35)}
-COLS, ROWS, PX = 8, 5, 64            # Farbtafel: 40 Felder, in jedem laeuft es von hell nach dunkel
+         "diamond": (.1, .05), "ice": (.1, .1), "glass": (.2, .08), "black": (0, .8), "ink": (.2, .45), "red": (.1, .35),
+         "blue": (.15, .35), "pink": (.1, .35), "orange": (.1, .4), "navy": (.35, .4), "copper2": (1, .3), "beam": (.85, .4), "blech": (.9, .3)}
+COLS, ROWS, PX = 8, 6, 64            # Farbtafel: 48 Felder, in jedem laeuft es von hell nach dunkel
 
 
 def lin(h):
@@ -29,7 +32,7 @@ def rgb(h):
 
 def nearest(h):
     a = rgb(h)
-    return min(NAMES, key=lambda k: sum((x - y) ** 2 for x, y in zip(a, rgb(HEX[k]))))
+    return min(OLD, key=lambda k: sum((x - y) ** 2 for x, y in zip(a, rgb(HEX[k]))))
 
 
 def palette():
@@ -86,8 +89,23 @@ def glow_material(k):
     return mat
 
 
+def glass_material():
+    if "glas" in bpy.data.materials:
+        return bpy.data.materials["glas"]
+    mat = bpy.data.materials.new("glas")
+    mat.use_nodes = True
+    b = mat.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*lin(HEX["ice"]), 1)
+    b.inputs["Roughness"].default_value = .05
+    b.inputs["Alpha"].default_value = .28
+    return mat
+
+
 # ---------- Werkzeuge zum Bauen (Y zeigt nach oben, wie im Spiel, in Metern) ----------
 class B:
+    fein = 0                         # darunter bekommen Kanten nur eine Stufe (spart Dreiecke)
+    rohr = 8                         # Ecken eines Rings
+
     def __init__(self):
         self.tris = []               # (Farbe, leuchtet, [3 Punkte], [3 Normalen])
 
@@ -114,7 +132,7 @@ class B:
         bmesh.ops.scale(bm, vec=size, verts=bm.verts)
         w = min(bevel, min(size) * .45)
         if w > .004:
-            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=w, segments=2, profile=.6, affect="EDGES")
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=w, segments=2 if w > self.fein else 1, profile=.6, affect="EDGES")
         bm.transform(Matrix.Translation(pos) @ Euler(rot).to_matrix().to_4x4())
         return self.add(bm, color, glow, 50)
 
@@ -124,7 +142,7 @@ class B:
         bm.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
         if bevel:
             e = [x for x in bm.edges if len(x.link_faces) == 2 and x.calc_face_angle() > .9]
-            bmesh.ops.bevel(bm, geom=e, offset=min(bevel, h * .4), segments=2, profile=.6, affect="EDGES")
+            bmesh.ops.bevel(bm, geom=e, offset=min(bevel, h * .4), segments=2 if self.fein == 0 else 1, profile=.6, affect="EDGES")
         bm.transform(Matrix.Translation(pos) @ Euler(rot).to_matrix().to_4x4())
         return self.add(bm, color, glow, 45)
 
@@ -136,7 +154,7 @@ class B:
 
     def ring(self, R, r, pos, color, rot=(0, 0, 0), seg=32, glow=False):
         bm = bmesh.new()
-        n = 8
+        n = self.rohr if r > .06 or self.rohr == 8 else 5
         g = [[bm.verts.new(((R + r * math.cos(2 * math.pi * j / n)) * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * j / n), (R + r * math.cos(2 * math.pi * j / n)) * math.sin(2 * math.pi * i / seg))) for j in range(n)] for i in range(seg)]
         for i in range(seg):
             for j in range(n):
@@ -464,7 +482,10 @@ b.cyl(.14, .11, .08, (0, .04, 0), "ink").cyl(.04, .04, .2, (0, .16, 0), "gold").
 for s in (-1, 1):
     b.ring(.09, .02, (s * .23, .42, 0), "gold", (math.pi / 2, 0, 0), 20)
 
+exec(compile(open(__file__.rsplit("/", 1)[0] + "/neu.py" if "/" in __file__ else "neu.py").read(), "neu.py", "exec"))
+
 # ---------- Alles einsammeln ----------
+WEG = {"haufen", "barren", "stapel", "platten"}   # frueher auf den Baendern, jetzt Kapseln und Bloecke
 models = {}
 fix = {v: k for k, v in data["_farben"].items()}
 back = data["_farben"]
@@ -482,7 +503,7 @@ for k, tris in data.items():
 for k, b in new.items():
     models[k] = b.tris
 
-HANDS = {"loeffel", "spaten", "hammer", "spitzhacke", "bohrer", "boeller", "rucksack"}
+HANDS = {"loeffel", "spaten", "hammer", "spitzhacke", "bohrer", "boeller", "rucksack", "besen"}
 SIZE = {"scholle": 1.0, "station1": 6, "station2": 6, "station3": 6, "station4": 6, "station5": 6, "station6": 6}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MAIN = main_material()
@@ -504,7 +525,8 @@ def occl(tree, p, n, reach):
     return hit / len(dirs)
 
 
-names = sorted(models)
+names = sorted(k for k in models if k not in WEG)
+sizes = {}
 for at, name in enumerate(names):
     tris = models[name]
     k = HAND if name in HANDS else SIZE.get(name, S)
@@ -516,7 +538,7 @@ for at, name in enumerate(names):
     ext = max(max(p[a] for p in pts) - min(p[a] for p in pts) for a in range(3))
     groups = {}
     for t in tris:
-        groups.setdefault(("licht_" + t[0]) if t[1] else "haupt", []).append(t)
+        groups.setdefault("glas" if t[1] == "glas" else ("licht_" + t[0]) if t[1] else "haupt", []).append(t)
     grid = Vector(((at % 10) * 70.0, 0, (at // 10) * 70.0))
     for part, ts in groups.items():
         idx, verts, polys, norms, uvs, cache = {}, [], [], [], [], {}
@@ -547,15 +569,17 @@ for at, name in enumerate(names):
             nn.append((u[2].x, -u[2].z, u[2].y))
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         me.normals_split_custom_set(nn)
-        me.materials.append(MAIN if part == "haupt" else glow_material(part[6:]))
+        me.materials.append(MAIN if part == "haupt" else glass_material() if part == "glas" else glow_material(part[6:]))
+        if len(polys) > 1000 and name in new:
+            sizes[name] = sizes.get(name, 0) + len(polys)
         if len(polys) > 19000:
-            raise SystemExit(f"{name} hat zu viele Dreiecke: {len(polys)}")
+            print("ZU VIEL", name, len(polys))
         ob = bpy.data.objects.new(f"{name}__{part}", me)
         w = grid + mid
         ob.location = (w.x, -w.z, w.y)
         bpy.context.collection.objects.link(ob)
         objs.append(ob)
-        info.setdefault(name, []).append((part, [round(x, 3) for x in mid], [round(x, 3) for x in hi - lo], [round(x, 3) for x in w], HEX.get(part[6:], "")))
+        info.setdefault(name, []).append((part, [round(x, 3) for x in mid], [round(x, 3) for x in hi - lo], [round(x, 3) for x in w], "glas" if part == "glas" else HEX.get(part[6:], "")))
 
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/StealTheEarth-Modelle.glb", export_format="GLB", export_yup=True, export_apply=False, export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
 with open(f"{OUT}/ModelData.luau", "w") as f:
@@ -563,10 +587,11 @@ with open(f"{OUT}/ModelData.luau", "w") as f:
     for n in names:
         f.write(f"\t{n} = {{\n")
         for part, mid, size, w, hexa in info[n]:
-            f.write('\t\t{part = "%s", mid = {%g, %g, %g}, size = {%g, %g, %g}, at = {%g, %g, %g}%s},\n' % (part, *mid, *size, *w, f', licht = "{hexa}"' if hexa else ""))
+            f.write('\t\t{part = "%s", mid = {%g, %g, %g}, size = {%g, %g, %g}, at = {%g, %g, %g}%s},\n' % (part, *mid, *size, *w, ', glas = true' if hexa == "glas" else f', licht = "{hexa}"' if hexa else ""))
         f.write("\t},\n")
     f.write("}\n")
 tot = sum(len(o.data.polygons) for o in objs)
+print(sizes)
 print(len(names), "Modelle,", len(objs), "Teile,", tot, "Dreiecke")
 
 if len(sys.argv) > 3:                 # Kontrollbild

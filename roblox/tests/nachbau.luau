@@ -32,9 +32,9 @@ local function signal()
 	return s
 end
 local SIGNALS = { Died = 1, Event = 1,}
-for k in string.gmatch("Triggered Activated MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
+for k in string.gmatch("Triggered Activated MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
 -- Diese gibt es in Roblox wirklich, nur nicht in der Datei-Beschreibung (von Hand mit der API verglichen)
-local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true }
+local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true, PrivateServerId = true, PrivateServerOwnerId = true, PlaceId = true, ProcessReceipt = true }
 local M = {}
 N.M = M
 local function rec(o) return D[o] end
@@ -219,15 +219,28 @@ N.disk = {}
 function M:GetDataStore() if N.noStore then error("kein Zugriff") end
 	return { GetAsync = function(_, k) if N.storeFail then error("Ausfall") end; return N.disk[k] and copy(N.disk[k], "Speicher") end, UpdateAsync = function(_, k, f) if N.storeFail then error("Ausfall") end; local v = f(N.disk[k] and copy(N.disk[k], "Speicher")); N.disk[k] = copy(v, "Speicher"); N.saves = (N.saves or 0) + 1 end }
 end
+N.ordered = {}
+function M:GetOrderedDataStore(n) if N.noStore then error("kein Zugriff") end; N.ordered[n] = N.ordered[n] or {}; local t = N.ordered[n]
+	return { UpdateAsync = function(_, k, f) assert(type(k) == "string"); t[k] = f(t[k]); assert(t[k] % 1 == 0) end, GetSortedAsync = function(_, up, n2) return { GetCurrentPage = function() local l = {}; for k, v in t do table.insert(l, { key = k, value = v }) end; table.sort(l, function(a, b) return if up then a.value < b.value else a.value > b.value end); return l end } end }
+end
+N.maps, N.teleports = {}, {}
+function M:GetHashMap(n) N.maps[n] = N.maps[n] or {}; local t = N.maps[n]; return { SetAsync = function(_, k, v, exp) assert(exp <= 3888000); t[k] = copy(v, "Runden") end, GetAsync = function(_, k) return t[k] end } end
+function M:ReserveServerAsync(id) assert(id == 77); return "code", "srv-1" end
+function M:SetTeleportData(v) D[self].data = copy(v, "Teleport") end
+function M:TeleportAsync(id, list, o) table.insert(N.teleports, { id = id, list = list, code = o and D[o].props.ReservedServerAccessCode, data = o and D[o].data }) end
+function M:GetJoinData() return {} end
+function M:UserOwnsGamePassAsync() return false end
+function M:GetPlayerByUserId(id) for _, p in N.players:GetPlayers() do if D[p].props.UserId == id then return p end end end
+function M:GetNameFromUserIdAsync(id) return "Spieler" .. id end
 -- ---- Welt aufbauen ----
 local services = {}
 local game_ = put("DataModel" == "" and "" or "Folder", "Game")
-N.game = game_
+N.game = game_; D[game_].props.PrivateServerId = ""; D[game_].props.PrivateServerOwnerId = 0; D[game_].props.PlaceId = 77
 local function service(n, class) local o = put(class or "Folder", n); services[n] = o; o.Parent = game_; return o end
 N.workspace = service("Workspace", "Workspace")
 local ter = put("Terrain", "Terrain"); ter.Parent = N.workspace; D[N.workspace].props.Terrain = ter
 N.players = service("Players"); N.rs = service("ReplicatedStorage")
-for _, n in { "ServerStorage", "RunService", "DataStoreService", "TweenService", "UserInputService", "ContextActionService", "SoundService", "GuiService", "Lighting", "StarterGui", "TextChatService" } do service(n) end
+for _, n in { "ServerStorage", "RunService", "DataStoreService", "TweenService", "UserInputService", "ContextActionService", "SoundService", "GuiService", "Lighting", "StarterGui", "TextChatService", "MemoryStoreService", "TeleportService", "MarketplaceService" } do service(n) end
 D[services.UserInputService].props.TouchEnabled = false; D[services.UserInputService].props.KeyboardEnabled = true
 function M:GetService(n) return services[n] or error("Dienst fehlt im Nachbau: " .. n) end
 N.services = services

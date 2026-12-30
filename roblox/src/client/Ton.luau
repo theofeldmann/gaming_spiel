@@ -4,7 +4,7 @@ local T = { on = true, music = true }
 local Sound = game:GetService("SoundService")
 local S = {
 	klick = { "clickfast.wav", 0.4, 1 }, stich = { "splat.wav", 0.16, 1.5 }, stein = { "collide.wav", 0.3, 1.3 }, geld = { "electronicpingshort.wav", 0.35, 1.2 }, bauen = { "snap.mp3", 0.5, 1 }, weg = { "snap.mp3", 0.4, 0.7 },
-	frei = { "victory.wav", 0.35, 1.2 }, nein = { "button.wav", 0.35, 0.7 }, knall = { "collide.wav", 0.9, 0.5 }, rakete = { "Rocket whoosh 01.wav", 0.25, 1 }, wurf = { "swordslash.wav", 0.4, 0.8 },
+	frei = { "victory.wav", 0.35, 1.2 }, nein = { "button.wav", 0.35, 0.7 }, knall = { "collide.wav", 0.9, 0.5 }, rakete = { "Rocket whoosh 01.wav", 0.25, 1 }, fegen = { "clickfast.wav", 0.3, 1.8 }, wurf = { "swordslash.wav", 0.4, 0.8 },
 }
 local pool = {}
 function T.play(name)

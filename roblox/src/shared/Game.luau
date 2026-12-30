@@ -38,17 +38,23 @@ function G.mass(d: number): number
 end
 local FULL = G.mass(C.DEPTH)
 
-function G.new(seed: number?)
+function G.new(seed: number?, diff: string?)
 	local g: any = setmetatable({
 		time = 0, money = 0, earned = 0, earth = 1, dense = 1, side = 0, seed = seed or 1,
 		depth = {}, block = {}, nodes = {}, total = 0, left = 0,
 		tech = { sack = true }, own = {}, ups = {}, booms = 0,
 		part = 1, partDone = {}, order = nil, orderWait = C.ORDER.first,
 		house = "da", hooks = 0, crank = 0, woods = {}, byHand = 0, byRobot = 0, marks = {},
-		dirty = {}, news = {}, nodeVersion = 0, robotLook = 0, run = seed or 1,
+		diff = if diff and C.diff[diff] then diff else "mittel", boost = 0, dirty = {}, news = {}, nodeVersion = 0, robotLook = 0, run = seed or 1,
 	}, G)
+	g.money = C.diff[g.diff].money
+	g:density()
 	g.factory = Factory.new(g)
 	return g
+end
+
+function G:density()
+	self.dense = C.diff[self.diff].dense * (1 + (self.earth - 1) * C.NEXT_DENSE)
 end
 
 -- Nachricht an alle: Schluessel aus Texts und Werte
@@ -383,7 +389,30 @@ function G:price(m: string): number
 	if self:hasPart("ring") then
 		k += C.BONUS.ring
 	end
-	return C.price[m] * k
+	return C.price[m] * k * self:luck()
+end
+function G:luck(): number -- Schwierigkeit, doppeltes Geld auf Zeit, Pass eines Mitspielers
+	return C.diff[self.diff].price * (if self.boost > 0 then 2 else 1) * (if self.double then 2 else 1)
+end
+-- Geschenk oder Kauf: Geldpunkte, Minuten doppeltes Geld, Boeller. Gibt das Geld zurueck.
+function G:pack(pts: number): number
+	return math.floor(pts * math.max(C.PACK.base, self.earned * C.PACK.part))
+end
+function G:gift(w: any): number
+	local v = self:pack(w.pts or 0)
+	self.money += v
+	self.boost += (w.boost or 0) * 60
+	self.booms += w.boom or 0
+	return v
+end
+function G:checkGoals()
+	local gone = if self.earth > 1 or self.empty then 1 else 1 - self:share()
+	for _, z in C.GOALS do
+		if not self.marks[z.id] and ((z.at and gone >= z.at) or (z.id == "z_fabrik" and self.marks.fabrik_geld)) then
+			self:mark(z.id)
+			self:say("ziel", z.id, self:gift(z))
+		end
+	end
 end
 function G:earn(v: number)
 	self.money += v
@@ -440,7 +469,11 @@ end
 -- Von der Rampe: erst einbauen, dann verkaufen
 function G:deliver(m: string, n: number): number
 	n -= self:install(m, n)
-	return if n > 0.001 then self:sell(m, n) else 0
+	if n <= 0.001 then
+		return 0
+	end
+	self:mark("fabrik_geld")
+	return self:sell(m, n)
 end
 
 function G:nextOrder()
@@ -620,7 +653,9 @@ end
 -- ---------- Ablauf ----------
 function G:tick(dt: number)
 	self.time += dt
+	self.boost = math.max(0, self.boost - dt)
 	self.factory:tick(dt)
+	self:checkGoals()
 	if self:hasPart("antenne") and not self.order then
 		self.orderWait -= dt
 		if self.orderWait <= 0 then
@@ -632,7 +667,7 @@ end
 -- Die Erde ist leer: die naechste, groessere Runde. Alles, was man besitzt, bleibt.
 function G:nextEarth(players: number)
 	self.earth += 1
-	self.dense = 1 + (self.earth - 1) * C.NEXT_DENSE
+	self:density()
 	self.depth, self.block, self.nodes, self.woods = {}, {}, {}, {}
 	self.side, self.total, self.left, self.empty = 0, 0, 0, false
 	for _, x in self.factory.b do
@@ -660,20 +695,20 @@ function G:save(): any
 		end
 	end
 	return {
-		v = 1, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
+		v = 2, left = self:share(), diff = self.diff, boost = math.floor(self.boost), paid = self.paid, finish = self.finish, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
 		side = self.side, depth = table.concat(d), nodes = nodes, tech = self.tech, own = self.own, ups = self.ups, booms = self.booms, part = self.part, partDone = self.partDone,
 		house = self.house, hooks = self.hooks, crank = self.crank, factory = self.factory:save(), marks = self.marks,
 	}
 end
 
 function G.load(s: any): any
-	local g = G.new(s.seed)
-	for _, k in { "run", "owner", "time", "money", "earned", "earth", "tech", "own", "ups", "booms", "part", "partDone", "house", "hooks", "crank", "marks" } do
+	local g = G.new(s.seed, s.diff)
+	for _, k in { "boost", "paid", "finish", "run", "owner", "time", "money", "earned", "earth", "tech", "own", "ups", "booms", "part", "partDone", "house", "hooks", "crank", "marks" } do
 		if s[k] ~= nil then
 			g[k] = s[k]
 		end
 	end
-	g.dense = 1 + (g.earth - 1) * C.NEXT_DENSE
+	g:density()
 	for _, box in { g.tech, g.own, g.ups } do -- alte Namen aus frueheren Fassungen aussortieren
 		for id in box do
 			if not (C.tech[id] or C.shop[id] or C.up[id]) then

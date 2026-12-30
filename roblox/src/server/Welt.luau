@@ -136,7 +136,7 @@ function W.build()
 		T:FillBlock(CFrame.new((xa + xb) / 2, -2, (za + zb) / 2), Vector3.new(xb - xa, 4, zb - za), mat)
 	end
 	ground(0, 48, -8, 8, A.Cobblestone)
-	ground(8, 40, -56, -8, A.Cobblestone)
+	ground(4, 48, -84, -8, A.Cobblestone)
 	for i, p in C.SPOT.parken do
 		local a, b = if i == 3 then 20 else 12, if i == 3 then 12 else 8
 		ground(p[1] - a, p[1] + a, p[2] - b - p[2] % 4, p[2] + b - p[2] % 4, A.Concrete)
@@ -156,13 +156,21 @@ function W.build()
 		return CFrame.new(s[1], up or 0, s[2]) * CFrame.Angles(0, turn or 0, 0)
 	end
 	W.model("zentrale", at(C.SPOT.zentrale))
-	W.part(Vector3.new(16, 14, 14), at(C.SPOT.zentrale, 0, 7), "000000", nil, { Transparency = 1, Name = "Zentrale" })
+	W.part(Vector3.new(13, 14, 13), at(C.SPOT.zentrale, 0, 7), "000000", nil, { Transparency = 1, Name = "Zentrale" })
+	for id, glow in { dinge = "ffb84d", maschinen = "5ef2ff", figur = "ff7ad9" } do
+		local s = C.SPOT[id]
+		W.model("laden_" .. id, at(s, 0, 0.1))
+		local box = W.part(Vector3.new(8, 10, 5), at(s, 0, 5), "000000", nil, { Transparency = 1, Name = "Laden" })
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = hex(glow), 20, 1.2
+		l.Parent = box
+	end
 	W.model("luke_verkauf", at(C.SPOT.verkauf, 0, 1.1))
 	W.model("luke_station", at(C.SPOT.station, 0, 1.1))
 	for _, s in { C.SPOT.verkauf, C.SPOT.station } do
 		W.part(Vector3.new(5, 7, 5), at(s, 0, 3.5), "000000", nil, { Transparency = 1, Name = "Luke" })
 	end
-	for _, e in { { 6, 12 }, { 6, -10 }, { 44, 12 }, { 44, -62 }, { 6, -62 }, { 44, 68 }, { 6, 68 }, { 90, 86, 60 }, { 90, -86, 60 }, { 170, 86, 60 }, { 170, -86, 60 } } do
+	for _, e in { { 6, 12 }, { 6, -10 }, { 44, 12 }, { 46, -28 }, { 3, -28 }, { 46, -60 }, { 4, -60 }, { 44, 68 }, { 6, 68 }, { 90, 86, 60 }, { 90, -86, 60 }, { 170, 86, 60 }, { 170, -86, 60 } } do
 		W.model("laterne", at(e, 0, 1.4))
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness = hex("ffc27a"), e[3] or 34, 1.6

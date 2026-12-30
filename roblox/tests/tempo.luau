@@ -4,7 +4,7 @@ local G = require("../src/shared/Game")
 local F = require("../src/shared/Factory")
 local players = tonumber(require("@lune/process").args[1]) or 1
 math.randomseed(4)
-local g = G.new(11); g:setTeam(players)
+local g = G.new(11, require("@lune/process").args[2]); g:setTeam(players)
 local W = C.DECK.w
 local function T(x, z) return z * W + x + 1 end
 local slots = { "band", "trenner", "brecher", "presse", "mischer", "ofen", "walzwerk", "schmiede", "band", "rampe" }

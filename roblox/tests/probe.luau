@@ -19,6 +19,7 @@ for name, parts in Data do for _, e in parts do
 	local s = N.new("SurfaceAppearance"); s.Parent = p
 end end
 -- 2. Server
+N.studio = true
 local loadS = N.runtime("server")
 local sMain, sPath = N.script("src/server", "init.server.luau")
 local GS = loadS(nil, "src/shared/Game.luau")
@@ -64,38 +65,54 @@ local shot = require("./foto")(N, Data)
 local function key(k) Input.InputBegan:Fire({ KeyCode = Enum.KeyCode[k], UserInputType = Enum.UserInputType.Keyboard }, false) end
 local function mouse(down) (if down then Input.InputBegan else Input.InputEnded):Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = {} }, false) end
 local function run(sec) N.step(1 / 30, math.floor(sec * 30)) end
-local function find(text, root) for _, o in (root or U.gui):GetDescendants() do if (o.ClassName == "TextButton" or o.ClassName == "TextLabel") and o.Text == text then return o end end end
+local function find(text, root, pat) for _, o in (root or U.gui):GetDescendants() do if (o.ClassName == "TextButton" or o.ClassName == "TextLabel") and (if pat then string.find(o.Text, text) else o.Text == text) then return o end end end
 local function press(text) local b = find(text); ok("Knopf da: " .. text, b); if b then b.Activated:Fire() end; run(0.6) end
+-- Lobby
+local function ready() local q = N.clients[me]; q.ready = true; for _, a in q.wait do q.signal:Fire(table.unpack(a, 1, a.n)) end; q.wait = {} end
+local ch = me.Character; local root = ch.HumanoidRootPart
+local MID = V.new(table.unpack(C.SPOT.lobby))
+local function use(text) local best, far = nil, 1e9; for p in B.prompts do local d = (p.Parent.Position - root.Position).Magnitude; if p.ActionText == X.t(text) and p.Enabled and d < p.MaxActivationDistance + 6 and d < far then best, far = p, d end end; if best then best.Triggered:Fire() end; run(0.5); return best ~= nil end
+local function start(who, new) -- auf den Startplatz und los
+	local r = me.Character.HumanoidRootPart; me.Character:PivotTo(CFrame.new(MID + V.new(-40.5, 4, 5.5))); run(0.6)
+	ok("Startfenster", find(X.t("l_diff"))); return function(text) local b = find(text); ok("Knopf da: " .. text, b); if b then b.Activated:Fire() end; run(3) end
+end
+run(1); ok("in der Lobby", (root.Position - MID).Magnitude < 60 and U.inLobby and g == nil); ok("Lobby-Anzeige", find(X.t("lobby_head"))); shot.ui("lobby")
+for _, d in C.DIFF do ok("Rangliste " .. d.id, find(X.t("rang_leer"), N.workspace.Welt["Rang_" .. d.id])) end
+ch:PivotTo(CFrame.new(MID + V.new(-42, 4, 30))); ok("Truhe", use("e_daily")); shot.ui("belohnung"); press(X.t("tag_hol")); ok("abgeholt", find(X.t("tag_morgen"))); ok("liegt im Postfach", N.disk.p1 and N.disk.p1.post and N.disk.p1.post.tag1 == 1); N.net:FireServer("taeglich"); run(0.5); ok("nur einmal am Tag", N.disk.p1.post.tag1 == 1)
+ch:PivotTo(CFrame.new(MID + V.new(42, 4, 30))); ok("Robux-Shop", use("e_robux")); shot.ui("robux"); N.net:FireServer("testkauf", "k_geld1"); N.net:FireServer("testkauf", "p_doppelt"); run(0.5); ok("Kauf im Postfach", N.disk.p1.post.k_geld1 == 1); U.close(); quiet("Lobby")
+for _, bad_ in { { "graben", V.new(0, 0, 0) }, { "platz_wahl", 5, "x" }, { "platz_start" }, { "kaufen", "sack" }, { "neu" }, { "lobby" } } do N.net:FireServer(table.unpack(bad_)) end; run(0.3); quiet("Lobby ohne Spiel")
+local go = start(me); shot.ui("startplatz"); ok("kein Weiterspielen", not find("Weiterspielen")); N.net:FireServer("platz_wahl", "sehrschwer", 2); run(0.3); ok("Wahl kommt an", find(X.t("l_size"))); N.net:FireServer("platz_wahl", "sehrschwer", 1); run(0.3); go(X.t("l_go")); quiet("Start")
+ok("Spiel laeuft", g and g.diff == "sehrschwer" and not U.inLobby); ok("Startgeld, Geschenk und Kauf", g.money >= 3000 + 250 + 1000); ok("Postfach leer", not N.disk.p1.post); ok("Pass wirkt", g.double and g.paid); ok("Erde fuer einen", g.side == C.SIDE[1]); ok("steht an der Basis", (root.Position - V.new(24, 5, 0)).Magnitude < 4)
+g.diff = "mittel"; g.money = 0; g.double = false
 -- Geschichte
 run(1); N.ores = N.workspace.Adern; ok("Geschichte laeuft", Story.on)
 for i = 1, 8 do run(1.6); ok("Szene " .. i, find(X.t("i" .. i))); shot.world("szene" .. i, true); Story.next(); run(0.1) end
 run(0.5); ok("Geschichte zu Ende", not Story.on and U.hud.Visible); quiet("Geschichte")
 -- Anzeige
-ok("Prozent", find("100,0 %") ~= nil); ok("Steuerung rechts", find("Steuerung") ~= nil and find("Zurück zur Zentrale") ~= nil)
+ok("Prozent", find("100,0 %") ~= nil); ok("Knoepfe links", find("Upgrades (U)") and find("Skilltree (K)") and find("Belohnung") and find(X.t("b_shop") .. "  " .. utf8.char(0xE002))); ok("Uhr laeuft", find("⏱ 0:%d+", nil, true)); key("H"); run(0.6); ok("Tastenliste auf Wunsch", find("Steuerung") and find("Zurück zur Zentrale")); key("H")
 ok("nirgends Kilo-Rest", not find("t"))
 shot.ui("anzeige")
 -- Graben von Hand
-local ch = me.Character; local root = ch.HumanoidRootPart
 ch:PivotTo(CFrame.new(-14, 4, 40)); cam.CFrame = CFrame.lookAt(V.new(-8, 22, 56), V.new(-22, 0, 40))
 mouse(true); run(12); mouse(false); quiet("Graben")
-ok("gegraben", g.byHand > 5); ok("voll erkannt", U.full)
+ok("gegraben", g.byHand > 5); ok("Kapseln sichtbar", #N.workspace.Kapseln:GetChildren() > 0); ok("Besen in der Hand oder Loeffel", ch:FindFirstChild("Werkzeug")); ok("voll erkannt", U.full)
 key("Q"); run(0.5); ok("Q bringt zurueck", (root.Position - V.new(24, 5, 0)).Magnitude < 3)
-local function use(text) local best, far = nil, 1e9; for p in B.prompts do local d = (p.Parent.Position - root.Position).Magnitude; if p.ActionText == X.t(text) and p.Enabled and d < p.MaxActivationDistance + 6 and d < far then best, far = p, d end end; if best then best.Triggered:Fire() end; run(0.5); return best ~= nil end
 ch:PivotTo(CFrame.new(14, 4, -13)); ok("Luke zum Verkaufen", use("e_sell")); ok("Geld bekommen", g.money >= 10)
 -- Laden, Skilltree, Upgrades in beiden Sprachen
 g.money = 1e10; g.earned = 5000
 key("K"); run(0.6); shot.ui("skilltree")
 for _ = 1, 40 do for _, t in C.TECH do if not g.tech[t.id] then local b = find(X.t(t.id)); if b and b.Parent.ClassName == "TextButton" then b.Parent.Activated:Fire() end end end; run(0.6); local all = true; for _, t in C.TECH do all = all and g.tech[t.id] end; if all then break end end
 for _, t in C.TECH do ok("freigeschaltet " .. t.id, g.tech[t.id]) end; shot.ui("skilltree_frei")
-key("L"); run(0.6); shot.ui("laden"); quiet("Laden")
-for _ = 1, 40 do local all = U.gui:GetDescendants(); for i = #all, 1, -1 do local o = all[i]; if o.Parent and o.ClassName == "TextButton" and string.match(o.Text, "%$$") then o.Activated:Fire() end end; run(0.6) end
-for _ = 1, 3 do for _, id in { 'sack', 'spaten', 'karre', 'spitzhacke' } do N.net:FireServer('kaufen', id) end end; run(1)
+for id, name in { dinge = "dinge", maschinen = "maschinen", figur = "figur" } do ch:PivotTo(CFrame.new(C.SPOT[id][1], 4, C.SPOT[id][2] + 9)); ok("Laden " .. id, use("e_shop")); ok("offen " .. id, find(X.t(name .. "_sub"))); shot.ui("laden_" .. id); U.close() end; quiet("Laden")
+key("L"); run(0.6); ok("L oeffnet Laden", U.isOpen())
+for _ = 1, 40 do local all = U.gui:GetDescendants(); for i = #all, 1, -1 do local o = all[i]; if o.Parent and o.ClassName == "TextButton" and string.match(o.Text, "^[%d%.,]+ %$$") then o.Activated:Fire() end end; run(0.6) end
+for _ = 1, 3 do for _, id in { 'sack', 'spaten', 'karre', 'spitzhacke', 'mini_fahr', 'mini_flug', 'minibagger', 'bagger', 'schaufelrad' } do N.net:FireServer('kaufen', id) end end; run(1)
 for _, s in C.SHOP do if not s.again then ok("gekauft " .. s.id, g:has(s.id)) end end
 key("U"); run(0.6); shot.ui("upgrades")
 for _ = 1, 75 do for _, o in U.gui:GetDescendants() do if o.Parent and o.ClassName == "TextButton" and string.match(o.Text, "%$$") then o.Activated:Fire() end end; run(0.3) end
 for _, u in C.UPS do ok("Upgrade voll " .. u.id, g.ups[u.id] == u.max) end; quiet("Upgrades")
 for _, w in { "w_station", "w_price", "w_set" } do press(X.t(w)); shot.ui(w) end
-press(X.t("s_lang")); ok("Englisch", find("Left to steal") and find("Controls")); press(X.t("s_lang")); ok("Deutsch", find("Noch zu klauen"))
+press(X.t("s_lang")); ok("Englisch", find("Left to steal") and find("Rewards")); press(X.t("s_lang")); ok("Deutsch", find("Noch zu klauen"))
 U.close(); quiet("Fenster")
 -- Fahrzeuge
 for _, id in { "minibagger", "bagger", "schaufelrad" } do
@@ -109,7 +126,7 @@ for _, id in { "minibagger", "bagger", "schaufelrad" } do
 end
 key("G"); run(3); ok("Boeller", g.booms < 200); quiet("Boeller")
 -- Bauen: eine ganze Strasse mit der Maus
-key("Q"); run(0.3); key("B"); run(1.5); ok("Baumodus", Bau.on and find("Fertig gebaut")); shot.ui("baumodus")
+key("Q"); run(0.3); key("B"); run(1.5); ok("Baumodus", Bau.on and find(X.t("b_done"))); shot.ui("baumodus")
 local W = C.DECK.w; local function T(x, z) return z * W + x + 1 end
 local function aim(t) local p = B.tilePos(t); local cf = cam.CFrame:PointToObjectSpace(p); local k = math.tan(math.rad(35)); N.mouse = roblox.Vector2.new((cf.X / -cf.Z / (k * 1280 / 720) + 1) * 640, (1 - cf.Y / -cf.Z / k) * 360) end
 local function build(id, t, dir) Bau.pick(id); while Bau.dir ~= (dir or 0) do Bau.dir = dir or 0 end; aim(t); run(0.1); ok("Maus trifft Platz", Bau.at == t); mouse(true); run(0.1); mouse(false); run(0.1); ok("gebaut " .. id, g.factory.b[t] and g.factory.b[t].id == id) end
@@ -142,7 +159,7 @@ for _, bad_ in { { "graben", V.new(0 / 0, 0, 0) }, { "bauen", "x", 5, {} }, { "b
 run(0.5); quiet("Unsinn vom Spieler"); N.active = me
 -- Erde leer, naechste
 for cc in g.depth do g.nodes[cc] = nil; g:take(cc, 1e9, 4, {}) end; g:afterDig(); run(1); ok("Gewonnen-Karte", find(X.t("win"))); shot.ui("gewonnen")
-U.open("shop", nil, nil); ok("nur ein Fenster", not find(X.t("shop_sub")))
+U.open("dinge", nil, N.net); ok("nur ein Fenster", not find(X.t("dinge_sub"))); ok("Zeit gestoppt", g.finish and g.finish > 0)
 ch:PivotTo(CFrame.new(-20, -44, 0)); local deep = N.workspace.Fahrzeuge:GetChildren()[1]; deep:PivotTo(CFrame.new(-30, -44, 0))
 press(X.t("next_earth")); run(1); ok("Spieler steht oben", ch:GetPivot().Position.Y > 0 and ch:GetPivot().Position.X > 0); ok("Fahrzeug steht oben", deep:GetPivot().Position.X > 0 and deep:GetPivot().Position.Y > -1)
 deep:PivotTo(CFrame.new(-30, 0, 0)); ch:PivotTo(CFrame.new(C.SPOT.holen[1], 4, C.SPOT.holen[2])); ok("herholen", use("e_cars")); run(0.3); ok("Fahrzeug geholt", deep:GetPivot().Position.X > 0)
@@ -152,14 +169,15 @@ ch:PivotTo(CFrame.new(deep:GetPivot().Position + V.new(0, 4, 0))); run(0.3); N.n
 -- Speichern, gehen, wiederkommen
 run(125); ok("gespeichert", (N.saves or 0) > 0); local money, fac = g.money, #g.factory:save()
 two.Parent = nil; N.players.PlayerRemoving:Fire(two); me.Parent = nil; N.players.PlayerRemoving:Fire(me); run(1); quiet("Gehen")
-N.clients = {}; me = join(1, "Eins"); run(1); quiet("Wiederkommen")
+N.clients = {}; me = join(1, "Eins"); N.active = me; N.D[N.players].props.LocalPlayer = me; ready(); run(1); quiet("Wiederkommen")
+go = start(me); go(find("Weiterspielen", nil, true).Text); quiet("Weiterspielen")
 ok("Stand geladen", g.earth == 2 and #g.factory:save() == fac and g.money >= money * 0.99); ok("Autos wieder da", #N.workspace.Fahrzeuge:GetChildren() >= 3)
 -- wer beim Laden geht, wird kein Gastgeber
 N.net.OnServerEvent:Fire(me, "neu"); run(1); ok("ganz von vorn", g.earth == 1 and g.earned == 0); ok("alter Himmel weg", #N.workspace.Fahrzeuge:GetChildren() == 0); quiet("Von vorn")
 B.reset(); ok("keine Reste", next(B.items) == nil and next(B.robots) == nil)
 g.earned = 77; N.net.OnServerEvent:Fire(me, "welt"); run(1); ok("nur eine Welt", g.earned == 77); N.disk.p1.mit = table.clone(N.disk.p1.game); N.disk.p1.mit.owner = 99; N.disk.p1.mit.earned = 5; N.net.OnServerEvent:Fire(me, "welt"); run(1); ok("Freundeswelt geladen", g.earned == 5 and g.owner == 99); N.net.OnServerEvent:Fire(me, "welt"); run(1); ok("zurueck in der eigenen", g.earned == 77 and g.owner == 1); quiet("Welt wechseln")
 g.earth = 2; g.earned = 5000; me.Parent = nil; N.players.PlayerRemoving:Fire(me); run(0.5); local keep = N.disk.p1
-N.storeFail = true; me = join(1, "Eins"); run(8); me.Parent = nil; N.players.PlayerRemoving:Fire(me); N.storeFail = false; run(1); ok("Ausfall loescht nichts", N.disk.p1 == keep and N.disk.p1.game.earth == 2)
+N.storeFail = true; me = join(1, "Eins"); N.active = me; N.D[N.players].props.LocalPlayer = me; ready(); run(8); start(me)(X.t("l_go")); run(1); me.Parent = nil; N.players.PlayerRemoving:Fire(me); N.storeFail = false; run(1); ok("Ausfall loescht nichts", N.disk.p1 == keep and N.disk.p1.game.earth == 2)
 table.clear(N.warnings); quiet("Ausfall")
 for k in N.unknown do print("unbekannt: " .. k) end
 print(good .. " in Ordnung, " .. bad .. " Fehler"); shot.done()

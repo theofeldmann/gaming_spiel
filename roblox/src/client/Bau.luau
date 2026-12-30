@@ -57,7 +57,7 @@ function M.bar()
 	local w = math.min(U.w - 24, #ids * 124 + 20)
 	bar = U.round(U.make("Frame", U.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(w, 176), BackgroundColor3 = U.COL.bg, BackgroundTransparency = 0.1, ZIndex = 5, Active = true }), 16)
 	U.edge(bar, U.COL.violet, 1.5)
-	M.info = U.label(bar, "", 19, 16, 128, w - (if U.touch then 330 else 32), 42, U.COL.text)
+	M.info = U.label(bar, "", 19, 16, 128, w - 330, 42, U.COL.text)
 	local s = U.make("ScrollingFrame", bar, { Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(w - 20, 120), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.fromOffset(#ids * 104, 0), ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.X })
 	for i, id in ids do
 		local on = M.tool == id
@@ -77,7 +77,7 @@ function M.bar()
 			M.pick(id)
 		end)
 	end
-	if U.touch then
+	do
 		U.button(bar, X.t("b_turn"), w - 300, 130, 140, 40, U.COL.deep, function()
 			M.rotate()
 		end)

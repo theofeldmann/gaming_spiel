@@ -19,29 +19,29 @@ C.HOUSE = { size = 5, i = 5, depth = 8, money = 2500 } -- Gartenhaus: Felder, Ab
 
 -- ---- Materialien: Geld je Kilo beim Verkaufen, Farbe, Aussehen auf dem Band ----
 C.MATS = {
-	{ id = "erde", price = 1, color = "7a4a2e", look = "haufen" },
-	{ id = "lehm", price = 2, color = "c8733f", look = "haufen" },
-	{ id = "stein", price = 4, color = "8b8e98", look = "haufen" },
-	{ id = "tief", price = 7, color = "4c4a66", look = "haufen" },
-	{ id = "kohle", price = 8, color = "26262c", look = "haufen" },
-	{ id = "kupfererz", price = 12, color = "b8683c", look = "haufen" },
-	{ id = "eisenerz", price = 15, color = "a08a86", look = "haufen" },
-	{ id = "golderz", price = 40, color = "d9a530", look = "haufen" },
+	{ id = "erde", price = 1, color = "7a4a2e", look = "kapsel_erde", baked = true },
+	{ id = "lehm", price = 2, color = "c8733f", look = "kapsel_lehm", baked = true },
+	{ id = "stein", price = 4, color = "8b8e98", look = "kapsel_stein", baked = true },
+	{ id = "tief", price = 7, color = "4c4a66", look = "kapsel_tief", baked = true },
+	{ id = "kohle", price = 8, color = "26262c", look = "kapsel_kohle", baked = true },
+	{ id = "kupfererz", price = 12, color = "b8683c", look = "kapsel_kupfererz", baked = true },
+	{ id = "eisenerz", price = 15, color = "a08a86", look = "kapsel_eisenerz", baked = true },
+	{ id = "golderz", price = 40, color = "d9a530", look = "kapsel_golderz", baked = true },
 	{ id = "diamant", price = 100, color = "8fe6ff", look = "edelstein", shine = true },
-	{ id = "sand", price = 2, color = "e3c98f", look = "haufen" },
-	{ id = "kies", price = 8, color = "a5a6ac", look = "haufen" },
-	{ id = "ziegel", price = 7, color = "bf4f3a", look = "stapel" },
-	{ id = "beton", price = 26, color = "c0c1c6", look = "stapel" },
-	{ id = "glas", price = 9, color = "9fd8e8", look = "platten", shine = true },
-	{ id = "kupfer", price = 26, color = "d97a45", look = "barren", metal = true },
-	{ id = "eisen", price = 32, color = "c6cad2", look = "barren", metal = true },
-	{ id = "gold", price = 90, color = "ffc83c", look = "barren", metal = true },
-	{ id = "stahl", price = 58, color = "777d8a", look = "barren", metal = true },
-	{ id = "kupferblech", price = 48, color = "e08a55", look = "platten", metal = true },
-	{ id = "eisenblech", price = 58, color = "d6dae2", look = "platten", metal = true },
-	{ id = "traeger", price = 105, color = "8a92a3", look = "platten", metal = true },
-	{ id = "ring", price = 190, color = "ffd35c", look = "barren", metal = true },
-	{ id = "krone", price = 460, color = "ffc83c", look = "krone" },
+	{ id = "sand", price = 2, color = "e3c98f", look = "kapsel_sand", baked = true },
+	{ id = "kies", price = 8, color = "a5a6ac", look = "kapsel_kies", baked = true },
+	{ id = "ziegel", price = 7, color = "bf4f3a", look = "block_ziegel", baked = true },
+	{ id = "beton", price = 26, color = "c0c1c6", look = "block_beton", baked = true },
+	{ id = "glas", price = 9, color = "9fd8e8", look = "block_glas", baked = true, shine = true },
+	{ id = "kupfer", price = 26, color = "d97a45", look = "block_kupfer", baked = true, metal = true },
+	{ id = "eisen", price = 32, color = "c6cad2", look = "block_eisen", baked = true, metal = true },
+	{ id = "gold", price = 90, color = "ffc83c", look = "block_gold", baked = true, metal = true },
+	{ id = "stahl", price = 58, color = "777d8a", look = "block_stahl", baked = true, metal = true },
+	{ id = "kupferblech", price = 48, color = "e08a55", look = "block_kupferblech", baked = true, metal = true },
+	{ id = "eisenblech", price = 58, color = "d6dae2", look = "block_eisenblech", baked = true, metal = true },
+	{ id = "traeger", price = 105, color = "8a92a3", look = "block_traeger", baked = true, metal = true },
+	{ id = "ring", price = 190, color = "ffd35c", look = "block_ring", baked = true, metal = true },
+	{ id = "krone", price = 460, color = "ffc83c", look = "krone", baked = true },
 }
 
 -- ---- Werkzeuge: units = Kilo je Stich, ore = Kilo Erz je Schlag, wide = Radius in Feldern ----
@@ -67,7 +67,47 @@ C.CARRY = { haende = 12, sack = 30, karre = 110 }
 C.WALK = 18
 C.JUMP = 42
 C.JUMP_BOOTS = 78
-C.ROCKET = { time = 1.6, push = 46 }
+C.ROCKET = { time = 3.4, push = 46 } -- Jetpack: Sekunden Schub, Steigtempo. Reicht auch vom Grund der Grube bis nach oben
+
+-- ---- Kapseln: Gegrabenes springt als Kapsel heraus und wird mit dem Besen eingefegt ----
+C.POD = { reach = 8, car = 14, wait = 0.7, max = 90, heap = 2 } -- Fegeradius zu Fuss und im Fahrzeug, Wartezeit, hoechste Zahl, so viele Ladungen duerfen liegen
+C.MINI = { -- kleine Helfer: Tempo in Studs je Sekunde, Ladung, graebt selbst so viel Kilo
+	mini_fahr = { speed = 24, load = 30, dig = 4, tier = 2 },
+	mini_flug = { speed = 40, load = 60, dig = 9, tier = 3 },
+}
+
+-- ---- Schwierigkeit: Startgeld, Preise, wie schwer die Erde ist ----
+C.DIFF = {
+	{ id = "leicht", money = 0, price = 1.3, dense = 0.75 },
+	{ id = "mittel", money = 0, price = 1, dense = 1 },
+	{ id = "schwer", money = 0, price = 0.8, dense = 1.5 },
+	{ id = "sehrschwer", money = 3000, price = 0.6, dense = 2.2 },
+}
+
+-- ---- Belohnungen: pts = Geldpunkte (siehe C.PACK), boost = Minuten doppeltes Geld, boom = Boeller ----
+C.PACK = { base = 250, part = 0.02 } -- ein Punkt ist so viel Geld oder dieser Teil von allem, was ihr je verdient habt
+C.GOALS = {
+	{ id = "z_fabrik", pts = 2 },
+	{ id = "z_1", at = 0.01, pts = 1 },
+	{ id = "z_10", at = 0.10, pts = 2, boom = 5 },
+	{ id = "z_25", at = 0.25, pts = 3, boost = 5 },
+	{ id = "z_50", at = 0.50, pts = 5, boost = 5 },
+	{ id = "z_90", at = 0.90, pts = 6 },
+	{ id = "z_100", at = 1, pts = 10 },
+}
+C.DAILY = { { pts = 1 }, { pts = 2 }, { boom = 5 }, { pts = 3 }, { boost = 10 }, { pts = 5 }, { pts = 8, boost = 20 } }
+
+-- ---- Robux-Shop. nr = Nummer aus dem Creator Hub (Monetarisierung). Solange dort 0 steht, ist der Artikel im echten Spiel unsichtbar. ----
+C.ROBUX = {
+	{ id = "p_doppelt", pass = true, robux = 249, nr = 0, icon = "💰" }, -- Paesse kauft man einmal, sie gelten fuer immer
+	{ id = "p_besen", pass = true, robux = 149, nr = 0, icon = "🧹" },
+	{ id = "p_vip", pass = true, robux = 99, nr = 0, icon = "👑" },
+	{ id = "k_geld1", robux = 25, nr = 0, pts = 4, icon = "💵" }, -- Entwicklerprodukte kauft man beliebig oft
+	{ id = "k_geld2", robux = 75, nr = 0, pts = 14, icon = "💼" },
+	{ id = "k_geld3", robux = 199, nr = 0, pts = 45, icon = "🏦" },
+	{ id = "k_boost", robux = 49, nr = 0, boost = 30, icon = "🚀" },
+	{ id = "k_boeller", robux = 19, nr = 0, boom = 20, icon = "🧨" },
+}
 
 -- ---- Boeller ----
 C.BOOM = { count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12 }
@@ -92,7 +132,7 @@ C.TECH = {
 	{ id = "bohrer", x = 4, y = 0, cost = 20000, after = { "hammer" }, kind = "buy" },
 	{ id = "karre", x = 1, y = 1, cost = 40, after = { "sack" }, kind = "buy" },
 	{ id = "stiefel", x = 2, y = 1, cost = 90, after = { "karre" }, kind = "buy" },
-	{ id = "rakete", x = 3, y = 1, cost = 1500, after = { "stiefel" }, kind = "buy" },
+	{ id = "rakete", x = 3, y = 1, cost = 250, after = { "stiefel" }, kind = "buy" },
 	{ id = "minibagger", x = 4, y = 1, cost = 5000, after = { "hammer" }, kind = "buy" },
 	{ id = "bagger", x = 5, y = 1, cost = 60000, after = { "minibagger", "bohrer" }, kind = "buy" },
 	{ id = "schaufelrad", x = 6, y = 1, cost = 900000, after = { "bagger" }, kind = "buy" },
@@ -108,6 +148,8 @@ C.TECH = {
 	{ id = "mk3", x = 6, y = 3, cost = 500000, after = { "mk2", "schmiede" }, kind = "now" },
 	{ id = "verteiler", x = 1, y = 3, cost = 120, after = { "band" }, kind = "build" },
 	{ id = "sortierer", x = 2, y = 3, cost = 250, after = { "verteiler" }, kind = "build" },
+	{ id = "mini_fahr", x = 0, y = 4, cost = 120, after = { "karre" }, kind = "buy" },
+	{ id = "mini_flug", x = 1, y = 4, cost = 900, after = { "mini_fahr" }, kind = "buy" },
 	{ id = "roboter1", x = 2, y = 4, cost = 500, after = { "band" }, kind = "build" },
 	{ id = "windrad", x = 3, y = 4, cost = 200, after = { "roboter1" }, kind = "build" },
 	{ id = "roboter2", x = 4, y = 4, cost = 9000, after = { "windrad", "ofen" }, kind = "build" },
@@ -128,7 +170,9 @@ C.SHOP = {
 	{ id = "nachschub", price = 40, after = "boeller", again = true },
 	{ id = "stiefel", price = 300 },
 	{ id = "hammer", price = 2500 },
-	{ id = "rakete", price = 4000 },
+	{ id = "rakete", price = 900 },
+	{ id = "mini_fahr", price = 400, max = 3, robot = true },
+	{ id = "mini_flug", price = 2500, max = 3, robot = true },
 	{ id = "minibagger", price = 16000, max = 4 },
 	{ id = "bohrer", price = 60000 },
 	{ id = "bagger", price = 180000, max = 4 },
@@ -137,12 +181,14 @@ C.SHOP = {
 
 -- ---- Upgrades: Preis der Stufe = cost * grow hoch Stufe, step = Wirkung je Stufe ----
 C.UPS = {
-	{ id = "kraft", tech = "u_graben", cost = 80, grow = 2.2, max = 8, step = 0.25 },
-	{ id = "tempo", tech = "u_graben", cost = 100, grow = 1.95, max = 5, step = 0.09 },
-	{ id = "breite", tech = "u_graben", cost = 900, grow = 2.6, max = 3, step = 1 },
-	{ id = "arm", tech = "u_graben", cost = 150, grow = 1.9, max = 3, step = 5 },
-	{ id = "platz", tech = "u_tragen", cost = 90, grow = 2.2, max = 8, step = 0.35 },
-	{ id = "beine", tech = "u_tragen", cost = 80, grow = 1.9, max = 5, step = 0.08 },
+	{ id = "kraft", tech = "u_graben", figur = true, cost = 80, grow = 2.2, max = 8, step = 0.25 },
+	{ id = "tempo", tech = "u_graben", figur = true, cost = 100, grow = 1.95, max = 5, step = 0.09 },
+	{ id = "breite", tech = "u_graben", figur = true, cost = 900, grow = 2.6, max = 3, step = 1 },
+	{ id = "arm", tech = "u_graben", figur = true, cost = 150, grow = 1.9, max = 3, step = 5 },
+	{ id = "platz", tech = "u_tragen", figur = true, cost = 90, grow = 2.2, max = 8, step = 0.35 },
+	{ id = "beine", tech = "u_tragen", figur = true, cost = 80, grow = 1.9, max = 5, step = 0.08 },
+	{ id = "besen", tech = "u_tragen", figur = true, cost = 60, grow = 2.0, max = 5, step = 0.3 },
+	{ id = "schub", tech = "rakete", figur = true, cost = 400, grow = 2.0, max = 4, step = 0.35 },
 	{ id = "preis", tech = "u_handel", cost = 350, grow = 2.3, max = 8, step = 0.06 },
 	{ id = "rabatt", tech = "u_handel", cost = 300, grow = 2.2, max = 5, step = 0.05 },
 	{ id = "bandtempo", tech = "u_fabrik", cost = 500, grow = 2.0, max = 5, step = 0.35 },
@@ -237,7 +283,9 @@ C.STORE = "StealTheEarth_1"
 
 -- ---- Orte auf dem Streifen zwischen Grube und Fabrik ----
 C.SPOT = {
-	start = { 24, 0 }, zentrale = { 27, -44 }, verkauf = { 14, -20 }, station = { 27, -20 }, laden = { 27, -31 }, -- x, z
+	start = { 24, 0 }, zentrale = { 25, -70 }, verkauf = { 14, -20 }, station = { 34, -20 }, -- x, z
+	dinge = { 9, -44 }, maschinen = { 24, -44 }, figur = { 39, -44 }, -- die drei Laeden
+	lobby = { 0, 700, 2600 }, -- Treffpunkt, weit weg am Himmel
 	holen = { 40, 18 }, parken = { { 24, 28 }, { 24, 52 }, { 24, 76 } },
 	himmel = { 40, 210, -330 },
 }
@@ -256,5 +304,6 @@ local function index(list: { any }): { [string]: any }
 	end
 	return t
 end
+C.diff, C.robux, C.goal = index(C.DIFF), index(C.ROBUX), index(C.GOALS)
 C.tool, C.tech, C.shop, C.up, C.build = index(C.TOOLS), index(C.TECH), index(C.SHOP), index(C.UPS), index(C.BUILD)
 return C

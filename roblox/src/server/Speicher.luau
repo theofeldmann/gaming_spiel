@@ -8,6 +8,32 @@ local ok, store = pcall(function()
 	return Store:GetDataStore(C.STORE .. (if Run:IsStudio() then "_Studio" else "")) -- Tests mit Testgeld bleiben getrennt
 end)
 
+-- Etwas im Eintrag des Spielers aendern. In Studio ohne Speicherzugriff merkt es sich der Server.
+S.memory = {}
+function S.update(p, change)
+	if ok then
+		for try = 1, 3 do
+			local good = pcall(function()
+				store:UpdateAsync("p" .. p.UserId, function(old)
+					return change(old or {})
+				end)
+			end)
+			if good then
+				return true
+			end
+			if Run:IsStudio() then
+				break
+			end
+			task.wait(try)
+		end
+	end
+	if Run:IsStudio() then
+		S.memory[p.UserId] = change(S.memory[p.UserId] or {})
+		return true
+	end
+	return false
+end
+
 -- Gibt den Spielstand zurueck und, wenn etwas nicht geht, warum
 function S.load(p)
 	if not ok then

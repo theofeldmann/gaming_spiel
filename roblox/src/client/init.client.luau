@@ -18,6 +18,8 @@ local B = require(script.Bild)
 local U = require(script.Ui)
 local Bau = require(script.Bau)
 local Story = require(script.Story)
+local Pods = require(script.Kapseln)
+local Lobby = require(script.Lobby)
 
 local st, car, room, carry = nil, nil, 12, {}
 local digging, digButton, looking = false, false, false
@@ -36,6 +38,7 @@ pcall(function()
 	local w = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
 	w.VerticalAlignment, w.HeightScale = Enum.VerticalAlignment.Bottom, 0.5
 end)
+U.inLobby = true
 U.buildHud()
 Bau.setup(net, function()
 	return st
@@ -106,8 +109,19 @@ end)
 spot(C.SPOT.station, "e_build", "w_station", function()
 	net:FireServer("einbauen")
 end)
-spot(C.SPOT.laden, "e_shop", "w_shop", function()
-	U.open("shop", st, net)
+for id, name in { dinge = "w_dinge", maschinen = "w_roboter", figur = "w_figur" } do -- die drei Laeden
+	spot({ C.SPOT[id][1], C.SPOT[id][2] + 6 }, "e_shop", name, function()
+		U.open(if id == "figur" then "up" else id, st, net, id == "figur")
+	end)
+end
+local function high(x, z, y) -- Punkt in der Lobby
+	return B.point(C.SPOT.lobby[1] + x, C.SPOT.lobby[2] + y, C.SPOT.lobby[3] + z)
+end
+B.prompt(high(-42, 26, 4), "e_daily", 15, 0, function()
+	U.open("bonus", st, net)
+end)
+B.prompt(high(42, 26, 4), "e_robux", 15, 0, function()
+	U.open("robux", st, net)
 end)
 for _, p in B.fMisc:GetChildren() do
 	if p:IsA("BasePart") then
@@ -140,13 +154,19 @@ local function names()
 		s:Destroy()
 	end
 	signs = {}
-	for _, e in { { C.SPOT.verkauf, "e_sell", U.COL.money }, { C.SPOT.station, "w_station", U.COL.violet }, { C.SPOT.laden, "w_shop", U.COL.text }, { C.SPOT.holen, "e_cars", U.COL.text } } do
-		local p = B.point(e[1][1], 9, e[1][2])
+	for _, e in { { C.SPOT.verkauf, "e_sell", U.COL.money }, { C.SPOT.station, "w_station", U.COL.violet }, { C.SPOT.dinge, "w_dinge", U.COL.text, 17 }, { C.SPOT.maschinen, "w_roboter", U.COL.text, 17 }, { C.SPOT.figur, "w_figur", U.COL.text, 17 }, { C.SPOT.holen, "e_cars", U.COL.text } } do
+		local p = B.point(e[1][1], e[4] or 9, e[1][2])
 		p.Transparency = 1
-		local face = B.sign(p, X.t(e[2]), e[3], 2.4, 150)
+		local face = B.sign(p, X.t(e[2]), e[3], 2.4, if e[4] then 200 else 150)
 		if e[2] == "e_cars" then
 			carSign = face
 		end
+		table.insert(signs, p)
+	end
+	for x, key in { [-42] = "w_bonus", [42] = "w_robux" } do
+		local p = high(x, 26, 10)
+		p.Transparency = 1
+		B.sign(p, X.t(key), U.COL.money, 3, 170)
 		table.insert(signs, p)
 	end
 end
@@ -323,7 +343,7 @@ local function dig()
 	local tool = if ore then own:oreTool(car) else (own:digWith(l and l.tier or 1, car))
 	nextDig = os.clock() + (if tool then own:toolTime(tool) else 0.5)
 	net:FireServer("graben", p)
-	if tool and not U.full then
+	if tool then
 		local mat = ore or matAt(p)
 		B.dig(p + Vector3.new(0, 0.8, 0), mat, if car then 12 else 4)
 		Ton.play(if ore or mat == "stein" or mat == "tief" then "stein" else "stich")
@@ -331,15 +351,16 @@ local function dig()
 end
 
 -- ---------- Raketenrucksack ----------
-local fuel = 0
+local fuel, tank = 0, 1
 local function fly(dt)
 	local h, r = hum(), root()
 	if not h or not r or not st or not st.own.rakete or car then
-		return
+		return U.fuel(1)
 	end
+	tank = C.ROCKET.time * (1 + (st.ups.schub or 0) * C.up.schub.step)
 	local air = h.FloorMaterial == Enum.Material.Air
 	if not air then
-		fuel = C.ROCKET.time
+		fuel = tank
 	elseif h.Jump and fuel > 0 and r.AssemblyLinearVelocity.Y < C.ROCKET.push then
 		fuel -= dt
 		local vel = r.AssemblyLinearVelocity
@@ -348,11 +369,12 @@ local function fly(dt)
 			B.burst(r.Position - Vector3.new(0, 2, 0), Color3.fromHex("ffb84d"), 1, -8)
 		end
 	end
+	U.fuel(if air then fuel / tank else 1)
 end
 
 -- ---------- Tasten ----------
 local function openWindow(which)
-	if not st or Story.on then
+	if Story.on or (not st and which ~= "robux" and which ~= "bonus" and which ~= "set") then
 		return
 	end
 	if Bau.on then
@@ -362,7 +384,7 @@ local function openWindow(which)
 		U.close()
 		U.tab = nil
 	else
-		U.open(which, st, net)
+		U.open(which, st, net, false)
 		U.tab = which
 	end
 end
@@ -373,7 +395,7 @@ local function boom()
 	end
 end
 local KEYS = {
-	L = function() openWindow("shop") end,
+	L = function() openWindow(U.shopTab(st)) end,
 	K = function() openWindow("tree") end,
 	U = function() openWindow("up") end,
 	B = function()
@@ -431,6 +453,20 @@ local KEYS = {
 		if Bau.on then
 			Bau.pick("mk")
 		end
+	end,
+}
+U.run = { -- die Knoepfe links
+	robux = function() openWindow("robux") end,
+	bonus = function() openWindow("bonus") end,
+	set = function() openWindow("set") end,
+	up = KEYS.U, tree = KEYS.K, build = KEYS.B, home = KEYS.Q, leave = KEYS.F, boom = KEYS.G,
+	place = function(id) -- aus dem Maschinen-Laden direkt in den Baumodus
+		U.close()
+		if car then
+			net:FireServer("aussteigen")
+		end
+		Bau.toggle(true)
+		Bau.pick(id)
 	end,
 }
 Input.InputBegan:Connect(function(i, used)
@@ -499,26 +535,15 @@ Input.TouchPinch:Connect(function(_, _, speed)
 	end
 end)
 
--- Knoepfe fuer Handy und Tablet, rechts am Rand
+-- Grabeknopf fuer Handy und Tablet, der Rest steht links
 local function pad()
 	if U.pad then
 		U.pad:Destroy()
 		U.pad = nil
 	end
-	if not U.touch then
+	if not U.touch or U.inLobby then
 		return
 	end
-	local f = U.make("Frame", U.gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(150, 460), BackgroundTransparency = 1 })
-	U.pad = f
-	local function b(text, y, run)
-		return U.button(f, X.t(text), 0, y, 150, 52, U.COL.deep, run)
-	end
-	b("b_menu", 0, function() openWindow("shop") end)
-	b("w_tree", 58, function() openWindow("tree") end)
-	b("b_build", 116, KEYS.B)
-	b("b_home", 174, KEYS.Q)
-	b("b_boom", 232, boom)
-	b("b_leave", 290, KEYS.F)
 	local d = U.make("TextButton", U.gui, { Name = "Graben", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -230, 1, -40), Size = UDim2.fromOffset(150, 150), BackgroundColor3 = U.COL.violet, BackgroundTransparency = 0.15, Text = X.t("b_dig"), TextSize = 28, Font = Enum.Font.BuilderSansExtraBold, TextColor3 = U.COL.text })
 	U.make("UICorner", d, { CornerRadius = UDim.new(0.5, 0) })
 	d.InputBegan:Connect(function()
@@ -527,9 +552,7 @@ local function pad()
 	d.InputEnded:Connect(function()
 		digButton = false
 	end)
-	f.Destroying:Connect(function()
-		d:Destroy()
-	end)
+	U.pad = d
 end
 pad()
 
@@ -567,15 +590,19 @@ U.onLanguage = function()
 		U.load(carry, room)
 		U.keys(mode(), st)
 	end
+	Lobby.redraw()
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	U.fit()
 	U.refresh(true)
 	Bau.bar()
+	if Lobby.on then
+		Lobby.redraw()
+	end
 end)
 
 -- ---------- Nachrichten vom Server ----------
-local GOOD = { verkauft = "geld", eingebaut = "bauen", eingefuellt = "bauen", bestellung_fertig = "frei", teil_fertig = "frei", tech_buy = "frei", tech_build = "frei", tech_up = "frei", tech_now = "frei", gekauft = "geld", up_fertig = "geld", haus_weg = "frei", mk_fertig = "frei", boom = "geld", baum = "geld" }
+local GOOD = { verkauft = "geld", eingebaut = "bauen", eingefuellt = "bauen", bestellung_fertig = "frei", teil_fertig = "frei", tech_buy = "frei", tech_build = "frei", tech_up = "frei", tech_now = "frei", gekauft = "geld", up_fertig = "geld", haus_weg = "frei", mk_fertig = "frei", boom = "geld", baum = "geld", ziel = "frei", kauf_da = "frei", tag_da = "geld", tag_geholt = "geld", zeit_da = "frei", start_los = "rakete" }
 local on = {}
 function on.stand(s)
 	local first = not st
@@ -637,13 +664,51 @@ function on.fabrik(list)
 	end
 end
 on.kisten = B.moving
+on.kapseln = Pods.news
+on.schild = Lobby.sign
+on.platz = Lobby.pad
+on.rang = Lobby.ranks
+function on.bonus(b)
+	U.bonus = b
+	U.menuFor = nil
+	U.menu(st, car)
+	U.refresh(true)
+end
+function on.lobby(info, ranks) -- im Treffpunkt angekommen
+	if Bau.on then
+		Bau.toggle(false)
+	end
+	if looking then
+		looking = false
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	end
+	st, car, carry = nil, nil, {}
+	digging, digButton = false, false
+	U.close()
+	U.winOff()
+	U.forget()
+	Pods.clear()
+	B.reset()
+	B.layout({}, net, function() end)
+	U.inLobby = true
+	U.buildHud()
+	pad()
+	me.CameraMinZoomDistance, me.CameraMaxZoomDistance = 8, 60
+	Lobby.start(net, info.world)
+	Lobby.ranks(ranks)
+	if info.saves then
+		U.toast(X.t("save_" .. info.saves), U.COL.money)
+	end
+end
 on.adern = B.ores
 function on.sag(key, a, ...)
 	if key == "teil_fertig" then
 		a = "p_" .. a
+	elseif key == "zeit_da" then
+		a = X.time(a)
 	end
 	Ton.play(GOOD[key] or (if key == "gespeichert" then "" else "nein"))
-	U.toast(X.t(key, a, ...), if key == "verkauft" or key == "boom" or key == "baum" then U.COL.money elseif GOOD[key] then U.COL.green else U.COL.text)
+	U.toast(X.t(key, a, ...), if key == "verkauft" or key == "boom" or key == "baum" or key == "ziel" or key == "tag_da" or key == "kauf_da" or key == "zeit_da" then U.COL.money elseif GOOD[key] then U.COL.green else U.COL.text)
 end
 function on.staub(pos, mat)
 	B.dig(pos, mat, 3)
@@ -655,11 +720,17 @@ end
 on.knall = B.bang
 on.haus_flug = B.houseFly
 function on.neue_erde()
+	Pods.clear()
 	B.reset()
 	U.winOff()
 	U.close()
 end
 function on.hallo(h)
+	Lobby.stop()
+	U.close()
+	U.inLobby = false
+	U.buildHud()
+	pad()
 	local function hint()
 		if not workspace:GetAttribute("Modelle") then
 			U.toast(X.t("no_models"), U.COL.red)
@@ -702,6 +773,9 @@ local tCar, tLook = 0, 0
 Run.RenderStepped:Connect(function(dt)
 	B.step(dt)
 	Ton.step(dt)
+	Pods.step(dt)
+	Lobby.step(dt)
+	U.step(dt)
 	Bau.step(dt, Input:GetMouseLocation())
 	if looking and not Bau.on and not Story.on then
 		tLook += dt

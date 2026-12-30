@@ -90,12 +90,12 @@ end
 
 -- ---------- Gebaeude ----------
 local MOVE = { -- drehende Teile: Modell, Ort, Achse, Tempo
-	trenner = { { "aufteiler_dreh", Vector3.new(0, 5.5, 0), "x", 5 } },
+	trenner = { { "aufteiler_dreh", Vector3.new(0, 6.6, 0), "y", 3 } },
 	brecher = { { "brecher_dreh", Vector3.new(0, 4.44, 0), "x", 6 } },
-	mischer = { { "mischer_dreh", Vector3.new(0, 4.62, 0.07), "z", 3 } },
+	mischer = { { "mischer_dreh", Vector3.new(0, 5.27, 0.07), "z", 3 } },
 	presse = { { "presse_dreh", Vector3.new(0, 5.27, 0), "press", 4 } },
 	walzwerk = { { "walzwerk_dreh", Vector3.new(0, 3.7, 0), "x", 5 }, { "walzwerk_dreh", Vector3.new(0, 5.3, 0), "x", -5 } },
-	windrad = { { "windrad_dreh", Vector3.new(0, 16.8, 1.31), "z", 2 } },
+	windrad = { { "windrad_dreh", Vector3.new(0, 16.8, 1.25), "z", 2 } },
 }
 local function shape(t, e) -- gerades Band oder Kurve?
 	local dir = e[3]
@@ -214,13 +214,13 @@ local function newItem(mat)
 		return table.remove(list)
 	end
 	local d = C.MATS[mat]
-	local m = Models.get(d.look, if d.look == "krone" then 1.6 else 1.25)
-	if d.look ~= "krone" then
+	local m = Models.get(d.look, if d.look == "krone" then 1.6 elseif d.baked then 1.15 else 1.25)
+	if not d.baked then
 		Models.tint(m, Color3.fromHex(d.color), d.metal)
 	end
 	local p = m:FindFirstChild("haupt")
 	p.Name = d.id
-	if d.shine then
+	if d.shine and not d.baked then
 		p.Material, p.Transparency = Enum.Material.Glass, 0.15
 	end
 	p.CastShadow = false
@@ -647,7 +647,7 @@ function B.step(dt)
 				if o.busy or o.id == "windrad" then
 					s.a += dt * s.speed
 				end
-				local r = if s.axis == "x" then CFrame.Angles(s.a, 0, 0) elseif s.axis == "z" then CFrame.Angles(0, 0, s.a) else CFrame.new(0, math.abs(math.sin(s.a)) * -1.1, 0)
+				local r = if s.axis == "x" then CFrame.Angles(s.a, 0, 0) elseif s.axis == "y" then CFrame.Angles(0, s.a, 0) elseif s.axis == "z" then CFrame.Angles(0, 0, s.a) else CFrame.new(0, math.abs(math.sin(s.a)) * -1.1, 0)
 				s.m:PivotTo(s.at * r)
 			end
 		end
