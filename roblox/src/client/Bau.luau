@@ -188,8 +188,11 @@ local function use(t, drag)
 				end
 			end
 		end
-		if not B.b[t] then
+		local o = B.b[t]
+		if not o then
 			net:FireServer("bauen", t, M.tool, M.dir)
+		elseif o.id == "band" and M.tool ~= "band" then -- Maschine ersetzt das Band und behaelt seine Richtung
+			net:FireServer("bauen", t, M.tool, o.dir)
 		end
 	end
 end

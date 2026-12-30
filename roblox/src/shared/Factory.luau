@@ -53,13 +53,19 @@ function F:price(id: string): number
 	return math.round(d.price * k * self.g:discount())
 end
 
+-- Eine Maschine darf direkt auf ein Band gesetzt werden, das Band wird dabei voll erstattet
+function F:swaps(t: number, id: string): boolean
+	local x = self.b[t]
+	return x ~= nil and x.id == "band" and id ~= "band"
+end
+
 function F:check(t: number, id: string): string?
 	local d = C.build[id]
 	if not d or t ~= t or t < 1 or t > W * H or t % 1 ~= 0 then
 		return "platz"
 	elseif not self.g.tech[d.tech] then
 		return "gesperrt"
-	elseif self.b[t] then
+	elseif self.b[t] and not self:swaps(t, id) then
 		return "belegt"
 	elseif d.rate and self:robots() >= C.MAX_ROBOTS then
 		return "roboter"
@@ -75,6 +81,9 @@ function F:place(t: number, id: string, dir: number): string?
 		return why
 	end
 	local cost = self:price(id)
+	if self.b[t] then
+		self:remove(t)
+	end
 	self.g.money -= cost
 	self.b[t] = F.fresh(id, dir, cost)
 	self:changed()

@@ -47,7 +47,7 @@ W A S D laufen, linke Maustaste graben, E benutzen, Leertaste springen
 Q zurück zur Zentrale, L Laden, K Skilltree, U Upgrades, B Fabrik bauen
 Steckt ein Bagger im Loch fest: am Schild "Fahrzeuge herholen" E drücken.
 G Böller, F aus dem Bagger aussteigen, M Station ansehen, H Liste ein/aus
-Beim Bauen: R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten
+Beim Bauen: Maschinen darfst du direkt auf ein Band setzen. R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten
 Auf Handy und Tablet gibt es Knöpfe am rechten Rand.
 
 
@@ -61,7 +61,7 @@ Was eine Maschine nicht braucht, läuft einfach durch.
 
 GETESTET UND NICHT GETESTET
 In deinem Roblox Studio ausprobiert: Geschichte, Graben, Verkaufen, Skilltree, Laden,
-Bauen mit Bändern und Maschinen, Grabroboter, Minibagger.
+Bauen mit Bändern und Maschinen, Grabroboter, Minibagger, großer Bagger.
 Noch nicht im echten Roblox ausprobiert. Bitte achte darauf:
 - Fahren die Bagger gut aus einem tiefen Loch wieder heraus?
 - Läuft es flüssig, auch mit einer großen Fabrik?

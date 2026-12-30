@@ -47,6 +47,18 @@ end
 local function hum()
 	return me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 end
+-- Stirnlampe: in der Grube ist es sonst zu dunkel. Sie leuchtet vor der Figur, auch im Bagger
+local function wearLamp()
+	local r = root()
+	if r and not r:FindFirstChild("Stirnlampe") then
+		local a = Instance.new("Attachment")
+		a.Name, a.Position = "Stirnlampe", Vector3.new(0, 7, -9)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromHex("ffe2bd"), 46, 1.1, false
+		l.Parent = a
+		a.Parent = r
+	end
+end
 -- Daumen-Stick auf dem Handy genauso anhalten
 local still = false
 local function stick()
@@ -704,6 +716,7 @@ Run.RenderStepped:Connect(function(dt)
 	tCar += dt
 	if tCar > 0.3 then
 		tCar = 0
+		wearLamp()
 		carPrompts()
 	end
 end)

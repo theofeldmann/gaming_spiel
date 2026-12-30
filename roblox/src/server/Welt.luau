@@ -162,10 +162,10 @@ function W.build()
 	for _, s in { C.SPOT.verkauf, C.SPOT.station } do
 		W.part(Vector3.new(5, 7, 5), at(s, 0, 3.5), "000000", nil, { Transparency = 1, Name = "Luke" })
 	end
-	for _, e in { { 6, 12 }, { 6, -10 }, { 44, 12 }, { 44, -62 }, { 6, -62 }, { 44, 68 }, { 6, 68 } } do
+	for _, e in { { 6, 12 }, { 6, -10 }, { 44, 12 }, { 44, -62 }, { 6, -62 }, { 44, 68 }, { 6, 68 }, { 90, 86, 60 }, { 90, -86, 60 }, { 170, 86, 60 }, { 170, -86, 60 } } do
 		W.model("laterne", at(e, 0, 1.4))
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = hex("ffc27a"), 34, 1.6
+		l.Color, l.Range, l.Brightness = hex("ffc27a"), e[3] or 34, 1.6
 		l.Parent = W.part(Vector3.one, CFrame.new(e[1], 11, e[2]), "000000", nil, { Transparency = 1, CanCollide = false, CanQuery = false })
 	end
 	-- Gruen am Rand

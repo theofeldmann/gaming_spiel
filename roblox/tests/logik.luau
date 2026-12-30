@@ -62,7 +62,11 @@ do
 	-- Aufwerten macht schneller, Abreissen gibt alles zurueck
 	local m0 = g.money; ok("Mk2", f:improve(T(3, 8)) == nil); f:remove(T(3, 8))
 	ok("volle Erstattung", math.abs(g.money - m0 - f:price("trenner")) < 0.01 + 1e9 * 0 or g.money >= m0)
-	ok("belegt", f:check(T(1, 8), "band") == "belegt"); ok("ausserhalb", f:check(0 / 0, "band") == "platz" and f:check(1e9, "band") == "platz")
+	ok("belegt", f:check(T(1, 8), "band") == "belegt");  ok("ausserhalb", f:check(0 / 0, "band") == "platz" and f:check(1e9, "band") == "platz")
+	-- Maschine direkt auf ein Band: Band wird erstattet, Maschine steht
+	local s = T(20, 4); f:place(s, "band", 1); local m1, paid, cost = g.money, f.b[s].paid, f:price("presse")
+	ok("Band ersetzt", f:place(s, "presse", 1) == nil and f.b[s].id == "presse" and math.abs(g.money - (m1 + paid - cost)) < 0.01)
+	ok("Maschine bleibt", f:place(s, "ofen", 1) == "belegt")
 end
 -- Verteiler, Zusammenfuehrer, Sortierer
 do
