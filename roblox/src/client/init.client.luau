@@ -38,6 +38,25 @@ pcall(function()
 	local w = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
 	w.VerticalAlignment, w.HeightScale = Enum.VerticalAlignment.Bottom, 0.5
 end)
+-- Roblox kennt zwei Arten von Licht. Mit der einfachen (schwache Geraete) waere alles grell, also dann dunkler stellen.
+task.spawn(function()
+	local L = game:GetService("Lighting")
+	pcall(function()
+		(L :: any).LightingStyle = (Enum :: any).LightingStyle.Realistic
+	end)
+	local style = "?"
+	pcall(function()
+		style = (L :: any).LightingStyle.Name
+	end)
+	if style ~= "Realistic" then
+		L.Brightness, L.ExposureCompensation = 2, -0.1
+		L.Ambient, L.OutdoorAmbient = Color3.new(0.27, 0.23, 0.42), Color3.new(0.36, 0.32, 0.55)
+	end
+	workspace:SetAttribute("Licht", style)
+	if Run:IsStudio() then
+		print("Licht: " .. style)
+	end
+end)
 U.inLobby = true
 U.buildHud()
 Bau.setup(net, function()
@@ -695,6 +714,12 @@ function on.lobby(info, ranks) -- im Treffpunkt angekommen
 	pad()
 	me.CameraMinZoomDistance, me.CameraMaxZoomDistance = 8, 60
 	Lobby.start(net, info.world)
+	task.delay(0.6, function() -- Blick auf Startplaetze und Ranglisten
+		local r = root()
+		if r and U.inLobby then
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(r.Position + Vector3.new(0, 11, 24), r.Position + Vector3.new(0, 5, 0))
+		end
+	end)
 	Lobby.ranks(ranks)
 	if info.saves then
 		U.toast(X.t("save_" .. info.saves), U.COL.money)

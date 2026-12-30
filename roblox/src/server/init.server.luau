@@ -147,14 +147,14 @@ local function outfit(p)
 	hum.UseJumpPower = true
 	hum.JumpPower = if d.car then 30 elseif g:has("stiefel") then C.JUMP_BOOTS else C.JUMP
 	hum.WalkSpeed = (if d.car then C.CAR[d.car.id].speed else C.WALK) * (1 + g:effect("beine"))
-	local function wear(name, model, to, off, want)
+	local function wear(name, model, to, off, want, size)
 		local old = ch:FindFirstChild(name)
 		if old and (not want or old:GetAttribute("Art") ~= model) then
 			old:Destroy()
 			old = nil
 		end
 		if want and not old and to then
-			local m = Models.get(model)
+			local m = Models.get(model, size)
 			m.Name = name
 			m:SetAttribute("Art", model)
 			Models.weld(m, to, off)
@@ -165,7 +165,7 @@ local function outfit(p)
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	local tool = d.tool or "loeffel"
 	wear("Werkzeug", tool, hand, if grip then grip.CFrame else CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0), not d.car)
-	wear("Karre", "karre", root, CFrame.new(0, -3, 7), g:has("karre") and not d.car)
+	wear("Karre", "karre", root, CFrame.new(-3.3, -3, 0.6) * CFrame.Angles(0, math.pi, 0), g:has("karre") and not d.car, 0.6) -- neben der Figur, damit sie nicht die Sicht versperrt
 	wear("Rucksack", "rucksack", ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso"), CFrame.new(0, 0.1, 0.95) * CFrame.Angles(0, math.pi, 0), g:has("rakete") and not d.car)
 end
 

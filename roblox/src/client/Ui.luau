@@ -62,7 +62,11 @@ end
 local function button(parent, text, x, y, w, h, color, run)
 	local b = make("TextButton", parent, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = color or COL.deep, Text = text, TextSize = 22, TextColor3 = COL.text, Font = BOLD, AutoButtonColor = true, BorderSizePixel = 0 })
 	round(b)
+	b.MouseButton1Down:Connect(function() -- solange gedrueckt ist, darf das Fenster nicht neu gebaut werden, sonst geht der Klick verloren
+		U.pressed = os.clock()
+	end)
 	b.Activated:Connect(function()
+		U.pressed = nil
 		Ton.play("klick")
 		run(b)
 	end)
@@ -548,7 +552,9 @@ local function goods(kind)
 					if not e.again then
 						table.insert(later, e)
 					end
-				elseif if e.again then (st.own[e.after] or 0) > 0 else own < (e.max or 1) then
+				elseif not e.again and own >= (e.max or 1) then -- bleibt an seinem Platz, damit beim Kaufen nichts verrutscht
+					box(e.id, X.t(e.id) .. (if own > 1 then "  ×" .. own else ""), X.t(e.id .. "_d"), "✔ " .. X.t("robux_owned"), false, function() end)
+				elseif not e.again or (st.own[e.after] or 0) > 0 then
 					local price = U.priceOf("shop", e, st)
 					box(e.id, X.t(e.id) .. (if own > 0 then "  ×" .. own else ""), X.t(e.id .. "_d"), if st.money >= price then X.num(price) .. " $" else X.t("need_more", price - st.money), st.money >= price, function()
 						net:FireServer("kaufen", e.id)
@@ -825,6 +831,16 @@ function U.refresh(force, st)
 	if s == lastSig and not force then
 		if lastState then
 			win.Kopf.Geld.Text = X.num(lastState.money) .. " $"
+		end
+		return
+	end
+	if not force and U.pressed and os.clock() - U.pressed < 1 then
+		if not U.waiting then
+			U.waiting = true
+			task.delay(0.2, function()
+				U.waiting = false
+				U.refresh()
+			end)
 		end
 		return
 	end

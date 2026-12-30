@@ -32,7 +32,7 @@ local function signal()
 	return s
 end
 local SIGNALS = { Died = 1, Event = 1,}
-for k in string.gmatch("Triggered Activated MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TeleportInitFailed TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
+for k in string.gmatch("Triggered Activated MouseButton1Down MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TeleportInitFailed TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
 -- Diese gibt es in Roblox wirklich, nur nicht in der Datei-Beschreibung (von Hand mit der API verglichen)
 local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true, PrivateServerId = true, PrivateServerOwnerId = true, PlaceId = true, ProcessReceipt = true }
 local M = {}
@@ -241,8 +241,8 @@ local function service(n, class) local o = put(class or "Folder", n); services[n
 N.workspace = service("Workspace", "Workspace")
 local ter = put("Terrain", "Terrain"); ter.Parent = N.workspace; D[N.workspace].props.Terrain = ter
 N.players = service("Players"); N.rs = service("ReplicatedStorage")
-for _, n in { "ServerStorage", "RunService", "DataStoreService", "TweenService", "UserInputService", "ContextActionService", "SoundService", "GuiService", "Lighting", "StarterGui", "TextChatService", "MemoryStoreService", "TeleportService", "MarketplaceService" } do service(n) end
-D[services.UserInputService].props.TouchEnabled = false; D[services.UserInputService].props.KeyboardEnabled = true
+for _, n in { "ServerStorage", "RunService", "DataStoreService", "TweenService", "UserInputService", "ContextActionService", "SoundService", "GuiService", "StarterGui", "TextChatService", "MemoryStoreService", "TeleportService", "MarketplaceService" } do service(n) end
+service("Lighting", "Lighting"); D[services.UserInputService].props.TouchEnabled = false; D[services.UserInputService].props.KeyboardEnabled = true
 function M:GetService(n) return services[n] or error("Dienst fehlt im Nachbau: " .. n) end
 N.services = services
 N.keys, N.mouse, N.studio, N.clients = {}, roblox.Vector2.new(640, 360), false, {}

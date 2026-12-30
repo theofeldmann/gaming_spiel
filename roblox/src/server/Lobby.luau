@@ -44,14 +44,14 @@ function L.build()
 		if i % 5 == 0 then
 			local p = Welt.part(Vector3.new(0.8, 9, 0.8), cf * CFrame.new(0, 4.5, R - 2.4), "dcdde2", A.Metal)
 			local ball = Welt.part(Vector3.one * 2, cf * CFrame.new(0, 9.6, R - 2.4), "ffc27a", A.Neon, { Shape = Enum.PartType.Ball, CastShadow = false })
-			light(ball, "ffc27a", 44, 1.3)
+			light(ball, "ffc27a", 38, 0.8)
 			p.CanCollide = false
 		end
 	end
 	-- die Beute in der Mitte: eine schwebende Erde, um sie herum der halbfertige Tresor
 	local at = MID + Vector3.new(0, 24, 0)
 	local sea = Welt.part(Vector3.one * 21, CFrame.new(at), "2b6fd6", A.SmoothPlastic, { Shape = Enum.PartType.Ball, CanCollide = false, Reflectance = 0.12, Name = "Meer" })
-	light(sea, "9fd0ff", 60, 2)
+	light(sea, "9fd0ff", 50, 0.9)
 	local rnd = Random.new(5)
 	local ground = workspace.Terrain
 	for i = 1, 15 do -- Kontinente aus echtem Gelaende, oben und unten Schnee

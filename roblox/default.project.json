@@ -43,7 +43,7 @@
         "ExposureCompensation": 0.55,
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true,
-        "Technology": "Unified"
+        "Technology": "Future"
       },
       "Atmosphere": {
         "$className": "Atmosphere",
