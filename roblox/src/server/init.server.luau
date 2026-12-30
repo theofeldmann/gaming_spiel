@@ -621,7 +621,11 @@ local function hold(p, id) -- Geraet in die Hand, auch auf der Slot-Leiste
 end
 local function equip(id, who) -- Neues hat jeder sofort in der Hand
 	sendState() -- erst der neue Stand, sonst kennt die Slot-Leiste das Geraet noch nicht
-	if C.CAR[id] and who and not P[who].car then -- wer das Fahrzeug holt, sitzt gleich darin
+	local old = who and P[who].car
+	if C.CAR[id] and who and (not old or C.CAR[old.id].room < C.CAR[id].room) then -- wer das Fahrzeug holt, sitzt gleich darin, auch wenn er schon in einem kleineren faehrt
+		if old then
+			leaveCar(who)
+		end
 		for _, c in cars do
 			if c.id == id and not c.driver and who.Character then
 				parkCar(c, home(c))

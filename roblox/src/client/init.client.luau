@@ -24,6 +24,7 @@ local Tutor = require(script.Tutor)
 
 local st, car, room, carry = nil, nil, 12, {}
 local digging, digButton, looking = false, false, false
+local padHit = false -- ganz kurzer Druck auf den Grabeknopf zaehlt auch
 local before -- Kamera, bevor man zur Station hochsieht
 -- Roblox-eigene Fenster aus dem Weg: Spielerliste aus, Chat nach unten links
 local function chat(v)
@@ -449,7 +450,7 @@ local function moveArms(dt)
 	end
 end
 local function busy()
-	return not st or Bau.on or Story.on or U.isOpen() or looking or U.inLobby
+	return not st or Bau.on or Story.on or U.isOpen() or U.talking or looking or U.inLobby
 end
 local function throw(e)
 	if st.booms < 1 then
@@ -470,10 +471,16 @@ local function throw(e)
 end
 local tapAt -- hierhin hat jemand mit dem Finger getippt
 local function dig()
-	if not (digging or digButton or tapAt) or busy() or os.clock() < nextDig then
+	if not (digging or digButton or padHit or tapAt) or busy() or os.clock() < nextDig then
+		padHit = padHit and not busy()
 		return
 	end
-	local at, tapped = tapAt or (if digButton then nil else Input:GetMouseLocation()), tapAt ~= nil
+	local pad = digButton or padHit
+	padHit = false
+	local at, tapped = (if pad then nil else tapAt) or (if pad then nil else Input:GetMouseLocation()), tapAt ~= nil
+	if pad then
+		tapped = false
+	end
 	tapAt = nil
 	if tapped and os.clock() - (U.closedAt or 0) < 0.4 then
 		return
@@ -799,6 +806,9 @@ Input.TouchEnded:Connect(function(i)
 		end
 	end
 end)
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function() -- wer auf „Reden“ oder „Oeffnen“ tippt, graebt damit nicht
+	U.closedAt = os.clock()
+end)
 Input.TouchTapInWorld:Connect(function(pos, used)
 	if used then
 		return
@@ -849,7 +859,7 @@ local function pad()
 	local held
 	d.InputBegan:Connect(function(i)
 		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-			held, digButton = i, true
+			held, digButton, padHit = i, true, true
 			d.Size = UDim2.fromOffset(size * 0.92, size * 0.92)
 		end
 	end)
@@ -931,7 +941,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 end)
 
 -- ---------- Nachrichten vom Server ----------
-local GOOD = { verkauft = "geld", eingebaut = "bauen", eingefuellt = "bauen", bestellung_fertig = "frei", teil_fertig = "frei", tech_buy = "frei", tech_build = "frei", tech_up = "frei", tech_now = "frei", gekauft = "geld", up_fertig = "geld", haus_weg = "frei", mk_fertig = "frei", boom = "geld", baum = "geld", ziel = "frei", kauf_da = "frei", tag_da = "geld", tag_geholt = "geld", zeit_da = "frei", start_los = "rakete" }
+local GOOD = { verkauft = "geld", eingebaut = "bauen", eingefuellt = "bauen", bestellung_fertig = "frei", teil_fertig = "frei", tech_buy = "frei", tech_build = "frei", tech_up = "frei", tech_now = "frei", gekauft = "geld", up_fertig = "geld", haus_weg = "frei", mk_fertig = "frei", boom = "geld", baum = "geld", ziel = "frei", kauf_da = "frei", kauf_ok = "frei", tag_da = "geld", tag_geholt = "geld", zeit_da = "frei", start_los = "rakete" }
 local on = {}
 function on.stand(s)
 	local first = not st
@@ -979,8 +989,17 @@ function on.ladung(c, r, id)
 		if U.padText then
 			U.padText()
 		end
+		me.CameraMaxZoomDistance = 200 -- zuerst die obere Grenze weit auf, sonst nimmt Roblox die untere nicht an
 		me.CameraMinZoomDistance = if car == "titan" then 60 elseif car == "schaufelrad" then 40 elseif car then 22 else 8
 		me.CameraMaxZoomDistance = if car == "titan" then 140 elseif car then 90 else 60
+		if was and not car then -- nach dem Aussteigen wieder nah an der Figur, sonst haengt die Kamera hoch oben
+			me.CameraMaxZoomDistance = 20
+			task.delay(0.5, function()
+				if not car then
+					me.CameraMaxZoomDistance = 60
+				end
+			end)
+		end
 	end
 end
 function on.fabrik(list)
@@ -1103,6 +1122,8 @@ function on.sag(key, a, ...)
 		a = "p_" .. a
 	elseif key == "zeit_da" then
 		a = X.time(a)
+	elseif key == "kauf_da" and (...) == 0 then -- ein Kauf ohne Geld darin
+		key = "kauf_ok"
 	end
 	Ton.play(GOOD[key] or (if key == "gespeichert" then "" else "nein"))
 	U.toast(X.t(key, a, ...), if key == "verkauft" or key == "boom" or key == "baum" or key == "ziel" or key == "tag_da" or key == "kauf_da" or key == "zeit_da" then U.COL.money elseif GOOD[key] then U.COL.green else U.COL.text)

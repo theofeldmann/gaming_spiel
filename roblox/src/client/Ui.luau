@@ -39,6 +39,13 @@ local function make(class, parent, props)
 		o[k] = v
 	end
 	o.Parent = parent
+	if class == "TextButton" or class == "ImageButton" then -- ein Fingertipp auf einen Knopf graebt nicht zugleich in der Erde dahinter
+		local function mine()
+			U.closedAt = os.clock()
+		end
+		o.InputBegan:Connect(mine)
+		o.InputEnded:Connect(mine)
+	end
 	return o
 end
 U.make = make
@@ -813,14 +820,14 @@ function PAGES.robux(body, st, w, h, net)
 	for _, e in C.ROBUX do
 		if e.nr > 0 or U.bonus.studio then
 			local own = U.bonus.pass[e.id]
-			local f = round(frame(s, (n % 3) * (col + 12), (n // 3) * 214, col, 202, COL.card), 16)
+			local f = round(frame(s, (n % 3) * (col + 12), (n // 3) * 252, col, 240, COL.card), 16)
 			edge(f, if e.pass then COL.money else COL.violet, 2)
 			label(f, e.icon, 62, 14, 10, 84, 84, nil, nil, Enum.TextXAlignment.Center)
 			local t = label(f, X.t(e.id), 26, 108, 12, col - 122, 60, COL.text, BOLD)
 			t.TextScaled = true
 			make("UITextSizeConstraint", t, { MaxTextSize = 26, MinTextSize = 16 })
-			label(f, if e.pts then (if st then X.t("k_geld_d", G.pack(st, e.pts)) else X.t("k_geld_l")) else X.t(e.id .. "_d"), 19, 18, 88, col - 36, 54, COL.soft)
-			local b = button(f, if own then X.t("robux_owned") elseif e.nr == 0 then X.t("robux_test") .. "  ·  " .. ROBUX .. e.robux else ROBUX .. " " .. e.robux, 18, 148, col - 36, 42, if own then COL.card2 else hex("1f8a4c"), function()
+			label(f, if e.pts then (if st then X.t("k_geld_d", G.pack(st, e.pts)) else X.t("k_geld_l")) else X.t(e.id .. "_d"), 24, 16, 90, col - 28, 86, COL.text)
+			local b = button(f, if own then X.t("robux_owned") elseif e.nr == 0 then X.t("robux_test") .. "  ·  " .. ROBUX .. e.robux else ROBUX .. " " .. e.robux, 16, 182, col - 32, 48, if own then COL.card2 else hex("1f8a4c"), function()
 				if own then
 					return
 				elseif e.nr == 0 then
@@ -831,7 +838,7 @@ function PAGES.robux(body, st, w, h, net)
 					Market:PromptProductPurchase(Players.LocalPlayer, e.nr)
 				end
 			end)
-			b.TextSize = 23
+			b.TextSize = 25
 			n += 1
 		end
 	end

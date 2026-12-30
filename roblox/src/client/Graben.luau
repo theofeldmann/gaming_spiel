@@ -487,6 +487,16 @@ function A.step(dt)
 	end
 	for _, o in chests do -- Truhen huepfen ein wenig, damit man sie sieht
 		o.t += dt
+		o.look = (o.look or 0) - dt
+		if o.look < 0 then -- wird darunter weitergegraben, sinkt die Truhe mit
+			o.look = 0.6
+			local p = o.at.Position
+			local y = B.floor(p.X, p.Z)
+			if y < p.Y - 0.2 then
+				o.at = CFrame.new(p.X, y, p.Z) * o.at.Rotation
+				o.hit.CFrame = CFrame.new(p.X, y + 2, p.Z)
+			end
+		end
 		o.m:PivotTo(o.at * CFrame.new(0, math.max(0, math.sin(o.t * 3.2)) * 0.5, 0) * CFrame.Angles(0, 0, math.sin(o.t * 9) * 0.05 * math.max(0, math.sin(o.t * 3.2))))
 	end
 	if A.rayTill and os.clock() > A.rayTill then

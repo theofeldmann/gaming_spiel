@@ -205,6 +205,10 @@ function T.closeTalk()
 	if talk then
 		talk:Destroy()
 		talk = nil
+		U.talking, U.closedAt = false, os.clock() -- derselbe Fingertipp soll nicht auch noch graben
+		if U.pad then
+			U.pad.Visible = true
+		end
 	end
 end
 function T.talk(n)
@@ -212,6 +216,10 @@ function T.talk(n)
 	T.closeTalk()
 	local w = math.min(860, U.w - 24)
 	talk = U.round(U.make("Frame", U.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(w, 204), BackgroundColor3 = U.COL.bg, BackgroundTransparency = 0.03, ZIndex = 15, Active = true }), 20)
+	U.talking = true
+	if U.pad then -- der Grabeknopf laege sonst unter dem Gespraech
+		U.pad.Visible = false
+	end
 	U.edge(talk, U.COL.money, 3)
 	U.picture(talk, "krause", 10, 22, 150)
 	U.label(talk, X.t("krause"), 24, 172, 8, w - 260, 32, U.COL.money, Enum.Font.BuilderSansExtraBold)
