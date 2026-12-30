@@ -156,6 +156,8 @@ N.clients = {}; me = join(1, "Eins"); run(1); quiet("Wiederkommen")
 ok("Stand geladen", g.earth == 2 and #g.factory:save() == fac and g.money >= money * 0.99); ok("Autos wieder da", #N.workspace.Fahrzeuge:GetChildren() >= 3)
 -- wer beim Laden geht, wird kein Gastgeber
 N.net.OnServerEvent:Fire(me, "neu"); run(1); ok("ganz von vorn", g.earth == 1 and g.earned == 0); ok("alter Himmel weg", #N.workspace.Fahrzeuge:GetChildren() == 0); quiet("Von vorn")
+B.reset(); ok("keine Reste", next(B.items) == nil and next(B.robots) == nil)
+g.earned = 77; N.net.OnServerEvent:Fire(me, "welt"); run(1); ok("nur eine Welt", g.earned == 77); N.disk.p1.mit = table.clone(N.disk.p1.game); N.disk.p1.mit.owner = 99; N.disk.p1.mit.earned = 5; N.net.OnServerEvent:Fire(me, "welt"); run(1); ok("Freundeswelt geladen", g.earned == 5 and g.owner == 99); N.net.OnServerEvent:Fire(me, "welt"); run(1); ok("zurueck in der eigenen", g.earned == 77 and g.owner == 1); quiet("Welt wechseln")
 g.earth = 2; g.earned = 5000; me.Parent = nil; N.players.PlayerRemoving:Fire(me); run(0.5); local keep = N.disk.p1
 N.storeFail = true; me = join(1, "Eins"); run(8); me.Parent = nil; N.players.PlayerRemoving:Fire(me); N.storeFail = false; run(1); ok("Ausfall loescht nichts", N.disk.p1 == keep and N.disk.p1.game.earth == 2)
 table.clear(N.warnings); quiet("Ausfall")

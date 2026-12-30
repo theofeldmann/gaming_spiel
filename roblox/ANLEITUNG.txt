@@ -32,18 +32,25 @@ SCHRITT 4: SPEICHERN EINSCHALTEN
 Ab dann speichert das Spiel alle zwei Minuten und beim Verlassen.
 
 SCHRITT 5: MIT FREUNDEN TESTEN
+1. In Studio oben rechts auf  Zusammenarbeiten (Collaborate).
+2. Zum Reiter  Early testers  gehen und bis zu 10 Freunde hinzufügen.
+3. Danach noch einmal veröffentlichen (wie in Schritt 4). Deine Freunde finden das
+   Spiel dann in ihrer Roblox-App. Ist jemand in einer anderen Altersgruppe als du,
+   müsst ihr bei Roblox "Trusted Friends" sein.
 Bis zu vier Leute graben am selben Stück Erde. Je mehr ihr seid, desto größer ist es.
 Zum Ausprobieren allein: in Studio beim Testen "2 Spieler" als lokalen Server starten.
 
 
 Tipp: In den Spieleinstellungen die Servergröße auf 4 Spieler stellen.
-Wer bei einem Freund mitspielt, behält auch seine eigene Welt. Geladen wird immer
-die Welt, die am weitesten ist.
+Die Welt gehört dem, der zuerst da ist. Wer mitspielt, behält seine eigene Welt.
+Zwischen beiden wechselst du allein: L drücken, oben auf Einstellungen, dann
+"Andere Welt laden".
 
 
 STEUERUNG (steht im Spiel auch rechts)
 W A S D laufen, linke Maustaste graben, E benutzen, Leertaste springen
 Q zurück zur Zentrale, L Laden, K Skilltree, U Upgrades, B Fabrik bauen
+Steckt ein Bagger im Loch fest: am Schild "Fahrzeuge herholen" E drücken.
 G Böller, F aus dem Bagger aussteigen, M Station ansehen, H Liste ein/aus
 Beim Bauen: R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten
 Auf Handy und Tablet gibt es Knöpfe am rechten Rand.
@@ -63,7 +70,7 @@ komplett durchgespielt, aber nicht im echten Roblox. Bitte achte beim ersten Tes
 - Sehen die Modelle richtig aus, steht keines schief?
 - Läuft es flüssig, auch mit großer Fabrik?
 - Fahren die Bagger gut aus dem Loch wieder heraus?
-- Klingt die leise Musik gut? Unter "Einstellungen" im Fenster kannst du sie ausschalten.
+- Klingt die leise Musik gut? Ausschalten: L drücken, dann oben auf Einstellungen.
 Rote Zeilen im Fenster "Output" (Ansicht > Output) bitte kopieren und mir schicken.
 
 

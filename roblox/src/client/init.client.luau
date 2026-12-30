@@ -105,7 +105,7 @@ local fetch = B.point(C.SPOT.holen[1], 4, C.SPOT.holen[2])
 fetch.Transparency = 1
 B.prompt(fetch, "e_cars", 12, 0, function()
 	net:FireServer("holen")
-end)
+end).Name = "Prompt"
 -- "Figur zuruecksetzen" im Roblox-Menue bringt einen nach Hause, statt den Bagger zu zerlegen
 task.spawn(function()
 	local e = Instance.new("BindableEvent")
@@ -121,7 +121,7 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
-local signs = {}
+local signs, carSign = {}, nil
 local function names()
 	for _, s in signs do
 		s:Destroy()
@@ -130,7 +130,10 @@ local function names()
 	for _, e in { { C.SPOT.verkauf, "e_sell", U.COL.money }, { C.SPOT.station, "w_station", U.COL.violet }, { C.SPOT.laden, "w_shop", U.COL.text }, { C.SPOT.holen, "e_cars", U.COL.text } } do
 		local p = B.point(e[1][1], 9, e[1][2])
 		p.Transparency = 1
-		B.sign(p, X.t(e[2]), e[3], 2.4, 150)
+		local face = B.sign(p, X.t(e[2]), e[3], 2.4, 150)
+		if e[2] == "e_cars" then
+			carSign = face
+		end
 		table.insert(signs, p)
 	end
 end
@@ -140,6 +143,11 @@ names()
 local cars = workspace:WaitForChild("Fahrzeuge")
 local seats = {}
 local function carPrompts()
+	local some = next(seats) ~= nil
+	fetch.Prompt.Enabled = some
+	if carSign then
+		carSign.Enabled = some
+	end
 	for m, p in seats do
 		if not m.Parent then
 			p:Destroy()
@@ -292,7 +300,7 @@ local function dig()
 			break
 		end
 	end
-	local tool = if ore then own:oreTool(car) else own:toolFor(l and l.tier or 1, car)
+	local tool = if ore then own:oreTool(car) else (own:digWith(l and l.tier or 1, car))
 	nextDig = os.clock() + (if tool then own:toolTime(tool) else 0.5)
 	net:FireServer("graben", p)
 	if tool and not U.full then

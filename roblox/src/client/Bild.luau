@@ -594,6 +594,13 @@ function B.reset()
 		o.m:Destroy()
 	end
 	B.woods, B.nodes = {}, {}
+	for _, it in B.items do
+		release(it)
+	end
+	for _, o in B.robots do
+		o.m:Destroy()
+	end
+	B.items, B.robots = {}, {}
 	for _, m in station or {} do
 		m:Destroy()
 	end

@@ -660,7 +660,7 @@ function G:save(): any
 		end
 	end
 	return {
-		v = 1, run = self.run, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
+		v = 1, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
 		side = self.side, depth = table.concat(d), nodes = nodes, tech = self.tech, own = self.own, ups = self.ups, booms = self.booms, part = self.part, partDone = self.partDone,
 		house = self.house, hooks = self.hooks, crank = self.crank, factory = self.factory:save(), marks = self.marks,
 	}
@@ -668,7 +668,7 @@ end
 
 function G.load(s: any): any
 	local g = G.new(s.seed)
-	for _, k in { "run", "time", "money", "earned", "earth", "tech", "own", "ups", "booms", "part", "partDone", "house", "hooks", "crank", "marks" } do
+	for _, k in { "run", "owner", "time", "money", "earned", "earth", "tech", "own", "ups", "booms", "part", "partDone", "house", "hooks", "crank", "marks" } do
 		if s[k] ~= nil then
 			g[k] = s[k]
 		end

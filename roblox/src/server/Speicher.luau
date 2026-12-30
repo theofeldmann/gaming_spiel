@@ -28,34 +28,28 @@ function S.load(p)
 	return nil, "aus"
 end
 
--- Jeder Spieler behaelt bis zu drei Welten: seine eigene und die, in denen er bei Freunden mitgespielt hat.
--- "game" ist immer die weiteste, sie wird geladen. Ein aelterer Stand ersetzt nie einen neueren.
-function S.merge(old, data, force)
-	if force then -- "Ganz von vorn"
-		old.game, old.other = data, nil
-		return old
+-- Jeder Spieler hat zwei Plaetze: "game" ist seine eigene Welt, "mit" die letzte, in der er bei Freunden mitgespielt hat.
+-- Die beiden kommen sich nie in die Quere, und ein aelterer Stand ersetzt nie einen neueren derselben Welt.
+function S.merge(old, data, uid, force)
+	local slot = if data.owner == uid then "game" else "mit"
+	local now = old[slot]
+	if force or not now or now.run ~= data.run or now.earned <= data.earned then
+		old[slot] = data
 	end
-	local all, found = { old.game }, false
-	for _, w in old.other or {} do
-		table.insert(all, w)
-	end
-	for i, w in all do
-		if w.run == data.run then
-			found = true
-			if w.earned <= data.earned then
-				all[i] = data
-			end
-		end
-	end
-	if not found then
-		table.insert(all, data)
-	end
-	table.sort(all, function(a, b)
-		return a.earned > b.earned
-	end)
-	old.game = table.remove(all, 1)
-	old.other = { all[1], all[2] }
+	old.last = slot
 	return old
+end
+-- Welche Welt kommt: die zuletzt gespielte. other = true nimmt die andere.
+function S.pick(save, other)
+	if not save then
+		return nil
+	end
+	local first = if save.last == "mit" then "mit" else "game"
+	local second = if first == "mit" then "game" else "mit"
+	if other then
+		return save[second]
+	end
+	return save[first] or save[second]
 end
 function S.save(p, data, force, d)
 	if not ok then
@@ -63,7 +57,7 @@ function S.save(p, data, force, d)
 	end
 	local good = pcall(function()
 		store:UpdateAsync("p" .. p.UserId, function(old)
-			old = S.merge(old or {}, data, force)
+			old = S.merge(old or {}, data, p.UserId, force)
 			if d then
 				old.carry, old.seen = d.carry, d.seen or old.seen
 			end

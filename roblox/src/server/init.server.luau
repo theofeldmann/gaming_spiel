@@ -22,6 +22,7 @@ local carFolder = Instance.new("Folder")
 carFolder.Name = "Fahrzeuge"
 carFolder.Parent = workspace
 local host, loading = nil, false
+local seenF, seenN, had = -1, -1, false -- zuletzt verschickter Stand von Fabrik, Adern, Kisten
 
 local function tell(p, key, ...)
 	net:FireClient(p, "sag", key, ...)
@@ -522,35 +523,71 @@ function act.naechste(p)
 		Welt.pit(g)
 		g.dirty = {}
 		net:FireAllClients("neue_erde", g.earth)
+		seenF, seenN = -1, -1
 	end
 end
 function act.geschichte(_, d)
 	d.seen = true
 end
-function act.neu(p)
-	-- ganz von vorn: nur der Gastgeber darf das
-	if p == host then
-		allHome()
-		for _, d in P do
-			d.carry, d.tool = {}, nil
-		end
-		for _, c in cars do
-			c.model:Destroy()
-		end
-		cars = {}
-		g = G.new(math.random(1, 1e6))
-		g.run = os.time()
-		g:setTeam(#Players:GetPlayers())
-		Welt.pit(g)
-		g.dirty, g.news = {}, {}
-		for q in P do
-			outfit(q)
-			sendCarry(q)
-		end
-		Speicher.save(p, g:save(), true)
-		net:FireAllClients("neue_erde", 1)
+-- eine andere Welt aufbauen: neu oder aus dem Speicher
+local function swap(new)
+	allHome()
+	for _, c in cars do
+		c.model:Destroy()
+	end
+	cars = {}
+	g = new
+	g:setTeam(#Players:GetPlayers())
+	Welt.pit(g)
+	g.dirty, g.news = {}, {}
+	syncCars()
+	net:FireAllClients("neue_erde", g.earth)
+	seenF, seenN = -1, -1
+	for q, d in P do
+		d.carry, d.tool = {}, nil
+		outfit(q)
+		sendCarry(q)
+	end
+end
+function act.neu(p, d)
+	-- ganz von vorn: nur der Gastgeber darf das. Ersetzt wird nur die Welt, die gerade laeuft.
+	if p ~= host then
+		return tell(p, "nur_gastgeber")
+	end
+	local new = G.new(math.random(1, 1e6))
+	new.run, new.owner = os.time(), g.owner
+	swap(new)
+	if not d.noSave and not Speicher.save(p, g:save(), true, d) then
+		tell(p, "nicht_gespeichert") -- der naechste Speichertakt holt es nach
+	end
+end
+function act.welt(p, d)
+	if p ~= host or #Players:GetPlayers() > 1 then
+		return tell(p, "welt_allein")
+	end
+	if d.noSave or d.swap then
+		return tell(p, "welt_aus")
+	end
+	d.swap = true
+	for m, n in d.carry do -- die Ladung gehoert zu dieser Welt
+		g:sell(m, n)
+	end
+	d.carry = {}
+	local saved = Speicher.save(p, g:save(), false, d)
+	local save = saved and Speicher.load(p)
+	d.swap = nil
+	if not save or P[p] ~= d or #Players:GetPlayers() > 1 then
+		return tell(p, if save then "welt_allein" else "nicht_gespeichert")
+	end
+	local other = Speicher.pick(save, true)
+	local fine, new = pcall(function()
+		return other and G.load(other)
+	end)
+	if fine and new then
+		swap(new)
+		tell(p, "welt_da")
 	else
-		tell(p, "nur_gastgeber")
+		tell(p, "welt_keine")
 	end
 end
 
@@ -597,13 +634,14 @@ local function welcome(p)
 	if not g then
 		host = p
 		local ok, old = pcall(function()
-			return save and save.game and G.load(save.game)
+			local data = Speicher.pick(save)
+			return data and G.load(data)
 		end)
 		g = if ok and old then old else G.new(math.random(1, 1e6))
 		if not (ok and old) then
-			g.run = os.time()
+			g.run, g.owner = os.time(), p.UserId
 		end
-		if save and save.game and not ok then
+		if not ok then
 			warn("Spielstand unlesbar: " .. tostring(old))
 			why = "kaputt"
 		end
@@ -699,7 +737,7 @@ game:BindToClose(function()
 end)
 
 -- ---------- Takt ----------
-local tTick, tSend, tState, tSave, seenF, seenN = 0, 0, 0, 0, -1, -1
+local tTick, tSend, tState, tSave = 0, 0, 0, 0
 Run.Heartbeat:Connect(function(dt)
 	if not g or loading then
 		return
@@ -732,9 +770,11 @@ Run.Heartbeat:Connect(function(dt)
 			seenF = g.factory.version
 			net:FireAllClients("fabrik", layout())
 		end
-		if next(g.factory.b) then
+		local some = next(g.factory.b) ~= nil
+		if some or had then -- einmal leer, damit nichts in der Luft stehen bleibt
 			net:FireAllClients("kisten", moving())
 		end
+		had = some
 	end
 	tState += dt
 	if tState >= 0.5 then

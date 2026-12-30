@@ -540,6 +540,9 @@ function PAGES.set(body, _, w, h, net)
 			U.close()
 			U.onStory()
 		end },
+		{ X.t("s_world"), function()
+			net:FireServer("welt")
+		end },
 		{ X.t(if U.sure then "s_sure" else "s_new"), function()
 			if U.sure then
 				U.sure = false
@@ -551,7 +554,7 @@ function PAGES.set(body, _, w, h, net)
 		end },
 	}
 	for i, r in rows do
-		button(s, r[1], 0, (i - 1) * 66, math.min(620, w - 60), 56, if i == 6 and U.sure then hex("8c2f4a") elseif i == 6 then COL.card2 else COL.deep, function()
+		button(s, r[1], 0, (i - 1) * 66, math.min(620, w - 60), 56, if i == 7 and U.sure then hex("8c2f4a") elseif i == 7 then COL.card2 else COL.deep, function()
 			r[2]()
 			U.refresh(true)
 		end)
@@ -613,6 +616,9 @@ end
 
 -- Auswahl fuer den Sortierer
 function U.choose(now, run)
+	if U.winCard then
+		return
+	end
 	U.close()
 	local w, h = math.min(1000, U.w - 24), math.min(520, U.h - 12)
 	win = round(make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.03, ZIndex = 10, Active = true }), 18)
@@ -637,10 +643,9 @@ end
 
 -- Erde geschafft
 function U.win(st, net)
-	if U.winCard or os.clock() < (U.winLater or 0) then
+	if U.winCard or win or os.clock() < (U.winLater or 0) then -- erst wenn kein anderes Fenster offen ist
 		return
 	end
-	U.close()
 	local w, h = math.min(760, U.w - 24), 330
 	local f = round(make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.05, ZIndex = 20, Active = true }), 20)
 	U.winCard = f

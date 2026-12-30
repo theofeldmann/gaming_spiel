@@ -1,11 +1,11 @@
--- Prueft, dass beim Speichern nie ein weiterer Stand durch einen aelteren ersetzt wird
+-- Prueft: eigene Welt und Freundeswelt getrennt, nie ersetzt ein aelterer Stand einen neueren
 local src = require("@lune/fs").readFile("src/server/Speicher.luau")
 local body = src:sub(src:find("function S.merge", 1, true), src:find("function S.save", 1, true) - 1)
 local S = require("@lune/luau").load("local S = {}\n" .. body .. "\nreturn S")()
-local function w(run, e) return { run = run, earned = e } end
-local o = S.merge({ game = w(1, 1e6) }, w(1, 1e5)); assert(o.game.earned == 1e6 and #o.other == 0, "aelter ersetzt neuer")
-o = S.merge(o, w(2, 5e6)); assert(o.game.run == 2 and o.other[1].run == 1 and o.other[1].earned == 1e6, "eigene Welt behalten")
-o = S.merge(o, w(1, 9e6)); assert(o.game.run == 1 and o.other[1].run == 2 and #o.other == 1, "Reihenfolge")
-o = S.merge(o, w(3, 10)); o = S.merge(o, w(4, 20)); assert(#o.other == 2 and o.other[2].run == 4, "hoechstens drei")
-o = S.merge(o, w(5, 0), true); assert(o.game.run == 5 and not o.other, "von vorn"); assert(S.merge({}, w(1, 0)).game.run == 1, "leer")
+local function w(owner, run, e) return { owner = owner, run = run, earned = e } end
+local o = S.merge({}, w(7, 1, 5000), 7); assert(o.game.earned == 5000 and S.pick(o).run == 1 and S.pick(o, true) == nil)
+for r = 2, 6 do o = S.merge(o, w(9, r, r * 1e6), 7) end; assert(o.game.run == 1 and o.mit.run == 6 and S.pick(o).run == 6 and S.pick(o, true).run == 1, "eigene Welt bleibt")
+o = S.merge(o, w(9, 8, 0), 7, true); assert(o.game.earned == 5000, "von vorn beim Freund laesst die eigene in Ruhe")
+o = S.merge(o, w(7, 1, 100), 7); assert(o.game.earned == 5000, "aelter ersetzt neuer"); o = S.merge(o, w(7, 1, 9000), 7); assert(o.game.earned == 9000 and S.pick(o).run == 1)
+o = S.merge(o, w(7, 20, 0), 7); assert(o.game.run == 20, "Neustart wird nachgeholt")
 print("Speicherregeln in Ordnung")
