@@ -46,11 +46,39 @@ local function carried(d)
 	end
 	return n
 end
+local function roomOf(d) -- mit dem Pass "Endlos-Rucksack" wird nichts mehr voll
+	return if d.pass.p_sack then 1e7 else g:room(d.car and d.car.id)
+end
+local function mine(d) -- Werkzeug, das nur diesem Spieler gehoert
+	return if d.pass.p_stern then { sternenspaten = true } else nil
+end
 local function sendCarry(p)
 	local d = P[p]
 	if d and g then
-		net:FireClient(p, "ladung", d.carry, g:room(d.car and d.car.id), d.car and d.car.id)
+		net:FireClient(p, "ladung", d.carry, roomOf(d), d.car and d.car.id)
 	end
+end
+-- Gegrabenes kommt direkt in den Rucksack. Nur was nicht mehr hineinpasst, liegt als Kapsel auf dem Boden.
+local function give(p, d, got, pos)
+	local room, kept = roomOf(d) - carried(d), {}
+	for m, n in got do
+		local v = math.clamp(n, 0, math.max(0, room))
+		if v > 0 then
+			d.carry[m] = (d.carry[m] or 0) + v
+			got[m] = n - v
+			room -= v
+			table.insert(kept, { C.matAt[m], math.round(v * 10) / 10 })
+		end
+	end
+	local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	Kapseln.add(pos, got, r and r.Position)
+	if #kept > 0 then
+		net:FireClient(p, "beute", pos, kept)
+	end
+	sendCarry(p)
+end
+local function heapFull(d) -- liegt schon so viel herum, dass man erst abliefern sollte?
+	return roomOf(d) - carried(d) <= 0.01 and Kapseln.mass >= g:room() * C.POD.heap
 end
 local function state()
 	local dug, all = 0, 0
@@ -87,7 +115,12 @@ local function layout()
 	return out
 end
 local function nodes()
-	local out, woods = {}, {}
+	local out, woods, chests = {}, {}, {}
+	for c, e in g.chests do
+		if g:chestOpen(e) then
+			table.insert(chests, { c, e.kind })
+		end
+	end
 	for id, n in g.nodes do
 		if g:open(n) then
 			table.insert(out, { id, n.mat, n.at, n.kg / n.full })
@@ -96,7 +129,7 @@ local function nodes()
 	for c, kind in g.woods do
 		table.insert(woods, { c, kind })
 	end
-	return out, woods
+	return out, woods, chests
 end
 local function moving() -- Kisten und Roboter als kurzes Datenpaket
 	local items, robots, info = {}, {}, {}
@@ -146,7 +179,7 @@ local function outfit(p)
 	end
 	hum.UseJumpPower = true
 	hum.JumpPower = if d.car then 30 elseif g:has("stiefel") then C.JUMP_BOOTS else C.JUMP
-	hum.WalkSpeed = (if d.car then C.CAR[d.car.id].speed else C.WALK) * (1 + g:effect("beine"))
+	hum.WalkSpeed = (if d.car then C.CAR[d.car.id].speed else C.WALK) * (1 + g:effect("beine")) * (if d.car and d.pass.p_motor then 1.5 else 1)
 	local function wear(name, model, to, off, want, size)
 		local old = ch:FindFirstChild(name)
 		if old and (not want or old:GetAttribute("Art") ~= model) then
@@ -164,13 +197,13 @@ local function outfit(p)
 	local hand = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	local tool = d.tool or "loeffel"
-	wear("Werkzeug", tool, hand, if grip then grip.CFrame else CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0), not d.car)
+	wear("Werkzeug", tool, hand, if tool == "boeller" then CFrame.new(0, -0.9, 0) elseif grip then grip.CFrame else CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0), not d.car)
 	wear("Karre", "karre", root, CFrame.new(-3.3, -3, 0.6) * CFrame.Angles(0, math.pi, 0), g:has("karre") and not d.car, 0.6) -- neben der Figur, damit sie nicht die Sicht versperrt
 	wear("Rucksack", "rucksack", ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso"), CFrame.new(0, 0.1, 0.95) * CFrame.Angles(0, math.pi, 0), g:has("rakete") and not d.car)
 end
 
 -- ---------- Fahrzeuge ----------
-local ARM = { minibagger = { "minibagger_arm", Vector3.new(1.27, 3.64, 1.45) }, bagger = { "bagger_arm", Vector3.new(2, 5.6, 2.4) }, schaufelrad = { "schaufelrad_dreh", Vector3.new(0, 9.1, 20.4) } }
+local ARM = { minibagger = { "minibagger_arm", Vector3.new(1.27, 3.64, 1.45) }, bagger = { "bagger_arm", Vector3.new(2, 5.6, 2.4) }, schaufelrad = { "schaufelrad_dreh", Vector3.new(0, 9.1, 20.4) }, titan = { "titan_arm", Vector3.new(0, 25.5, 0) } }
 local function parkCar(c, cf)
 	c.arm.Parent = nil
 	c.model:PivotTo(cf)
@@ -178,6 +211,10 @@ local function parkCar(c, cf)
 	c.arm:PivotTo(cf * CFrame.new(ARM[c.id][2]))
 end
 local function home(c)
+	if c.id == "titan" then
+		local t = C.SPOT.parken[4]
+		return CFrame.new(t[1], 0.2, t[2])
+	end
 	local s = C.SPOT.parken[if c.id == "minibagger" then 1 elseif c.id == "bagger" then 2 else 3]
 	return CFrame.new(s[1] + (c.nr - 1) * 3, 0.3, s[2] + (c.nr - 1) * 9 - (if c.nr > 1 then 4 else 0)) * CFrame.Angles(0, -math.pi / 2, 0)
 end
@@ -241,7 +278,7 @@ local function leaveCar(p)
 	end
 	c.model:SetAttribute("Frei", true)
 	-- was nicht mehr in den Sack passt, wird gleich verkauft
-	local over = carried(d) - g:room()
+	local over = carried(d) - roomOf(d)
 	for m, n in d.carry do
 		if over > 0 then
 			local v = math.min(n, over)
@@ -262,7 +299,7 @@ local function enterCar(p, model)
 		return
 	end
 	for _, c in cars do
-		if c.model == model and not c.driver and near(p, model:GetPivot().Position, 34) then
+		if c.model == model and not c.driver and near(p, model:GetPivot().Position, 36) then
 			c.driver, d.car = p, c
 			d.hip = hum.HipHeight
 			local s = C.CAR[c.id]
@@ -301,7 +338,7 @@ function act.graben(p, d, pos)
 		return
 	end
 	local car = d.car and d.car.id
-	if not near(p, pos, (if car then C.CAR[car].reach + 12 else C.REACH + g:effect("arm") + 8)) then
+	if not near(p, pos, (if car then C.CAR[car].reach + 12 else C.REACH + g:effect("arm") + 8 + (if d.slot == "laser" then C.tool.laser.far else 0))) then
 		return
 	end
 	local now = os.clock()
@@ -316,19 +353,23 @@ function act.graben(p, d, pos)
 		d.next = now + 1
 		return tell(p, "hier_wohnt")
 	end
-	local room = g:room(car) - carried(d)
-	if not car then -- zu Fuss faellt alles als Kapsel heraus. Erst wenn viel herumliegt, muss man fegen.
-		room = if room > 0.01 or Kapseln.mass < g:room() * C.POD.heap then 1e9 else 0
+	local chest = g.chests[c]
+	if chest and g:chestOpen(chest) then
+		return act.truhe(p, d, c)
 	end
-	local into = if car then d.carry else {}
-	if room <= 0.01 then
+	local room = roomOf(d) - carried(d)
+	if (car and room <= 0.01) or (not car and heapFull(d)) then
 		d.next = now + 0.6
 		return tell(p, if car then "voll" else "liegt")
 	end
+	if not car then
+		room = 1e9
+	end
+	local into, own = {}, mine(d)
 	local node = g.nodes[c]
 	local tool, got, mat
 	if node and g:open(node) then
-		tool = g:oreTool(car)
+		tool = g:oreTool(car, own, d.slot)
 		if not tool then
 			d.next = now + 1
 			return tell(p, "braucht_hacke")
@@ -341,7 +382,7 @@ function act.graben(p, d, pos)
 			return
 		end
 		local tier, force
-		tool, tier, force = g:digWith(l.tier, car)
+		tool, tier, force = g:digWith(l.tier, car, own, d.slot)
 		if not tool then
 			d.next = now + 1
 			return tell(p, "braucht" .. l.tier)
@@ -354,25 +395,73 @@ function act.graben(p, d, pos)
 		local wide = tool.wide + (if tool.id == "loeffel" then 0 else math.floor(g:effect("breite")))
 		got = g:digAt(c, math.min(room, tool.units * g:power() * force * (1 + g:effect("breite") * 0.3)), tier, wide, into)
 	end
-	d.next = now + g:toolTime(tool) * 0.85
+	d.next = now + g:toolTime(tool) * 0.85 / (if d.pass.p_tempo then 2 else 1)
 	if got > 0 then
 		g.byHand += got
 		d.dug = now
-		if not car then
-			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-			Kapseln.add(pos, into, r and r.Position)
-		end
+		give(p, d, into, pos)
 		if not car and d.tool ~= tool.id then
 			d.tool = tool.id
 			outfit(p)
 		end
+		p:SetAttribute("Geraet", tool.id)
 		p:SetAttribute("Schlag", (p:GetAttribute("Schlag") or 0) % 1000 + 1)
-		sendCarry(p)
 		for q in P do
 			if q ~= p then
 				net:FireClient(q, "staub", pos, mat)
 			end
 		end
+	end
+end
+function act.truhe(p, d, c)
+	if type(c) ~= "number" or not g.chests[c] then
+		return
+	end
+	local x, z = G.pos(c)
+	local pos = Vector3.new(x, g:ground(c) + 1, z)
+	if not near(p, pos, if d.car then C.CAR[d.car.id].reach + 20 else 34 + g:effect("arm")) then
+		return
+	end
+	local got, kind = {}, g.chests[c].kind
+	local v = g:loot(c, got)
+	if v then
+		local text = {}
+		for m, n in got do
+			table.insert(text, { C.matAt[m], n })
+		end
+		give(p, d, got, pos)
+		net:FireAllClients("truhe_auf", pos, kind, v, text, p.Name)
+	end
+end
+-- Ein Foerderband am Stueck: Liste aus Bauplatz und Richtung
+function act.strecke(p, _, list)
+	if type(list) ~= "table" or #list > 728 then
+		return
+	end
+	local f, n, cost = g.factory, 0, 0
+	for _, e in list do
+		local t, dir = type(e) == "table" and e[1], type(e) == "table" and e[2]
+		if type(t) ~= "number" or not (dir == 0 or dir == 1 or dir == 2 or dir == 3) then
+			return
+		end
+		local x = f.b[t]
+		if x and x.id == "band" then
+			f:turn(t, dir)
+		elseif not x then
+			local price = f:price("band")
+			local why = f:place(t, "band", dir)
+			if why == "geld" then
+				tell(p, "bau_geld")
+				break
+			elseif not why then
+				n += 1
+				cost += price
+			end
+		end
+	end
+	if n > 0 then
+		g:mark("bau_band")
+		tell(p, "strecke_da", n * C.METER, cost)
 	end
 end
 
@@ -388,6 +477,7 @@ function act.verkaufen(p, d)
 		d.carry = {}
 		tell(p, "verkauft", math.floor(v))
 		sendCarry(p)
+		net:FireClient(p, "kasse", math.floor(v))
 	else
 		tell(p, "leer_tasche")
 	end
@@ -474,12 +564,31 @@ function act.aufwerten(p, _, t)
 		tell(p, "mk_fertig", g.factory.b[t].mk)
 	end
 end
+local function equip(id) -- Neues hat jeder sofort in der Hand
+	for q, e in P do
+		if C.tool[id] and not C.tool[id].car then
+			e.tool, e.slot = id, id
+			net:FireClient(q, "slot", id)
+		end
+		outfit(q)
+		sendCarry(q)
+		if C.tool[id] or C.shop[id] or id == "rakete" or id == "karre" or id == "sack" or id == "stiefel" then
+			net:FireClient(q, "neu_da", id)
+		end
+	end
+end
 function act.skill(_, _, id)
-	g:unlock(id)
+	if g:unlock(id) and C.tech[id].kind == "buy" then
+		syncCars()
+		equip(id)
+	end
 end
 function act.kaufen(_, _, id)
 	if g:buy(id) then
 		syncCars()
+		if id ~= "nachschub" then
+			equip(id)
+		end
 		for q in P do
 			outfit(q)
 			sendCarry(q)
@@ -494,13 +603,20 @@ function act.upgrade(_, _, id)
 		end
 	end
 end
+local function houseAt()
+	local x, y = G.houseSpot(g.side)
+	return Vector3.new(x, y, 0)
+end
+function act.tutor() -- Tutorial geschafft: kleine Belohnung, einmal je Welt
+	g:mark("tutor")
+end
 function act.haken(p)
-	if near(p, Vector3.new(-24, 0, 0), 60) then
+	if near(p, houseAt(), 60) then
 		g:hook()
 	end
 end
 function act.kurbeln(p)
-	if near(p, Vector3.new(-24, 0, 0), 60) then
+	if near(p, houseAt(), 60) then
 		g:turnCrank()
 	end
 end
@@ -514,7 +630,7 @@ function act.heim(p, d)
 	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		root.AssemblyLinearVelocity = Vector3.zero
-		p.Character:PivotTo(CFrame.new(SPOT.start[1], if d.car then 16 else 5, SPOT.start[2]) * CFrame.Angles(0, math.pi / 2, 0))
+		p.Character:PivotTo(CFrame.new(SPOT.start[1], if d.car then C.CAR[d.car.id].seat + 8 else 5, SPOT.start[2]) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 end
 local function allHome() -- bevor neue Erde kommt: alle heraus aus der Grube
@@ -558,10 +674,19 @@ function act.boeller(p, d, pos)
 	d.boom = os.clock() + 1
 	net:FireAllClients("wurf", p, pos)
 	task.delay(C.BOOM.fuse, function()
-		if g:boom(c) then
-			net:FireAllClients("knall", pos)
+		local done, got = g:boom(c)
+		if done then
+			net:FireAllClients("knall", pos, g:has("superboeller"))
+			Kapseln.add(pos, got, nil) -- bleibt im Loch liegen, bis es jemand einsammelt
 		end
 	end)
+end
+function act.slot(p, d, id)
+	if type(id) == "string" and table.find(g:slots(mine(d)), id) then
+		d.slot = id
+		d.tool = id
+		outfit(p)
+	end
 end
 function act.naechste(p)
 	if g.empty then
@@ -569,7 +694,6 @@ function act.naechste(p)
 		allHome()
 		g:nextEarth(#Players:GetPlayers())
 		Welt.pit(g)
-		g.dirty = {}
 		net:FireAllClients("neue_erde", g.earth)
 		seenF, seenN = -1, -1
 	end
@@ -588,12 +712,12 @@ local function swap(new)
 	g = new
 	g:setTeam(#Players:GetPlayers())
 	Welt.pit(g)
-	g.dirty, g.news = {}, {}
+	g.news = {}
 	syncCars()
 	net:FireAllClients("neue_erde", g.earth)
 	seenF, seenN = -1, -1
 	for q, d in P do
-		d.carry, d.tool = {}, nil
+		d.carry, d.tool, d.slot = {}, nil, nil
 		outfit(q)
 		sendCarry(q)
 	end
@@ -661,15 +785,24 @@ end
 local function passes() -- ein Pass "Doppeltes Geld" hilft dem ganzen Team
 	local any, help = false, false
 	for _, d in P do
+		for id in d.pass do
+			for _, more in C.robux[id].gives or {} do -- das Startpaket enthaelt andere Paesse
+				d.pass[more] = true
+			end
+			help = help or id ~= "p_vip"
+		end
 		any = any or d.pass.p_doppelt == true
-		help = help or d.pass.p_besen == true
 	end
 	if g then
 		g.double = any
-		g.paid = g.paid or any or help
+		g.paid = g.paid or help
 	end
 	for p in P do
 		sendBonus(p)
+		if g then
+			outfit(p)
+			sendCarry(p)
+		end
 	end
 end
 local store
@@ -681,6 +814,10 @@ local function redeem(p)
 	if g and d and Kasse.redeem(p, g, function(...)
 		tell(p, ...)
 	end) then
+		syncCars()
+		for q in P do
+			outfit(q)
+		end
 		store(p) -- sofort sichern, damit nichts verloren geht
 	end
 end
@@ -800,8 +937,8 @@ local function enter(p)
 		d.carry = {}
 	end
 	if g:setTeam(#Players:GetPlayers()) then
+		allHome() -- der Planet waechst, niemand soll darin feststecken
 		Welt.pit(g)
-		g.dirty = {}
 	end
 	passes()
 	net:FireClient(p, "hallo", { seen = d.seen or false, saves = d.why, host = p == host })
@@ -834,7 +971,7 @@ local function begin(conf)
 	new:setTeam(math.max(conf.size, #Players:GetPlayers()))
 	Kapseln.clear(nil)
 	Welt.pit(new)
-	new.dirty, new.news = {}, {}
+	new.news = {}
 	g = new
 	syncCars()
 	seenF, seenN = -1, -1
@@ -861,7 +998,7 @@ local function finish()
 	cars = {}
 	for p, d in P do
 		d.save = Speicher.load(p) or d.save
-		d.tool = nil
+		d.tool, d.slot = nil, nil
 		toLobby(p)
 	end
 end
@@ -1002,21 +1139,97 @@ game:BindToClose(function()
 end)
 
 -- ---------- Takt ----------
-local tTick, tSend, tState, tSave, tPad, tRank, tPod = 0, 0, 0, 0, 0, 0, 0
+local tTick, tSend, tState, tSave, tPad, tRank, tPod, tHelp = 0, 0, 0, 0, 0, 0, 0, 0
 local function sweep() -- wer an Kapseln vorbeilaeuft, fegt sie ein
 	for p, d in P do
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		if root and Kapseln.count > 0 then
-			local radius = (if d.car then C.POD.car else C.POD.reach) * (1 + g:effect("besen")) * (if d.pass.p_besen then 2 else 1)
-			local n = Kapseln.sweep(root, radius, g:room(d.car and d.car.id) - carried(d), d.carry, p.UserId)
+			local radius = (if d.car then C.POD.car else C.POD.reach) * (1 + g:effect("besen")) * (if g:has("magnet") then C.MAGNET else 1)
+			local n = Kapseln.sweep(root, radius, roomOf(d) - carried(d), d.carry, p.UserId)
 			if n > 0 then
 				sendCarry(p)
 				if not d.car and os.clock() - (d.dug or 0) > 0.8 then
-					if d.tool ~= "besen" then
+					if d.tool ~= "besen" and d.slot ~= "boeller" then
 						d.tool = "besen"
 						outfit(p)
 					end
+					p:SetAttribute("Geraet", "besen")
 					p:SetAttribute("Schlag", (p:GetAttribute("Schlag") or 0) % 1000 + 1)
+				end
+			end
+		end
+	end
+end
+-- Automatische Helfer jedes Spielers: Spaten, Drohne, Magnet, Kompass
+local function sellAll(p, d)
+	local v = 0
+	for m, n in d.carry do
+		v += g:sell(m, n)
+	end
+	d.carry = {}
+	sendCarry(p)
+	return math.floor(v)
+end
+local function helpers()
+	local now = os.clock()
+	for p, d in P do
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			local pos = root.Position
+			if pos.Y < -560 then -- vom Planeten gefallen
+				act.heim(p, d)
+			end
+			local c = G.cellAt(pos.X, pos.Z)
+			-- Spaten, die von selbst neben einem graben
+			local n = g.own.autospaten or 0
+			if n > 0 and c and g.depth[c] and pos.Y < g:ground(c) + 26 and not heapFull(d) then
+				local _, tier = g:toolFor(1, nil, mine(d))
+				local i0, k0 = G.at(c)
+				for nr = 1, n do
+					local best, high = nil, -1e9
+					for _ = 1, 14 do
+						local i, k = i0 + math.random(-C.AUTO.reach, C.AUTO.reach), k0 + math.random(-C.AUTO.reach, C.AUTO.reach)
+						local q = if i >= 1 and i <= G.MAX and k > -G.MAX // 2 and k <= G.MAX // 2 then G.cell(i, k) else nil
+						if q and g:canDig(q, tier) and -g.depth[q] > high then
+							best, high = q, -g.depth[q]
+						end
+					end
+					if best then
+						local x, z = G.pos(best)
+						local at, got, mat = Vector3.new(x, g:ground(best), z), {}, g:layer(g.depth[best]).mat
+						g.byHand += g:digAt(best, C.AUTO.units * g:power(), tier, C.AUTO.wide, got)
+						give(p, d, got, at)
+						net:FireAllClients("auto", p, nr, at, mat)
+					end
+				end
+			end
+			-- Magnet: Truhen in der Naehe springen von selbst auf
+			if g:has("magnet") then
+				for q, e in g.chests do
+					local x, z = G.pos(q)
+					if g:chestOpen(e) and (x - pos.X) ^ 2 + (z - pos.Z) ^ 2 < 24 ^ 2 then
+						act.truhe(p, d, q)
+						break
+					end
+				end
+			end
+			-- volle Ladung abholen
+			local load_ = carried(d)
+			if d.pass.p_auto and load_ > 0.5 and now > (d.sold or 0) then
+				d.sold = now + 3
+				net:FireClient(p, "kasse", sellAll(p, d), true)
+			elseif g:has("drohne") and load_ >= g:room(d.car and d.car.id) * 0.97 and now > (d.drone or 0) then
+				d.drone = now + C.DRONE
+				net:FireAllClients("drohne", p)
+				net:FireClient(p, "kasse", sellAll(p, d))
+			end
+			if g:has("detektor") or d.pass.p_kompass then
+				local q = g:nearChest(pos.X, pos.Z)
+				if q then
+					local x, z = G.pos(q)
+					net:FireClient(p, "kompass", Vector3.new(x, g:ground(q), z), g:chestOpen(g.chests[q]))
+				else
+					net:FireClient(p, "kompass")
 				end
 			end
 		end
@@ -1067,6 +1280,11 @@ Run.Heartbeat:Connect(function(dt)
 			net:FireAllClients("kapseln", a, b, c)
 		end
 	end
+	tHelp += dt
+	if tHelp >= C.AUTO.every then
+		tHelp = 0
+		helpers()
+	end
 	tTick += dt
 	if tTick >= 0.1 then
 		g:tick(math.min(tTick, 0.5))
@@ -1106,11 +1324,11 @@ Run.Heartbeat:Connect(function(dt)
 	if tState >= 0.5 then
 		tState = 0
 		sendState()
-		local a, w = nodes()
-		local sum = #a * 1000 + #w + g.nodeVersion * 0.001 + g.earth * 1e7
+		local a, w, t = nodes()
+		local sum = #a * 1000 + #w + #t * 1e5 + g.nodeVersion * 0.001 + g.earth * 1e7
 		if sum ~= seenN then
 			seenN = sum
-			net:FireAllClients("adern", a, w)
+			net:FireAllClients("adern", a, w, t)
 		end
 	end
 	tSave += dt

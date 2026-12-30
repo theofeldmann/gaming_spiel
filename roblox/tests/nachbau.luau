@@ -32,9 +32,9 @@ local function signal()
 	return s
 end
 local SIGNALS = { Died = 1, Event = 1,}
-for k in string.gmatch("Triggered Activated MouseButton1Down MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TeleportInitFailed TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
+for k in string.gmatch("Triggered Activated MouseButton1Down MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TeleportInitFailed TouchTapInWorld TouchStarted TouchMoved TouchEnded TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
 -- Diese gibt es in Roblox wirklich, nur nicht in der Datei-Beschreibung (von Hand mit der API verglichen)
-local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true, PrivateServerId = true, PrivateServerOwnerId = true, PlaceId = true, ProcessReceipt = true }
+local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, MouseEnabled = true, ScreenOrientation = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true, PrivateServerId = true, PrivateServerOwnerId = true, PlaceId = true, ProcessReceipt = true }
 local M = {}
 N.M = M
 local function rec(o) return D[o] end
@@ -168,8 +168,14 @@ function M:ViewportPointToRay(x, y)
 end
 -- Terrain: Hoehe je 4x4-Feld
 N.height = {}
+local function mat_air(m) return m.Name == "Air" end
 function M:SetMaterialColor(m, c) assert(typeof(c) == "Color3" and typeof(m) == "EnumItem") end
-function M:FillBall(p, r, m) assert(r > 0 and typeof(m) == "EnumItem" and p) end
+function M:FillBall(p, r, m) assert(r > 0 and typeof(m) == "EnumItem" and p and r < 330)
+	for x = math.floor((p.X - r) / 4), math.floor((p.X + r) / 4) do for z = math.floor((p.Z - r) / 4), math.floor((p.Z + r) / 4) do
+		local q = r * r - (x * 4 + 2 - p.X) ^ 2 - (z * 4 + 2 - p.Z) ^ 2
+		if q > 0 then local h, key = p.Y + math.sqrt(q), x .. "," .. z; if mat_air(m) then if N.height[key] and N.height[key] <= h + 1 then N.height[key] = nil end else N.height[key] = math.max(N.height[key] or -1e9, h) end end
+	end end
+end
 function M:FillBlock(cf, size, mat)
 	local lo, hi = cf.Position - size / 2, cf.Position + size / 2
 	for x = math.floor(lo.X / 4), math.ceil(hi.X / 4) - 1 do for z = math.floor(lo.Z / 4), math.ceil(hi.Z / 4) - 1 do N.height[x .. "," .. z] = if mat.Name == "Air" then nil else hi.Y end end
@@ -193,7 +199,7 @@ function M:Raycast(from, dir, params)
 		local p = from + dir * (i / n)
 		for _, b in boxes do local q = p - b.Position; if math.abs(q.X) < b.Size.X / 2 and math.abs(q.Y) < b.Size.Y / 2 and math.abs(q.Z) < b.Size.Z / 2 then return { Position = p, Normal = roblox.Vector3.yAxis, Instance = b } end end
 		local h = N.height[math.floor(p.X / 4) .. "," .. math.floor(p.Z / 4)]
-		if h and p.Y <= h and p.Y > -60 then return { Position = p, Normal = roblox.Vector3.yAxis, Instance = N.workspace.Terrain } end
+		if h and p.Y <= h and p.Y > -700 then return { Position = p, Normal = roblox.Vector3.yAxis, Instance = N.workspace.Terrain } end
 	end
 	return nil
 end
@@ -242,7 +248,7 @@ N.workspace = service("Workspace", "Workspace")
 local ter = put("Terrain", "Terrain"); ter.Parent = N.workspace; D[N.workspace].props.Terrain = ter
 N.players = service("Players"); N.rs = service("ReplicatedStorage")
 for _, n in { "ServerStorage", "RunService", "DataStoreService", "TweenService", "UserInputService", "ContextActionService", "SoundService", "GuiService", "StarterGui", "TextChatService", "MemoryStoreService", "TeleportService", "MarketplaceService" } do service(n) end
-service("Lighting", "Lighting"); D[services.UserInputService].props.TouchEnabled = false; D[services.UserInputService].props.KeyboardEnabled = true
+service("Lighting", "Lighting"); D[services.UserInputService].props.TouchEnabled = false; D[services.UserInputService].props.MouseEnabled = true; D[services.UserInputService].props.KeyboardEnabled = true
 function M:GetService(n) return services[n] or error("Dienst fehlt im Nachbau: " .. n) end
 N.services = services
 N.keys, N.mouse, N.studio, N.clients = {}, roblox.Vector2.new(640, 360), false, {}

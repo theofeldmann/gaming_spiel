@@ -54,34 +54,39 @@ function M.bar()
 	end
 	table.insert(ids, "remove")
 	table.insert(ids, "mk")
-	local w = math.min(U.w - 24, #ids * 124 + 20)
-	bar = U.round(U.make("Frame", U.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(w, 176), BackgroundColor3 = U.COL.bg, BackgroundTransparency = 0.1, ZIndex = 5, Active = true }), 16)
+	local w = math.min(U.w - 20, math.max(760, #ids * 108 + 20))
+	bar = U.round(U.make("Frame", U.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(w, 168), BackgroundColor3 = U.COL.bg, BackgroundTransparency = 0.08, ZIndex = 5, Active = true }), 16)
 	U.edge(bar, U.COL.violet, 1.5)
-	M.info = U.label(bar, "", 19, 16, 128, w - 330, 42, U.COL.text)
-	local s = U.make("ScrollingFrame", bar, { Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(w - 20, 120), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.fromOffset(#ids * 104, 0), ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.X })
+	M.info = U.label(bar, "", 19, 14, 108, w - 330, 56, U.COL.text)
+	M.info.TextScaled = true
+	U.make("UITextSizeConstraint", M.info, { MaxTextSize = 19, MinTextSize = 13 })
+	local s = U.make("ScrollingFrame", bar, { Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(w - 20, 104), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.fromOffset(#ids * 108, 0), ScrollBarThickness = 5, ScrollingDirection = Enum.ScrollingDirection.X, CanvasPosition = M.scroll or Vector2.zero })
+	s:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		M.scroll = s.CanvasPosition
+	end)
 	for i, id in ids do
 		local on = M.tool == id
-		local f = U.round(U.make("TextButton", s, { Position = UDim2.fromOffset((i - 1) * 124, 0), Size = UDim2.fromOffset(118, 112), Text = "", BackgroundColor3 = if on then U.COL.deep else U.COL.card, BorderSizePixel = 0 }), 10)
+		local f = U.round(U.make("TextButton", s, { Position = UDim2.fromOffset((i - 1) * 108, 0), Size = UDim2.fromOffset(102, 96), Text = "", BackgroundColor3 = if on then U.COL.deep else U.COL.card, BorderSizePixel = 0 }), 10)
 		U.edge(f, if on then U.COL.violet else U.COL.line, if on then 3 else 1)
 		if C.build[id] then
-			U.picture(f, id, 28, 2, 62)
+			U.picture(f, id, 24, 1, 54)
 		else
-			U.make("TextLabel", f, { Position = UDim2.fromOffset(26, 6), Size = UDim2.fromOffset(66, 58), BackgroundTransparency = 1, Text = if id == "mk" then "⭐" else "🗑", TextSize = 42 })
+			U.make("TextLabel", f, { Position = UDim2.fromOffset(20, 4), Size = UDim2.fromOffset(62, 50), BackgroundTransparency = 1, Text = if id == "mk" then "⭐" else "🗑", TextSize = 42 })
 		end
-		local n = U.label(f, if C.build[id] then X.t(id) else X.t("b_" .. id), 17, 2, 63, 114, 25, U.COL.text, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
+		local n = U.label(f, if C.build[id] then X.t(id) else X.t("b_" .. id), 17, 2, 53, 98, 22, U.COL.text, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
 		n.TextScaled = true
 		U.make("UITextSizeConstraint", n, { MaxTextSize = 17, MinTextSize = 13 })
-		U.label(f, if C.build[id] then X.num(price(id)) .. " $" else (if id == "mk" then "V" else "X"), 18, 3, 87, 112, 22, U.COL.money, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
+		U.label(f, if id == "band" then X.t("per_meter", math.max(1, math.round(price(id) / C.METER))) elseif C.build[id] then X.num(price(id)) .. " $" else "", 16, 1, 74, 100, 20, U.COL.money, Enum.Font.BuilderSansBold, Enum.TextXAlignment.Center)
 		f.Activated:Connect(function()
 			Ton.play("klick")
 			M.pick(id)
 		end)
 	end
 	do
-		U.button(bar, X.t("b_turn"), w - 300, 130, 140, 40, U.COL.deep, function()
+		U.button(bar, X.t("b_turn"), w - 306, 112, 144, 50, U.COL.deep, function()
 			M.rotate()
 		end)
-		U.button(bar, X.t("b_done"), w - 152, 130, 140, 40, U.COL.violet, function()
+		U.button(bar, X.t("b_done"), w - 154, 112, 144, 50, U.COL.violet, function()
 			M.toggle(false)
 		end)
 	end
@@ -114,7 +119,8 @@ function M.toggle(v)
 		return
 	end
 	M.on = v
-	down = false
+	M.cancel()
+	U.building(v)
 	U.close()
 	local cam = workspace.CurrentCamera
 	if v then
@@ -160,6 +166,85 @@ local function tileUnder(pos)
 	local k = (C.DECK_Y - r.Origin.Y) / r.Direction.Y
 	return if k > 0 then B.tileAt(r.Origin + r.Direction * k) else nil
 end
+-- ---------- Baender ziehen: ganze Strecke auf einmal, bezahlt wird pro Meter ----------
+local path, tiles, meter = nil, {}, nil
+local function wipe()
+	path = nil
+	for _, p in tiles do
+		p.CFrame = CFrame.new(0, 5000, 0)
+	end
+	if meter then
+		meter.g.Enabled = false
+	end
+end
+local function preview()
+	local n, st = 0, state()
+	for i, t in path do
+		local dir = if path[i + 1] then F.dirTo(t, path[i + 1]) elseif i > 1 then F.dirTo(path[i - 1], t) else M.dir
+		if not B.b[t] then
+			n += 1
+		end
+		for k = 1, 2 do -- Platte und Pfeil
+			local nr = i * 2 - 2 + k
+			local p = tiles[nr]
+			if not p then
+				p = B.part(if k == 1 then Vector3.new(C.TILE - 0.6, 0.3, C.TILE - 0.6) else Vector3.new(1.6, 0.4, 3.4), CFrame.new(), green, Enum.Material.Neon)
+				p.Transparency = if k == 1 then 0.55 else 0.05
+				if k == 2 then
+					local w = Instance.new("SpecialMesh")
+					w.MeshType = Enum.MeshType.Wedge
+					w.Parent = p
+				end
+				tiles[nr] = p
+			end
+			p.CFrame = CFrame.new(B.tilePos(t) + Vector3.new(0, if k == 1 then 2.2 else 2.6, 0)) * B.turn(dir)
+		end
+	end
+	for i = #path * 2 + 1, #tiles do
+		tiles[i].CFrame = CFrame.new(0, 5000, 0)
+	end
+	local cost = n * price("band")
+	local ok = st.money >= cost
+	for i = 1, #path * 2 do
+		tiles[i].Color = if ok then green else red
+	end
+	if not meter then
+		local p = B.point(0, 0, 0)
+		p.Transparency = 1
+		local g, l = B.sign(p, "", Color3.new(1, 1, 1), 5, 190)
+		g.MaxDistance = 1000
+		l.TextSize = 24
+		g.Size = UDim2.fromOffset(200, 46)
+		meter = { p = p, g = g, l = l }
+	end
+	meter.g.Enabled = true
+	meter.p.CFrame = CFrame.new(B.tilePos(path[#path]) + Vector3.new(0, 4, 0))
+	meter.l.Text = X.t("belt_len", n * C.METER, cost)
+	meter.l.TextColor3 = if ok then green else red
+end
+local function reach(t) -- Weg bis zu diesem Platz verlaengern, erst laengs, dann quer. Zurueckziehen kuerzt.
+	local at = table.find(path, t)
+	if at then
+		for i = #path, at + 1, -1 do
+			path[i] = nil
+		end
+		return
+	end
+	for _ = 1, 60 do
+		local from = path[#path]
+		local x, z = F.xz(from)
+		local tx, tz = F.xz(t)
+		local d = if math.abs(tx - x) >= math.abs(tz - z) then (if tx > x then 0 else 2) else (if tz > z then 1 else 3)
+		local n = F.step(from, d)
+		if not n or table.find(path, n) then
+			return
+		end
+		table.insert(path, n)
+		if n == t then
+			return
+		end
+	end
+end
 local function use(t, drag)
 	if not t then
 		return
@@ -173,39 +258,67 @@ local function use(t, drag)
 		if not drag and B.b[t] then
 			net:FireServer("aufwerten", t)
 		end
-	else
-		if drag and M.tool ~= "band" then
-			return
-		end
-		if drag and last then
-			for d = 0, 3 do
-				if F.step(last, d) == t then
-					M.dir = d
-					local o = B.b[last]
-					if not o or o.id == "band" then
-						net:FireServer("drehen", last, d)
-					end
-				end
+	elseif M.tool == "band" then
+		if not path then
+			path = { t }
+		else
+			local n = #path
+			reach(t)
+			if #path ~= n then
+				Ton.play("klick")
 			end
 		end
+		preview()
+	elseif not drag then
 		local o = B.b[t]
 		if not o then
 			net:FireServer("bauen", t, M.tool, M.dir)
-		elseif o.id == "band" and M.tool ~= "band" then -- Maschine ersetzt das Band und behaelt seine Richtung
+		elseif o.id == "band" then -- Maschine ersetzt das Band und behaelt seine Richtung
 			net:FireServer("bauen", t, M.tool, o.dir)
 		end
 	end
 end
+function M.drags() -- ein Finger zieht Baender oder reisst ab, sonst schiebt er das Bild
+	return M.tool == "band" or M.tool == "remove"
+end
 function M.press(pos)
 	down = true
+	M.finger = pos
 	last = tileUnder(pos)
 	use(last, false)
 end
 function M.release()
+	if path then
+		if #path == 1 then
+			if not B.b[path[1]] then
+				net:FireServer("bauen", path[1], "band", M.dir)
+			end
+		else
+			local list = {}
+			for i, t in path do
+				local dir = F.dirTo(if path[i + 1] then t else path[i - 1], path[i + 1] or t)
+				if i < #path or not B.b[t] then -- ein Band, in das man hineinfuehrt, behaelt seine Richtung
+					table.insert(list, { t, dir })
+				end
+				M.dir = dir
+			end
+			local o = B.b[path[1]]
+			if o and o.id ~= "band" and o.id ~= "rampe" and o.id ~= "windrad" then -- die Maschine gibt jetzt dort aus, wo das Band beginnt
+				net:FireServer("drehen", path[1], list[1][2])
+			end
+			net:FireServer("strecke", list)
+		end
+		Ton.play("bauen")
+	end
+	wipe()
+	down, last = false, nil
+end
+function M.cancel() -- zweiter Finger: doch nichts bauen
+	wipe()
 	down, last = false, nil
 end
 function M.pan(v)
-	focus += Vector3.new(v.Y, 0, -v.X) * zoom * 0.0025
+	focus += Vector3.new(v.Y, 0, -v.X) * zoom * 0.0032
 end
 function M.wheel(v)
 	zoom = math.clamp(zoom - v * 9, 28, 150)
@@ -231,12 +344,18 @@ function M.step(dt, pos)
 	cam.CFrame = cam.CFrame:Lerp(want, 1 - math.exp(-12 * dt))
 	local t = tileUnder(pos)
 	M.at = t
+	if U.touch and not down then
+		t = nil -- ohne Finger auf dem Schirm keine Vorschau
+	end
 	if down and t and t ~= last then
 		use(t, true)
 		last = t
 	end
 	-- Vorschau
-	if t and C.build[M.tool] and not B.b[t] then
+	if path then
+		clearGhost()
+		arrow.Parent = nil
+	elseif t and C.build[M.tool] and not B.b[t] then
 		local key = M.tool .. M.dir
 		if key ~= ghostKey then
 			clearGhost()

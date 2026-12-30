@@ -8,8 +8,6 @@ local W = {}
 local T = workspace.Terrain
 local A = Enum.Material
 local V = C.CELL
-local LEVELS = C.DEPTH // V
-local FLOOR = 2 -- Schichten gluehender Boden darunter
 local MATERIAL = { erde = A.Ground, lehm = A.Mud, stein = A.Rock, tief = A.Basalt }
 local folder = Instance.new("Folder")
 folder.Name = "Welt"
@@ -38,97 +36,112 @@ function W.model(name, cf, scale)
 	return m
 end
 
-local function voxel(depth, level) -- level 1 = oberste Schicht
-	local o = math.clamp((level * V - depth) / V, 0, 1)
-	if o <= 0.01 then
-		return A.Air, 0
-	end
-	if level == 1 and depth < 0.4 then
-		return A.Grass, o
+-- ---------- Der Planet ----------
+-- Eine echte Kugel aus Terrain: aussen Meer, darin Fels, in der Mitte der gluehende Kern. Oben liegt das Land aus einzelnen Feldern.
+-- Was oben auf einem Feld zu sehen ist, ist immer genau die Schicht, die man dort als naechstes abgraebt.
+local function matAt(d)
+	if d < 0.05 then
+		return A.Grass
 	end
 	for _, l in C.LAYERS do
-		if level * V <= l.to then
-			return MATERIAL[l.mat], o
+		if d < l.to - 0.01 then
+			return MATERIAL[l.mat]
 		end
 	end
-	return A.Basalt, o
+	return A.CrackedLava
 end
-
+local function column(x, z, top, depth, only) -- schreibt eine Saeule von der alten Oberflaeche bis unter den Grubenboden
+	local h = top - depth
+	local low, high = math.floor((top - C.DEPTH) / V) * V - 2 * V, math.ceil(top / V + 0.01) * V
+	local m, o = {}, {}
+	for y = 1, (high - low) / V do
+		local yb = low + (y - 1) * V
+		local fill = math.clamp((h - yb) / V, 0, 1)
+		if fill <= 0.004 then
+			m[y], o[y] = { A.Air }, { 0 }
+		else
+			m[y], o[y] = { only or matAt(math.max(depth, top - (yb + V))) }, { fill }
+		end
+	end
+	T:WriteVoxels(Region3.new(Vector3.new(x - V / 2, low, z - V / 2), Vector3.new(x + V / 2, high, z + V / 2)), V, { m }, { o })
+end
 -- Ein Feld neu schreiben
 function W.cell(g, c)
-	local x, z = G.pos(c)
 	local d = g.depth[c]
-	if not d then
-		return
+	if d then
+		local x, z = G.pos(c)
+		column(x, z, G.top(g.side, x, z), d)
 	end
-	local m, o = {}, {}
-	for y = 1, LEVELS do
-		local a, b = voxel(d, LEVELS - y + 1)
-		m[y], o[y] = { a }, { b }
-	end
-	T:WriteVoxels(Region3.new(Vector3.new(x - V / 2, -C.DEPTH, z - V / 2), Vector3.new(x + V / 2, 0, z + V / 2)), V, { m }, { o })
 end
 
--- Die ganze Grube mit Rand neu aufbauen
-local under
-local widest = 0
+local stamp -- die Basis, wird nach jedem Neubau des Planeten wieder darauf gesetzt
+local built, ring = 0, nil
+local ISLANDS = { { 62, 200, 34 }, { 74, 128, 46 }, { 80, 250, 40 }, { 95, 170, 60 }, { 104, 95, 44 }, { 112, 265, 58 }, { 128, 205, 50 }, { 132, 130, 42 }, { 66, 160, 22 }, { 70, 232, 26 } } -- Winkel von oben, Winkel ringsum, Groesse
 function W.pit(g)
-	local n, rim = g.side, 3
-	if n < widest then -- von vorn mit kleinerem Team: alten Rand wegraeumen
-		local w = (widest + 2 * rim) * V
-		T:FillBlock(CFrame.new(-w / 2, -28, 0), Vector3.new(w, 56, w), A.Air)
+	local r = g.side
+	local cx, cy = G.middle(r)
+	local mid = Vector3.new(cx, cy, 0)
+	if built > 0 then -- alten Planeten wegraeumen
+		local ox, oy = G.middle(built)
+		T:FillBall(Vector3.new(ox, oy, 0), built + 24, A.Air)
 	end
-	widest = n
-	local nx, nz, ny = n + rim, n + 2 * rim, LEVELS + FLOOR
-	local m, o = table.create(nx), table.create(nx)
-	for ix = 1, nx do
-		m[ix], o[ix] = table.create(ny), table.create(ny)
-		local i = nx - ix + 1
-		for y = 1, ny do
-			local a, b = table.create(nz), table.create(nz)
-			for iz = 1, nz do
-				local k = iz - rim - n // 2
-				local d = 0
-				if i <= n and k > -n // 2 and k <= n // 2 then
-					d = g.depth[G.cell(i, k)] or 0
-				end
-				if y <= FLOOR then
-					a[iz], b[iz] = A.CrackedLava, 1
-				else
-					a[iz], b[iz] = voxel(d, ny - y + 1)
-				end
+	built = r
+	T:FillBall(mid, r, A.Glacier) -- Meer
+	for _, e in ISLANDS do
+		local up, round, size = math.rad(e[1]), math.rad(e[2]), e[3] * r / 180
+		local dir = Vector3.new(math.sin(up) * math.cos(round), math.cos(up), math.sin(up) * math.sin(round))
+		T:FillBall(mid + dir * (r - size * 0.8), size, A.LeafyGrass)
+	end
+	T:FillBall(mid - Vector3.new(0, r * 0.35, 0), r * 0.665, A.Snow) -- Suedpol
+	T:FillBall(mid, r - 8, A.Rock)
+	T:FillBall(mid, r * 0.8, A.CrackedLava) -- Kern
+	local edge = r * C.CAP
+	for i = 1, G.MAX do -- Strand rund um das Land
+		for k = -G.MAX // 2 + 1, G.MAX // 2 do
+			local x, z = -(i - 0.5) * V, (k - 0.5) * V
+			if not G.land(r, x, z) and G.land(r, x, z, 11) then
+				column(x, z, G.top(r, x, z), 0, A.Sand)
 			end
-			m[ix][y], o[ix][y] = a, b
 		end
 	end
-	local z = (n // 2 + rim) * V
-	T:WriteVoxels(Region3.new(Vector3.new(-nx * V, -ny * V, -z), Vector3.new(0, 0, z)), V, m, o)
-	-- Fels darunter und unsichtbarer Zaun aussen herum
+	for _, c in g.cells do
+		W.cell(g, c)
+	end
+	stamp()
+	-- leuchtende Grenze und unsichtbarer Zaun: weiter aussen kann man nicht graben
+	if ring then
+		ring:Destroy()
+	end
+	ring = Instance.new("Folder")
+	ring.Name = "Grenze"
+	ring.Parent = folder
+	local n = 56
+	local far = edge + 5
+	local y = cy + math.sqrt(r * r - far * far) + 0.5
+	local long = 2 * math.pi * far / n
+	for q = 1, n do
+		local w = (q - 0.5) / n * 2 * math.pi
+		local x, z = cx + math.cos(w) * far, math.sin(w) * far
+		if x < 0 then
+			local cf = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(cx, y, 0))
+			W.part(Vector3.new(long * 0.72, 0.7, 0.9), cf, "b06bff", A.Neon, { CanCollide = false, CanQuery = false, CastShadow = false }).Parent = ring
+			W.part(Vector3.new(long + 1, 460, 2), cf * CFrame.new(0, 170, 5), "ffffff", nil, { Transparency = 1, CanQuery = false, Name = "Zaun" }).Parent = ring
+		end
+	end
+	-- Zaun um die Basis
 	local x1 = C.DECK.x + C.DECK.w * C.TILE + 12
-	local long, wide = x1 + nx * V, math.max(z * 2, 212)
-	if not under then
-		under = { rock = W.model("scholle", CFrame.new()), wall = {} }
-		for q = 1, 4 do
-			under.wall[q] = W.part(Vector3.one, CFrame.new(), "ffffff", nil, { Transparency = 1, CanQuery = false, Name = "Zaun" })
-		end
-	end
-	for _, p in under.rock:GetChildren() do
-		p.Size = Vector3.new(long, 170, wide)
-		p.CFrame = CFrame.new((x1 - nx * V) / 2, -ny * V - 84, 0)
-	end
-	local cx, half = (x1 - nx * V) / 2, wide / 2
-	local box = { { long, 2, cx, half }, { long, 2, cx, -half }, { 2, wide, x1, 0 }, { 2, wide, -nx * V, 0 } }
-	for q, e in box do
-		under.wall[q].Size = Vector3.new(e[1], 400, e[2])
-		under.wall[q].CFrame = CFrame.new(e[3], 120, e[4])
+	local gap = math.sqrt(far * far - cx * cx) + 6 -- hier endet der Zaun auf dem Planeten
+	for _, e in { { x1, 2, x1 / 2, 104 }, { x1, 2, x1 / 2, -104 }, { 2, 208, x1, 0 }, { 2, math.max(2, 104 - gap), 0, (104 + gap) / 2 }, { 2, math.max(2, 104 - gap), 0, -(104 + gap) / 2 } } do
+		W.part(Vector3.new(e[1], 460, e[2]), CFrame.new(e[3], 170, e[4]), "ffffff", nil, { Transparency = 1, CanQuery = false, Name = "Zaun" }).Parent = ring
 	end
 end
 
 function W.build()
-	for mat, c in { Grass = "3f9a54", Ground = "6e4329", Mud = "b0633a", Rock = "7f8390", Basalt = "44425e", CrackedLava = "ff8a3c", Concrete = "4b4f63", Cobblestone = "6b5f7c" } do
+	for mat, c in { Grass = "3f9a54", Ground = "6e4329", Mud = "b0633a", Rock = "7f8390", Basalt = "44425e", CrackedLava = "ff8a3c", Glacier = "2f7fd0", Sand = "e8cf94", LeafyGrass = "4f8f4a", Snow = "eef2ff", Concrete = "4b4f63", Cobblestone = "6b5f7c" } do
 		T:SetMaterialColor(A[mat], hex(c))
 	end
 	local x1 = C.DECK.x + C.DECK.w * C.TILE
+	stamp = function()
 	T:FillBlock(CFrame.new((x1 + 12) / 2, -28, 0), Vector3.new(x1 + 12, 56, 208), A.Rock)
 	T:FillBlock(CFrame.new((x1 + 12) / 2, -2, 0), Vector3.new(x1 + 12, 4, 208), A.Grass)
 	-- Wege, Hof und Parkplaetze gehoeren zum Gelaende, sonst waechst das Gras durch sie hindurch
@@ -138,14 +151,22 @@ function W.build()
 	ground(0, 48, -8, 8, A.Cobblestone)
 	ground(4, 48, -84, -8, A.Cobblestone)
 	for i, p in C.SPOT.parken do
-		local a, b = if i == 3 then 20 else 12, if i == 3 then 12 else 8
-		ground(p[1] - a, p[1] + a, p[2] - b - p[2] % 4, p[2] + b - p[2] % 4, A.Concrete)
+		local a, b = if i >= 3 then 20 else 12, if i >= 3 then 12 else 8
+		ground(math.max(0, p[1] - a), p[1] + a, math.max(-104, p[2] - b - p[2] % 4), p[2] + b - p[2] % 4, A.Concrete)
+	end
+	local w, h = C.DECK.w * C.TILE, C.DECK.h * C.TILE
+	ground(C.DECK.x - 6, C.DECK.x + w + 6, -h / 2 - 6, h / 2 + 6, A.Concrete)
+	ground(C.DECK.x - 2, C.DECK.x + w + 2, -h / 2 - 2, h / 2 + 2, A.Air)
+	end
+	stamp()
+	local rock = W.model("scholle", CFrame.new()) -- Fels unter der Basis
+	for _, p in rock:GetChildren() do
+		p.Size = Vector3.new(x1 + 12, 150, 206)
+		p.CFrame = CFrame.new((x1 + 12) / 2, -130, 0)
 	end
 	-- Fabrikboden
 	local w, h, y = C.DECK.w * C.TILE, C.DECK.h * C.TILE, C.DECK_Y
 	local mid = C.DECK.x + w / 2
-	ground(C.DECK.x - 6, C.DECK.x + w + 6, -h / 2 - 6, h / 2 + 6, A.Concrete)
-	ground(C.DECK.x - 2, C.DECK.x + w + 2, -h / 2 - 2, h / 2 + 2, A.Air)
 	W.part(Vector3.new(w + 4, 4, h + 4), CFrame.new(mid, y - 2.05, 0), "2a2d3f", A.Metal, { Name = "Rahmen" })
 	W.part(Vector3.new(w, 2, h), CFrame.new(mid, y - 1, 0), "70768f", A.DiamondPlate, { Name = "Fabrikboden" })
 	for _, s in { -1, 1 } do

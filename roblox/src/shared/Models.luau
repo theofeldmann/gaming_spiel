@@ -64,13 +64,7 @@ local function find()
 			end
 		end
 	end
-	local best, most = nil, 0
-	for top, list in groups do
-		if #list > most then
-			best, most = top, #list
-		end
-	end
-	return best, best and groups[best]
+	return groups -- je Import eine Gruppe
 end
 
 local function finish(p, e)
@@ -97,14 +91,16 @@ end
 
 -- Nur auf dem Server: einmal am Anfang
 function M.prepare(): boolean
-	local top, list = find()
-	local ok = list ~= nil and #list >= 20
-	local got = {}
-	if ok then
-		local turn, size = measure(list)
-		for _, e in list do
-			got[e.name] = got[e.name] or {}
-			got[e.name][e.info.part] = { part = e.part, turn = turn:Inverse(), size = size }
+	local tops, ok, got = {}, false, {}
+	for top, list in find() do
+		if #list >= 5 then
+			tops[top] = true
+			ok = ok or #list >= 20
+			local turn, size = measure(list)
+			for _, e in list do
+				got[e.name] = got[e.name] or {}
+				got[e.name][e.info.part] = { part = e.part, turn = turn:Inverse(), size = size }
+			end
 		end
 	end
 	local folder = Instance.new("Folder")
@@ -133,7 +129,7 @@ function M.prepare(): boolean
 		model.Parent = folder
 	end
 	folder.Parent = RS
-	if ok and top then
+	for top in tops do
 		top:Destroy() -- nur im laufenden Spiel, die Datei bleibt, wie sie ist
 	end
 	return ok

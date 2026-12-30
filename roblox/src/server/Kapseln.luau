@@ -188,7 +188,7 @@ function K.step(g, dt)
 					if r.wait <= -1.2 then
 						local got = {}
 						local x, z = G.pos(r.dig)
-						local y = -(g.depth[r.dig] or 0)
+						local y = g:ground(r.dig)
 						g:digAt(r.dig, d.dig * power, d.tier, 0, got)
 						K.add(Vector3.new(x, y, z), got)
 						r.dig, r.wait = nil, 0.8

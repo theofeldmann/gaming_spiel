@@ -437,4 +437,59 @@ return {
 		{part = "haupt", mid = {0, 3.045, 0}, size = {5.796, 6.091, 5.721}, at = {140, 3.045, 700}},
 		{part = "licht_green", mid = {0, 3.9, 0}, size = {5.236, 5.073, 5.236}, at = {140, 3.9, 700}, licht = "46d07f"},
 	},
+	-- Fassung 4: zweiter Import (NUR2=1 python3 blender/bauen.py ...)
+	autospaten = {
+		{part = "haupt", mid = {0, 0.582, 0}, size = {3.396, 5.818, 1.622}, at = {0, 0.582, 0}},
+		{part = "licht_warm", mid = {0, 0.67, 0.224}, size = {3.059, 6.048, 0.964}, at = {0, 0.67, 0.224}, licht = "ffb84d"},
+		{part = "licht_orange", mid = {0, 1.186, 0}, size = {3.036, 0.518, 0.266}, at = {0, 1.186, 0}, licht = "ff7a2e"},
+	},
+	detektor = {
+		{part = "haupt", mid = {0, 0.474, 0.498}, size = {2.4, 4.64, 4.154}, at = {70, 0.474, 0.498}},
+		{part = "licht_green", mid = {0, 0.375, 0.783}, size = {1.455, 4.233, 2.642}, at = {70, 0.375, 0.783}, licht = "46d07f"},
+	},
+	drohne = {
+		{part = "haupt", mid = {0, 1.145, 0}, size = {4.556, 3.745, 4.542}, at = {140, 1.145, 0}},
+		{part = "licht_warm", mid = {0, 1.6, 0}, size = {3.391, 0.652, 3.402}, at = {140, 1.6, 0}, licht = "ffb84d"},
+		{part = "glas", mid = {0, 2.618, 0}, size = {1.745, 1.309, 1.745}, at = {140, 2.618, 0}, glas = true},
+		{part = "licht_cyan", mid = {0, 2.063, 1.59}, size = {0.631, 0.376, 0.147}, at = {140, 2.063, 1.59}, licht = "5ef2ff"},
+	},
+	laser = {
+		{part = "haupt", mid = {0, 0.624, 0}, size = {1.016, 3.29, 0.922}, at = {210, 0.624, 0}},
+		{part = "licht_green", mid = {0, 1.289, -0.084}, size = {0.832, 2.066, 0.993}, at = {210, 1.289, -0.084}, licht = "46d07f"},
+		{part = "glas", mid = {0, 0.357, -0.449}, size = {0.459, 0.571, 0.528}, at = {210, 0.357, -0.449}, glas = true},
+	},
+	magnet = {
+		{part = "haupt", mid = {0, 0.31, 0}, size = {3.424, 3.53, 0.931}, at = {280, 0.31, 0}},
+		{part = "licht_cyan", mid = {0, -2.121, 0}, size = {3.127, 1.332, 0.655}, at = {280, -2.121, 0}, licht = "5ef2ff"},
+	},
+	schatztruhe = {
+		{part = "haupt", mid = {0, 1.936, 0.114}, size = {5.084, 3.764, 3.59}, at = {350, 1.936, 0.114}},
+		{part = "licht_diamond", mid = {0, 3.673, 0}, size = {0.346, 0.364, 0.364}, at = {350, 3.673, 0}, licht = "8fe6ff"},
+	},
+	schatztruhe_auf = {
+		{part = "haupt", mid = {0, 2.9, -0.816}, size = {5.084, 5.692, 5.152}, at = {420, 2.9, -0.816}},
+		{part = "licht_diamond", mid = {-0.432, 3.126, -1.37}, size = {2.452, 1.187, 4.093}, at = {419.568, 3.126, -1.37}, licht = "8fe6ff"},
+		{part = "licht_warm", mid = {0, 2.182, 0}, size = {4.218, 0.145, 2.618}, at = {420, 2.182, 0}, licht = "ffb84d"},
+	},
+	sternenspaten = {
+		{part = "haupt", mid = {0, 0.639, 0}, size = {1.134, 4.878, 0.459}, at = {490, 0.639, 0}},
+		{part = "licht_cyan", mid = {-0.001, 2.298, 0}, size = {1.207, 1.6, 0.567}, at = {489.999, 2.298, 0}, licht = "5ef2ff"},
+		{part = "licht_warm", mid = {0, 2.294, 0.054}, size = {0.514, 0.488, 0.162}, at = {490, 2.294, 0.054}, licht = "ffb84d"},
+	},
+	superboeller = {
+		{part = "haupt", mid = {-0, 0.12, 0}, size = {1.594, 2.298, 1.048}, at = {560, 0.12, 0}},
+		{part = "licht_gold", mid = {0, 0.034, 0.472}, size = {0.668, 0.635, 0.162}, at = {560, 0.034, 0.472}, licht = "ffc83c"},
+		{part = "licht_warm", mid = {0.189, -1.107, 0.054}, size = {0.231, 0.243, 0.243}, at = {560.189, -1.107, 0.054}, licht = "ffb84d"},
+	},
+	titan = {
+		{part = "haupt", mid = {0, 18.653, -1.164}, size = {26.082, 36.179, 15.491}, at = {630, 18.653, -1.164}},
+		{part = "licht_warm", mid = {0, 19.293, -2.74}, size = {22.648, 35.159, 8.687}, at = {630, 19.293, -2.74}, licht = "ffb84d"},
+		{part = "licht_cyan", mid = {0, 19.181, 2.898}, size = {10.327, 21.274, 7.251}, at = {630, 19.181, 2.898}, licht = "5ef2ff"},
+		{part = "licht_signal", mid = {0, 27.127, 0}, size = {9.673, 0.441, 9.673}, at = {630, 27.127, 0}, licht = "8a48dc"},
+		{part = "glas", mid = {0, 30.364, 0}, size = {8.436, 6.327, 8.436}, at = {630, 30.364, 0}, glas = true},
+		{part = "licht_pink", mid = {0, 36.909, -1.273}, size = {12.681, 0.945, 0.945}, at = {630, 36.909, -1.273}, licht = "ff7ad9"},
+	},
+	titan_arm = {
+		{part = "haupt", mid = {0, -6.688, 5.234}, size = {28.8, 17.884, 14.977}, at = {0, -6.688, 75.234}},
+	},
 }

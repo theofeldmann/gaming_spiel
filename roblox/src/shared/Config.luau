@@ -4,18 +4,19 @@ local C = {}
 
 -- ---- Die Erde ----
 C.CELL = 4 -- Studs je Feld
-C.DEPTH = 48 -- so tief ist die Erde
-C.SIDE = { 28, 36, 42, 48 } -- Felder je Kante bei 1, 2, 3, 4 Spielern
+C.DEPTH = 48 -- so dick ist die Schale, die man abgraebt. Darunter gluehen Kern und Meer
+C.SIDE = { 180, 215, 245, 270 } -- Radius des Planeten in Studs bei 1, 2, 3, 4 Spielern
+C.CAP = 0.7 -- so viel vom Radius ist Land, auf dem man graben kann. Weiter aussen ist Meer
 C.LAYERS = { -- Unterkante der Schicht, Material, noetige Werkzeugstufe, Kilo je Stud Tiefe und Feld
-	{ to = 8, mat = "erde", tier = 1, kg = 3 },
-	{ to = 16, mat = "lehm", tier = 2, kg = 5 },
-	{ to = 32, mat = "stein", tier = 3, kg = 12 },
-	{ to = 48, mat = "tief", tier = 4, kg = 26 },
+	{ to = 8, mat = "erde", tier = 1, kg = 0.9 },
+	{ to = 16, mat = "lehm", tier = 2, kg = 1.5 },
+	{ to = 32, mat = "stein", tier = 3, kg = 4.4 },
+	{ to = 48, mat = "tief", tier = 4, kg = 13 },
 }
 C.REST = 0.02 -- unter 2 % saugt die Station den Rest ein
 C.NEXT_BONUS = 0.25 -- jede weitere Erde bringt so viel mehr Geld
 C.NEXT_DENSE = 1.5 -- und ist so viel schwerer
-C.HOUSE = { size = 5, i = 5, depth = 8, money = 2500 } -- Gartenhaus: Felder, Abstand, Tiefe rundherum
+C.HOUSE = { size = 5, i = 20, depth = 8, money = 2500 } -- Gartenhaus: Felder, Abstand, Tiefe rundherum
 
 -- ---- Materialien: Geld je Kilo beim Verkaufen, Farbe, Aussehen auf dem Band ----
 C.MATS = {
@@ -48,12 +49,15 @@ C.MATS = {
 C.TOOLS = {
 	{ id = "loeffel", units = 1.2, time = 0.38, tier = 1, wide = 0, ore = 0 },
 	{ id = "spaten", units = 6, time = 0.55, tier = 2, wide = 1, ore = 0 },
-	{ id = "spitzhacke", units = 3.5, time = 0.45, tier = 3, wide = 0, ore = 2 },
+	{ id = "spitzhacke", units = 5, time = 0.42, tier = 3, wide = 0, ore = 2 },
 	{ id = "hammer", units = 4.5, time = 0.18, tier = 3, wide = 1, ore = 1.5 },
 	{ id = "bohrer", units = 7, time = 0.15, tier = 4, wide = 1, ore = 3 },
+	{ id = "sternenspaten", units = 18, time = 0.42, tier = 4, wide = 1, ore = 5 }, -- aus dem All
+	{ id = "laser", units = 11, time = 0.12, tier = 4, wide = 2, ore = 4, far = 26 }, -- reicht viel weiter
 	{ id = "minibagger", units = 40, time = 0.7, tier = 3, wide = 2, ore = 6, car = true },
 	{ id = "bagger", units = 150, time = 0.8, tier = 4, wide = 3, ore = 20, car = true },
 	{ id = "schaufelrad", units = 100, time = 0.2, tier = 4, wide = 4, ore = 12, car = true },
+	{ id = "titan", units = 260, time = 0.3, tier = 4, wide = 6, ore = 60, car = true },
 }
 -- Zu hart gibt es nur am Anfang. Spaeter geht es mit schwachem Werkzeug langsam weiter, damit nie alles stillsteht.
 C.SLOW = { from = 3, hand = 0.25, robot = 0.4 }
@@ -62,6 +66,7 @@ C.CAR = { -- Fahrzeuge: Platz, Tempo, Hoehe des Sitzes, Reichweite, seitlicher V
 	minibagger = { room = 300, speed = 24, seat = 4.6, reach = 22, side = 0 },
 	bagger = { room = 1200, speed = 21, seat = 6.6, reach = 30, side = 2.6 },
 	schaufelrad = { room = 5000, speed = 19, seat = 11, reach = 42, side = 3.6 },
+	titan = { room = 30000, speed = 34, seat = 27, reach = 70, side = 0, fly = true }, -- Riesenroboter mit Raketen unter den Fuessen
 }
 C.CARRY = { haende = 12, sack = 30, karre = 110 }
 C.WALK = 18
@@ -71,6 +76,9 @@ C.ROCKET = { time = 3.4, push = 46 } -- Jetpack: Sekunden Schub, Steigtempo. Rei
 
 -- ---- Kapseln: Gegrabenes springt als Kapsel heraus und wird mit dem Besen eingefegt ----
 C.POD = { reach = 8, car = 14, wait = 0.7, max = 90, heap = 2 } -- Fegeradius zu Fuss und im Fahrzeug, Wartezeit, hoechste Zahl, so viele Ladungen duerfen liegen
+C.AUTO = { every = 0.9, units = 5, wide = 1, reach = 3 } -- automatischer Spaten: Sekunden je Stich, Kilo, Radius, wie weit er von selbst geht (Felder)
+C.DRONE = 12 -- Sekunden, bis die Drohne den naechsten vollen Rucksack abholt
+C.MAGNET = 2.5 -- so viel weiter reicht der Magnet
 C.MINI = { -- kleine Helfer: Tempo in Studs je Sekunde, Ladung, graebt selbst so viel Kilo
 	mini_fahr = { speed = 24, load = 30, dig = 4, tier = 2 },
 	mini_flug = { speed = 40, load = 60, dig = 9, tier = 3 },
@@ -85,9 +93,19 @@ C.DIFF = {
 }
 
 -- ---- Belohnungen: pts = Geldpunkte (siehe C.PACK), boost = Minuten doppeltes Geld, boom = Boeller ----
+-- ---- Schatztruhen: von/bis Tiefe, Anteil, Geldpunkte, Material in Kilo ----
+C.CHESTS = {
+	{ from = 2, to = 14, part = 0.5, pts = 1, mats = { kohle = 8, kupfererz = 6 } },
+	{ from = 14, to = 30, part = 0.32, pts = 2.5, mats = { eisen = 10, golderz = 8 } },
+	{ from = 30, to = 45, part = 0.18, pts = 6, mats = { gold = 15, diamant = 8, krone = 2 } },
+}
+C.CHEST_SHARE = 0.007 -- so viele Felder haben eine Truhe
+C.CHEST_FIRST = { i = 5, k = 5, at = 0.7 } -- die erste liegt immer hier, dorthin fuehrt das Tutorial
 C.PACK = { base = 250, part = 0.02 } -- ein Punkt ist so viel Geld oder dieser Teil von allem, was ihr je verdient habt
 C.GOALS = {
-	{ id = "z_fabrik", pts = 2 },
+	{ id = "z_tutor", mark = "tutor", pts = 0.5 },
+	{ id = "z_truhe", mark = "truhe", pts = 1 },
+	{ id = "z_fabrik", mark = "fabrik_geld", pts = 2 },
 	{ id = "z_1", at = 0.01, pts = 1 },
 	{ id = "z_10", at = 0.10, pts = 2, boom = 5 },
 	{ id = "z_25", at = 0.25, pts = 3, boost = 5 },
@@ -99,43 +117,52 @@ C.DAILY = { { pts = 1 }, { pts = 2 }, { boom = 5 }, { pts = 3 }, { boost = 10 },
 
 -- ---- Robux-Shop. nr = Nummer aus dem Creator Hub (Monetarisierung). Solange dort 0 steht, ist der Artikel im echten Spiel unsichtbar. ----
 C.ROBUX = {
-	{ id = "p_doppelt", pass = true, robux = 249, nr = 0, icon = "💰" }, -- Paesse kauft man einmal, sie gelten fuer immer
-	{ id = "p_besen", pass = true, robux = 149, nr = 0, icon = "🧹" },
+	{ id = "p_start", pass = true, robux = 179, nr = 0, icon = "🎁", gives = { "p_sack", "p_tempo" } }, -- Paesse kauft man einmal, sie gelten fuer immer
+	{ id = "p_doppelt", pass = true, robux = 249, nr = 0, icon = "💰" },
+	{ id = "p_auto", pass = true, robux = 249, nr = 0, icon = "🛸" },
+	{ id = "p_sack", pass = true, robux = 129, nr = 0, icon = "🎒" },
+	{ id = "p_tempo", pass = true, robux = 119, nr = 0, icon = "⚡" },
+	{ id = "p_stern", pass = true, robux = 199, nr = 0, icon = "🌠" },
+	{ id = "p_kompass", pass = true, robux = 99, nr = 0, icon = "🧭" },
+	{ id = "p_motor", pass = true, robux = 99, nr = 0, icon = "🏎️" },
 	{ id = "p_vip", pass = true, robux = 99, nr = 0, icon = "👑" },
-	{ id = "k_geld1", robux = 25, nr = 0, pts = 4, icon = "💵" }, -- Entwicklerprodukte kauft man beliebig oft
-	{ id = "k_geld2", robux = 75, nr = 0, pts = 14, icon = "💼" },
-	{ id = "k_geld3", robux = 199, nr = 0, pts = 45, icon = "🏦" },
+	{ id = "k_werkzeug", robux = 59, nr = 0, tool = true, icon = "⛏️" }, -- Entwicklerprodukte kauft man beliebig oft
+	{ id = "k_schatz", robux = 49, nr = 0, chest = 5, icon = "🗝️" },
+	{ id = "k_mini", robux = 79, nr = 0, mini = true, icon = "🤖" },
+	{ id = "k_geld1", robux = 29, nr = 0, pts = 4, icon = "💵" },
+	{ id = "k_geld2", robux = 99, nr = 0, pts = 16, icon = "💼" },
+	{ id = "k_geld3", robux = 299, nr = 0, pts = 60, icon = "🏦" },
 	{ id = "k_boost", robux = 49, nr = 0, boost = 30, icon = "🚀" },
 	{ id = "k_boeller", robux = 19, nr = 0, boom = 20, icon = "🧨" },
 }
 
 -- ---- Boeller ----
-C.BOOM = { count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12 }
+C.BOOM = { count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12, mega = 1.7 }
 
 -- ---- Erzadern: von/bis Tiefe, Anteil, Kilo je Ader ----
 C.ORES = {
-	{ mat = "kohle", from = 4, to = 30, part = 0.30, kg = 40 },
-	{ mat = "kupfererz", from = 6, to = 32, part = 0.27, kg = 40 },
-	{ mat = "eisenerz", from = 14, to = 44, part = 0.24, kg = 45 },
-	{ mat = "golderz", from = 24, to = 46, part = 0.13, kg = 40 },
-	{ mat = "diamant", from = 32, to = 46, part = 0.06, kg = 25 },
+	{ mat = "kohle", from = 4, to = 30, part = 0.30, kg = 24 },
+	{ mat = "kupfererz", from = 6, to = 32, part = 0.27, kg = 24 },
+	{ mat = "eisenerz", from = 14, to = 44, part = 0.24, kg = 26 },
+	{ mat = "golderz", from = 24, to = 46, part = 0.13, kg = 24 },
+	{ mat = "diamant", from = 32, to = 46, part = 0.06, kg = 15 },
 }
-C.ORE_SHARE = 0.055 -- so viele Felder haben eine Ader
+C.ORE_SHARE = 0.028 -- so viele Felder haben eine Ader
 
--- ---- Skilltree: x und y = Platz, kind: buy = danach im Laden, build = danach baubar, up = danach Upgrades, now = wirkt sofort ----
+-- ---- Skilltree: x und y = Platz, kind: buy = sofort ausgeruestet, build = danach baubar, up = danach Upgrades, now = wirkt sofort ----
 C.TECH = {
-	{ id = "sack", x = 0, y = 1, cost = 0, after = {}, kind = "buy" },
-	{ id = "spaten", x = 0, y = 0, cost = 10, after = { "sack" }, kind = "buy" },
-	{ id = "spitzhacke", x = 1, y = 0, cost = 60, after = { "spaten" }, kind = "buy" },
-	{ id = "boeller", x = 2, y = 0, cost = 100, after = { "spitzhacke" }, kind = "buy" },
-	{ id = "hammer", x = 3, y = 0, cost = 700, after = { "boeller" }, kind = "buy" },
-	{ id = "bohrer", x = 4, y = 0, cost = 20000, after = { "hammer" }, kind = "buy" },
-	{ id = "karre", x = 1, y = 1, cost = 40, after = { "sack" }, kind = "buy" },
-	{ id = "stiefel", x = 2, y = 1, cost = 90, after = { "karre" }, kind = "buy" },
-	{ id = "rakete", x = 3, y = 1, cost = 250, after = { "stiefel" }, kind = "buy" },
-	{ id = "minibagger", x = 4, y = 1, cost = 5000, after = { "hammer" }, kind = "buy" },
-	{ id = "bagger", x = 5, y = 1, cost = 60000, after = { "minibagger", "bohrer" }, kind = "buy" },
-	{ id = "schaufelrad", x = 6, y = 1, cost = 900000, after = { "bagger" }, kind = "buy" },
+	{ id = "sack", x = 0, y = 1, cost = 10, after = {}, kind = "buy" },
+	{ id = "spaten", x = 0, y = 0, cost = 45, after = { "sack" }, kind = "buy" },
+	{ id = "spitzhacke", x = 1, y = 0, cost = 260, after = { "spaten" }, kind = "buy" },
+	{ id = "boeller", x = 2, y = 0, cost = 260, after = { "spitzhacke" }, kind = "buy" },
+	{ id = "hammer", x = 3, y = 0, cost = 3200, after = { "boeller" }, kind = "buy" },
+	{ id = "bohrer", x = 4, y = 0, cost = 80000, after = { "hammer" }, kind = "buy" },
+	{ id = "karre", x = 1, y = 1, cost = 220, after = { "sack" }, kind = "buy" },
+	{ id = "stiefel", x = 2, y = 1, cost = 390, after = { "karre" }, kind = "buy" },
+	{ id = "rakete", x = 3, y = 1, cost = 1150, after = { "stiefel" }, kind = "buy" },
+	{ id = "minibagger", x = 4, y = 1, cost = 21000, after = { "hammer" }, kind = "buy" },
+	{ id = "bagger", x = 5, y = 1, cost = 240000, after = { "minibagger", "bohrer" }, kind = "buy" },
+	{ id = "schaufelrad", x = 6, y = 1, cost = 3400000, after = { "bagger" }, kind = "buy" },
 	{ id = "band", x = 1, y = 2, cost = 90, after = { "karre" }, kind = "build" },
 	{ id = "presse", x = 2, y = 2, cost = 150, after = { "band" }, kind = "build" },
 	{ id = "trenner", x = 3, y = 2, cost = 350, after = { "presse", "spitzhacke" }, kind = "build" },
@@ -148,47 +175,45 @@ C.TECH = {
 	{ id = "mk3", x = 6, y = 3, cost = 500000, after = { "mk2", "schmiede" }, kind = "now" },
 	{ id = "verteiler", x = 1, y = 3, cost = 120, after = { "band" }, kind = "build" },
 	{ id = "sortierer", x = 2, y = 3, cost = 250, after = { "verteiler" }, kind = "build" },
-	{ id = "mini_fahr", x = 0, y = 4, cost = 120, after = { "karre" }, kind = "buy" },
-	{ id = "mini_flug", x = 1, y = 4, cost = 900, after = { "mini_fahr" }, kind = "buy" },
+	{ id = "mini_fahr", x = 0, y = 4, cost = 520, after = { "karre" }, kind = "buy" },
+	{ id = "mini_flug", x = 1, y = 4, cost = 3400, after = { "mini_fahr" }, kind = "buy" },
 	{ id = "roboter1", x = 2, y = 4, cost = 500, after = { "band" }, kind = "build" },
 	{ id = "windrad", x = 3, y = 4, cost = 200, after = { "roboter1" }, kind = "build" },
 	{ id = "roboter2", x = 4, y = 4, cost = 9000, after = { "windrad", "ofen" }, kind = "build" },
 	{ id = "roboter3", x = 5, y = 4, cost = 120000, after = { "roboter2" }, kind = "build" },
-	{ id = "u_graben", x = 0, y = 5, cost = 40, after = { "spaten" }, kind = "up" },
-	{ id = "u_tragen", x = 1, y = 5, cost = 50, after = { "karre" }, kind = "up" },
-	{ id = "u_handel", x = 2, y = 5, cost = 250, after = { "u_tragen" }, kind = "up" },
-	{ id = "u_fabrik", x = 3, y = 5, cost = 700, after = { "roboter1" }, kind = "up" },
+	{ id = "u_handel", x = 0, y = 5, cost = 250, after = { "karre" }, kind = "up" },
+	{ id = "u_fabrik", x = 1, y = 5, cost = 700, after = { "roboter1" }, kind = "up" },
+	{ id = "titan", x = 6, y = 0, cost = 5000000, after = { "schaufelrad" }, kind = "buy" },
 }
 
 -- ---- Laden ----
+-- frei = braucht keinen Skilltree. Was aus dem Skilltree kommt, hat man sofort; hier gibt es davon nur weitere Stuecke.
 C.SHOP = {
-	{ id = "sack", price = 15 },
-	{ id = "spaten", price = 50 },
-	{ id = "karre", price = 180 },
-	{ id = "spitzhacke", price = 200 },
-	{ id = "boeller", price = 160 },
+	{ id = "magnet", price = 600, frei = true },
+	{ id = "detektor", price = 900, frei = true },
+	{ id = "autospaten", price = 1500, max = 3, grow = 3, frei = true },
+	{ id = "drohne", price = 5000, frei = true },
+	{ id = "sternenspaten", price = 45000, frei = true },
+	{ id = "superboeller", price = 15000, after = "boeller" },
+	{ id = "laser", price = 350000, frei = true },
 	{ id = "nachschub", price = 40, after = "boeller", again = true },
-	{ id = "stiefel", price = 300 },
-	{ id = "hammer", price = 2500 },
-	{ id = "rakete", price = 900 },
 	{ id = "mini_fahr", price = 400, max = 3, robot = true },
 	{ id = "mini_flug", price = 2500, max = 3, robot = true },
 	{ id = "minibagger", price = 16000, max = 4 },
-	{ id = "bohrer", price = 60000 },
 	{ id = "bagger", price = 180000, max = 4 },
 	{ id = "schaufelrad", price = 2500000, max = 2 },
 }
 
 -- ---- Upgrades: Preis der Stufe = cost * grow hoch Stufe, step = Wirkung je Stufe ----
 C.UPS = {
-	{ id = "kraft", tech = "u_graben", figur = true, cost = 80, grow = 2.2, max = 8, step = 0.25 },
-	{ id = "tempo", tech = "u_graben", figur = true, cost = 100, grow = 1.95, max = 5, step = 0.09 },
-	{ id = "breite", tech = "u_graben", figur = true, cost = 900, grow = 2.6, max = 3, step = 1 },
-	{ id = "arm", tech = "u_graben", figur = true, cost = 150, grow = 1.9, max = 3, step = 5 },
-	{ id = "platz", tech = "u_tragen", figur = true, cost = 90, grow = 2.2, max = 8, step = 0.35 },
-	{ id = "beine", tech = "u_tragen", figur = true, cost = 80, grow = 1.9, max = 5, step = 0.08 },
-	{ id = "besen", tech = "u_tragen", figur = true, cost = 60, grow = 2.0, max = 5, step = 0.3 },
-	{ id = "schub", tech = "rakete", figur = true, cost = 400, grow = 2.0, max = 4, step = 0.35 },
+	{ id = "kraft", figur = true, cost = 80, grow = 2.2, max = 8, step = 0.25 },
+	{ id = "tempo", figur = true, cost = 100, grow = 1.95, max = 5, step = 0.09 },
+	{ id = "breite", figur = true, cost = 900, grow = 2.6, max = 3, step = 1 },
+	{ id = "arm", figur = true, cost = 150, grow = 1.9, max = 3, step = 5 },
+	{ id = "platz", figur = true, cost = 90, grow = 2.2, max = 8, step = 0.35 },
+	{ id = "beine", figur = true, cost = 80, grow = 1.9, max = 5, step = 0.08 },
+	{ id = "besen", figur = true, cost = 60, grow = 2.0, max = 5, step = 0.3 },
+	{ id = "schub", figur = true, cost = 400, grow = 2.0, max = 4, step = 0.35 },
 	{ id = "preis", tech = "u_handel", cost = 350, grow = 2.3, max = 8, step = 0.06 },
 	{ id = "rabatt", tech = "u_handel", cost = 300, grow = 2.2, max = 5, step = 0.05 },
 	{ id = "bandtempo", tech = "u_fabrik", cost = 500, grow = 2.0, max = 5, step = 0.35 },
@@ -198,6 +223,7 @@ C.UPS = {
 
 -- ---- Fabrik ----
 C.TILE = 6 -- Studs je Bauplatz
+C.METER = 2 -- ein Bauplatz sind zwei Meter, so rechnet das Foerderband
 C.DECK = { w = 28, h = 26, x = 50 } -- Bauplaetze und Abstand zur Grube
 C.DECK_Y = 0.4 -- Hoehe des Fabrikbodens
 C.CRATE = 5 -- Kilo je Kiste
@@ -213,7 +239,7 @@ C.MK = { -- Stufen der Maschinen: Tempo, Preis als Vielfaches des Grundpreises, 
 	{ speed = 6, cost = 12 },
 }
 C.BUILD = {
-	{ id = "band", price = 5, tech = "band", model = "band" },
+	{ id = "band", price = 6, tech = "band", model = "band" },
 	{ id = "einwurf", price = 60, tech = "band", model = "einwurf" },
 	{ id = "rampe", price = 60, tech = "band", model = "rampe" },
 	{ id = "verteiler", price = 40, tech = "verteiler", model = "verteiler" },
@@ -286,7 +312,7 @@ C.SPOT = {
 	start = { 24, 0 }, zentrale = { 25, -70 }, verkauf = { 14, -20 }, station = { 34, -20 }, -- x, z
 	dinge = { 9, -44 }, maschinen = { 24, -44 }, figur = { 39, -44 }, -- die drei Laeden
 	lobby = { 0, 700, 2600 }, -- Treffpunkt, weit weg am Himmel
-	holen = { 40, 18 }, parken = { { 24, 28 }, { 24, 52 }, { 24, 76 } },
+	holen = { 40, 18 }, parken = { { 24, 28 }, { 24, 52 }, { 24, 76 }, { 24, -93 } },
 	himmel = { 40, 210, -330 },
 }
 

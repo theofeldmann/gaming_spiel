@@ -13,7 +13,7 @@ local events, last, gap, gapAt = {}, 0, 0, 0
 local function ev(s) if g.time - last > gap then gap, gapAt = g.time - last, g.time end; last = g.time; table.insert(events, string.format("%5.1f min  %-22s Geld/min Fabrik %d  Erde %.1f %%", g.time / 60, s, g.factory.income, g:share() * 100)) end
 local bots = {}
 for p = 1, players do bots[p] = { got = {}, n = 0, busy = 0 } end
-local function car() for _, id in { "schaufelrad", "bagger", "minibagger" } do if g:has(id) then return id end end return nil end
+local function car() for _, id in { "titan", "schaufelrad", "bagger", "minibagger" } do if g:has(id) then return id end end return nil end
 local function shopping()
 	-- billigstes Neues zuerst
 	local best, cost, act = nil, 1e18, nil
@@ -22,7 +22,7 @@ local function shopping()
 		if (s == "bereit" or s == "arm") and t.cost < cost then best, cost, act = t.id, t.cost, "tech" end
 	end
 	for _, s in C.SHOP do if not s.again and (g.own[s.id] or 0) < 1 and g:canBuy(s.id) and g:shopPrice(s.id) < cost then best, cost, act = s.id, g:shopPrice(s.id), "kauf" end end
-	for _, u in C.UPS do if g.tech[u.tech] and (g.ups[u.id] or 0) < u.max and g:upPrice(u.id) * 1.2 < cost then best, cost, act = u.id, g:upPrice(u.id), "up" end end
+	for _, u in C.UPS do if (not u.tech or g.tech[u.tech]) and (g.ups[u.id] or 0) < u.max and g:upPrice(u.id) * 1.2 < cost then best, cost, act = u.id, g:upPrice(u.id), "up" end end
 	if best and g.money >= cost then
 		if act == "tech" then g:unlock(best) elseif act == "kauf" then g:buy(best) else g:upgrade(best) end
 		if act ~= "up" then ev(act .. " " .. best) end

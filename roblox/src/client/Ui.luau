@@ -9,7 +9,6 @@ local X = require(RS.Shared.Texts)
 local Models = require(RS.Shared.Models)
 local Ton = require(script.Parent.Ton)
 local G = require(RS.Shared.Game)
-local Run = game:GetService("RunService")
 local Market = game:GetService("MarketplaceService")
 local U = { controls = false, run = {}, bonus = { tag = { ready = false, day = 1 }, pass = {}, studio = false } }
 local ROBUX = utf8.char(0xE002)
@@ -32,7 +31,7 @@ local scale = Instance.new("UIScale")
 scale.Parent = screen
 U.gui = screen
 gui = screen
-U.touch = Input.TouchEnabled and not Input.KeyboardEnabled
+U.touch = Input.TouchEnabled and not Input.MouseEnabled -- das Spiel ist zuerst fuers Handy gemacht
 
 local function make(class, parent, props)
 	local o = Instance.new(class)
@@ -74,17 +73,21 @@ local function button(parent, text, x, y, w, h, color, run)
 end
 U.frame, U.label, U.button, U.round, U.edge = frame, label, button, round, edge
 
+-- Handy: 500 Einheiten hoch, damit alles gross genug fuer den Daumen ist. Am PC passt mehr auf den Schirm.
 function U.fit()
 	local v = workspace.CurrentCamera.ViewportSize
-	U.k = math.clamp(math.min(v.Y / 860, v.X / 1500), 0.48, 1.5)
-	scale.Scale = U.k
-	-- nicht aus der Fensterhoehe rechnen: Roblox zieht oben seine eigene Leiste ab, und die steht erst spaeter fest
-	local free = holder.AbsoluteSize
+	local free = holder.AbsoluteSize -- Roblox zieht oben seine eigene Leiste ab
 	if free.Y < 10 then
 		free = v
 	end
+	local small = U.touch
+	U.k = math.clamp(math.min(free.Y / (if small then 500 else 720), free.X / (if small then 1000 else 1200)), 0.4, 2)
+	scale.Scale = U.k
 	U.w, U.h = free.X / U.k, free.Y / U.k
 	screen.Size = UDim2.fromOffset(U.w, U.h)
+	-- der Sprungknopf von Roblox liegt unten rechts und hat eine feste Groesse in Bildpunkten
+	local tiny = math.min(v.X, v.Y) <= 500
+	U.jumpX, U.jumpY = (if tiny then 100 else 176) / U.k, (if tiny then 95 else 215) / U.k
 end
 U.fit()
 holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(U.fit)
@@ -92,8 +95,9 @@ holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(U.fit)
 -- ---------- Bildchen aus den 3D-Modellen ----------
 local PIC = {
 	spaten = "spaten", spitzhacke = "spitzhacke", boeller = "boeller", nachschub = "boeller", hammer = "hammer", bohrer = "bohrer", karre = "karre", rakete = "rucksack", minibagger = "minibagger", bagger = "bagger", schaufelrad = "schaufelrad", roboter1 = "roboter", roboter2 = "roboter2", roboter3 = "roboter2", mini_fahr = "mini_fahr", mini_flug = "mini_flug", besen = "besen",
+	loeffel = "loeffel", magnet = "magnet", detektor = "detektor", autospaten = "autospaten", drohne = "drohne", sternenspaten = "sternenspaten", superboeller = "superboeller", laser = "laser", titan = "titan", krause = "krause", truhe = "schatztruhe", krone = "krone",
 }
-local SIGN = { sack = "🎒", stiefel = "🥾", mk2 = "⭐", mk3 = "🌟", u_graben = "💪", u_tragen = "🦵", u_handel = "🤝", u_fabrik = "🔧", kraft = "💪", arm = "📏", tempo = "⏱", breite = "↔", platz = "🎒", beine = "🦵", preis = "🤝", rabatt = "🏷", bandtempo = "⏩", maschinen = "⚙", roboter = "🤖", schub = "🔥" }
+local SIGN = { sack = "🎒", stiefel = "🥾", mk2 = "⭐", mk3 = "🌟", u_handel = "🤝", u_fabrik = "🔧", kraft = "💪", arm = "📏", tempo = "⏱", breite = "↔", platz = "🎒", beine = "🦵", preis = "🤝", rabatt = "🏷", bandtempo = "⏩", maschinen = "⚙", roboter = "🤖", schub = "🔥" }
 function U.picture(parent, id, x, y, size)
 	local name = PIC[id] or (C.build[id] and C.build[id].model) or (C.mat[id] and C.mat[id].look)
 	if SIGN[id] or not name then
@@ -128,126 +132,265 @@ local function card(x, y, w, h)
 	edge(f, COL.line, 1.5, 0.35)
 	return f
 end
--- Knoepfe links: Name, Zeichen, Text, Taste
-local MENU = { { "up", "💪", "b_up", "U" }, { "tree", "🌳", "b_tree", "K" }, { "build", "🔨", "b_build", "B" }, { "bonus", "🎁", "b_bonus" }, { "home", "🏠", "b_home", "Q" }, { "set", "⚙️", "b_set" } }
-local function big(id, icon, text, x, y, w, h, color, run)
-	local b = button(H.menu, "", x, y, w, h, color, run)
-	edge(b, if id == "shop" then COL.money else COL.line, if id == "shop" then 2.5 else 1.5)
-	label(b, icon, 28, 10, 0, 40, h)
-	local l = label(b, text, 21, 50, 0, w - 58, h, if id == "shop" then hex("3a2500") else COL.text, BOLD)
-	l.TextScaled = true
-	make("UITextSizeConstraint", l, { MaxTextSize = if id == "shop" then 28 else 21, MinTextSize = 12 })
-	return b
-end
+-- Knoepfe oben rechts: Name, Zeichen, Text, Taste
+local MENU = { { "robux", "🛒", "b_shop" }, { "up", "💪", "b_up", "U" }, { "tree", "🌳", "b_tree", "K" }, { "build", "🔨", "b_build", "B" }, { "home", "🏠", "b_home", "Q" }, { "bonus", "🎁", "b_bonus" }, { "look", "🛰️", "b_station", "M" }, { "set", "⚙️", "b_set" } }
+local BOX = 74
 function U.menu(st, car)
 	local ready = U.bonus.tag.ready
-	local key = X.lang .. tostring(st ~= nil) .. tostring(car) .. tostring(ready) .. (if st then st.booms .. tostring(st.tech.band) else "")
+	local key = X.lang .. tostring(st ~= nil) .. tostring(ready) .. (if st then tostring(st.tech.band) else "")
 	if key == U.menuFor or not H.menu then
 		return
 	end
 	U.menuFor = key
 	H.menu:ClearAllChildren()
-	big("shop", "🛒", X.t("b_shop") .. "  " .. ROBUX, 0, 0, 300, 64, COL.money, function()
-		U.run.robux()
-	end)
+	U.pointed = nil
+	H.tap = {}
 	local n = 0
 	for _, e in MENU do
-		if st or e[1] == "bonus" or e[1] == "set" then
-			local b = big(e[1], e[2], X.t(e[3]) .. (if e[4] and not U.touch then " (" .. e[4] .. ")" else ""), (n % 2) * 154, 74 + (n // 2) * 64, 146, 56, COL.card2, function()
+		if st or e[1] == "robux" or e[1] == "bonus" or e[1] == "set" then
+			local gold = e[1] == "robux"
+			local b = button(H.menu, "", (n % 4) * (BOX + 6), (n // 4) * (BOX + 6), BOX, BOX, if gold then COL.money else COL.card2, function()
 				U.run[e[1]]()
 			end)
-			if e[1] == "build" and not st.tech.band then
-				b.BackgroundTransparency = 0.5
+			b.BackgroundTransparency = if e[1] == "build" and not st.tech.band then 0.55 else 0.08
+			round(b, 16)
+			edge(b, if gold then hex("fff3c9") else COL.line, 2, 0.2)
+			label(b, e[2], 32, 0, 4, BOX, 40, nil, nil, Enum.TextXAlignment.Center)
+			local l = label(b, X.t(e[3]), 16, 2, 46, BOX - 4, 24, if gold then hex("3a2500") else COL.text, BOLD, Enum.TextXAlignment.Center)
+			l.TextWrapped, l.TextScaled = true, true
+			make("UITextSizeConstraint", l, { MaxTextSize = 17, MinTextSize = 9 })
+			if e[4] and not U.touch then
+				label(b, e[4], 14, BOX - 20, 2, 18, 18, COL.soft, BOLD, Enum.TextXAlignment.Center)
 			end
 			if e[1] == "bonus" and ready then -- gruener Punkt: Es liegt etwas bereit
-				b.BackgroundColor3 = COL.deep
-				round(frame(b, 124, 6, 16, 16, COL.green), 8)
+				round(frame(b, BOX - 18, 4, 14, 14, COL.green), 7)
 			end
+			H.tap[e[1]] = b
 			n += 1
 		end
 	end
-	local y = 74 + math.ceil(n / 2) * 64
-	if car then
-		big("leave", "🚪", X.t("c_leave") .. (if U.touch then "" else " (F)"), 0, y, 300, 56, COL.deep, function()
-			U.run.leave()
-		end)
-	elseif st and st.booms > 0 then
-		big("boom", "🧨", X.t("b_boom_n", st.booms) .. (if U.touch then "" else " (G)"), 0, y, 300, 56, COL.card2, function()
-			U.run.boom()
-		end)
+end
+-- Das Tutorial laesst einen Knopf leuchten
+function U.point(id)
+	if U.pointed == id then
+		return
+	end
+	U.pointed = id
+	for k, b in H.tap or {} do
+		local s = b:FindFirstChild("Licht")
+		if s then
+			s:Destroy()
+		end
+		if k == id then
+			make("UIStroke", b, { Name = "Licht", Color = COL.green, Thickness = 6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		end
 	end
 end
+
+-- ---------- Slots: jedes Geraet und die Boeller ----------
+U.slot = "loeffel"
+function U.slots(st, car, mine)
+	if not H.slots then
+		return
+	end
+	local list = {}
+	if st and not car then
+		list = setmetatable({ own = st.own, ups = st.ups, tech = st.tech, booms = st.booms }, G):slots(mine)
+	end
+	if #list > 0 and not table.find(list, U.slot) then
+		U.slot = list[1]
+	end
+	U.list = list
+	local key = table.concat(list, ",") .. U.slot .. (if st then st.booms else "") .. tostring(car) .. X.lang
+	if key == U.slotFor then
+		return
+	end
+	U.slotFor = key
+	H.slots:ClearAllChildren()
+	local free = U.w - (if U.touch then 2 * (U.jumpX + 170) else 80)
+	if car then
+		local b = button(H.slots, "🚪  " .. X.t("c_leave") .. (if U.touch then "" else " (F)"), 0, 0, 260, 64, COL.deep, function()
+			U.run.leave()
+		end)
+		b.TextSize = 24
+		edge(b, COL.violet, 2)
+		H.slots.Size = UDim2.fromOffset(260, 64)
+		return
+	end
+	local size = math.clamp(math.floor(free / math.max(1, #list)) - 6, 46, 74)
+	for i, id in list do
+		local on = id == U.slot
+		local b = button(H.slots, "", (i - 1) * (size + 6), if on then 0 else 6, size, size, if on then COL.deep else COL.bg, function()
+			U.run.slot(id)
+		end)
+		b.BackgroundTransparency = if on then 0.05 else 0.25
+		round(b, 14)
+		edge(b, if on then COL.money else COL.line, if on then 4 else 2, if on then 0 else 0.3)
+		U.picture(b, id, 3, 3, size - 6)
+		if id == "boeller" then
+			local c = round(label(b, "×" .. st.booms, 18, size - 40, size - 24, 38, 22, if st.booms > 0 then COL.money else COL.red, BOLD, Enum.TextXAlignment.Center), 8)
+			c.BackgroundColor3, c.BackgroundTransparency = COL.bg, 0.2
+		elseif not U.touch then
+			label(b, tostring(i), 15, 6, 2, 16, 18, COL.soft, BOLD)
+		end
+	end
+	H.slots.Size = UDim2.fromOffset(#list * (size + 6) - 6, size + 6)
+end
+function U.nextSlot(d) -- Mausrad oder Controller
+	local l = U.list or {}
+	local i = table.find(l, U.slot)
+	if i and #l > 1 then
+		U.run.slot(l[(i - 1 + d) % #l + 1])
+	end
+end
+
 function U.buildHud()
 	hud:ClearAllChildren()
 	H = {}
-	-- links: Geld, Ladung, Ziel, darunter die Knoepfe
-	local a = card(16, 10, 300, 118)
+	U.pointed, U.slotFor, U.cashAt = nil, nil, nil
+	-- oben links: Geld, Rucksack, Ziel
+	local a = card(12, 6, 292, 64)
 	H.moneyCard = a
-	H.money = label(a, "", 40, 16, 4, 270, 46, COL.money, BOLD)
-	H.income = label(a, "", 18, 16, 44, 270, 20, COL.soft)
-	H.carry = label(a, "", 18, 16, 66, 270, 22, COL.text)
-	local bar = round(frame(a, 16, 92, 268, 14, COL.card2), 7)
-	H.bar = round(frame(bar, 0, 0, 0, 14, COL.violet), 7)
-	H.goalCard = card(16, 136, 300, 100)
-	label(H.goalCard, X.t("goal"), 18, 16, 4, 260, 22, COL.violet, BOLD)
-	H.goal = label(H.goalCard, "", 19, 16, 26, 272, 70, COL.text)
-	H.menu = make("Frame", hud, { Position = UDim2.fromOffset(16, if U.inLobby then 10 else 246), Size = UDim2.fromOffset(300, 330), BackgroundTransparency = 1 })
-	U.menuFor = nil
+	H.money = label(a, "", 38, 58, 0, 226, 42, COL.money, BOLD)
+	H.coin = round(frame(a, 12, 11, 36, 36, COL.money), 18)
+	edge(H.coin, hex("c98a1a"), 3)
+	label(H.coin, "$", 26, 0, 0, 36, 36, hex("8a5a00"), BOLD, Enum.TextXAlignment.Center)
+	H.income = label(a, "", 17, 58, 40, 226, 20, COL.soft)
+	local c = card(12, 76, 292, 42)
+	H.carryCard = c
+	label(c, "🎒", 24, 10, 0, 34, 42)
+	local bar = round(frame(c, 48, 9, 232, 24, COL.card2), 12)
+	H.bar = round(frame(bar, 0, 0, 0, 24, COL.violet), 12)
+	H.carry = label(bar, "", 18, 0, 0, 232, 24, COL.text, BOLD, Enum.TextXAlignment.Center)
+	H.goalCard = card(12, 124, 292, 84)
+	H.goal = label(H.goalCard, "", 18, 14, 4, 266, 76, COL.text)
+	H.goal.TextScaled = true
+	make("UITextSizeConstraint", H.goal, { MaxTextSize = 19, MinTextSize = 14 })
 	-- oben Mitte: Prozentzahl und Zeit
-	local p = card(0, 10, 380, 118)
-	p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10)
+	local p = card(0, 6, 250, 84)
+	p.AnchorPoint, p.Position = Vector2.new(0.5, 0), UDim2.new(0.5, -6, 0, 6)
 	H.top = p
-	label(p, X.t("left"), 18, 0, 4, 380, 22, COL.soft, BOLD, Enum.TextXAlignment.Center)
-	H.percent = label(p, "", 42, 0, 24, 380, 44, COL.text, BOLD, Enum.TextXAlignment.Center)
-	local pb = round(frame(p, 24, 72, 332, 10, COL.card2), 5)
-	H.pbar = round(frame(pb, 0, 0, 332, 10, COL.violet), 5)
-	H.time = label(p, "", 20, 0, 86, 380, 28, COL.soft, BOLD, Enum.TextXAlignment.Center)
+	label(p, X.t("left"), 15, 0, 2, 250, 18, COL.soft, BOLD, Enum.TextXAlignment.Center)
+	H.percent = label(p, "", 34, 0, 16, 250, 38, COL.text, BOLD, Enum.TextXAlignment.Center)
+	local pb = round(frame(p, 16, 54, 218, 8, COL.card2), 4)
+	H.pbar = round(frame(pb, 0, 0, 218, 8, COL.violet), 4)
+	H.time = label(p, "", 15, 0, 63, 250, 20, COL.soft, BOLD, Enum.TextXAlignment.Center)
 	if U.inLobby then
-		p.Size = UDim2.fromOffset(620, 92)
+		p.Size = UDim2.fromOffset(560, 84)
 		p:ClearAllChildren()
 		round(p, 14)
 		edge(p, COL.violet, 2)
-		label(p, X.t("lobby_head"), 34, 0, 8, 620, 42, COL.money, BOLD, Enum.TextXAlignment.Center)
-		label(p, X.t("lobby_d"), 21, 0, 50, 620, 30, COL.text, nil, Enum.TextXAlignment.Center)
+		label(p, X.t("lobby_head"), 30, 0, 6, 560, 40, COL.money, BOLD, Enum.TextXAlignment.Center)
+		label(p, X.t("lobby_d"), 20, 0, 46, 560, 30, COL.text, nil, Enum.TextXAlignment.Center)
 	end
-	a.Visible, H.goalCard.Visible = not U.inLobby, not U.inLobby
-	-- rechts: Bestellung, darunter auf Wunsch die Tastenliste
-	H.orderCard = card(0, 10, 300, 62)
-	H.orderCard.AnchorPoint, H.orderCard.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 10)
-	label(H.orderCard, X.t("order"), 18, 16, 5, 270, 22, COL.money, BOLD)
-	H.order = label(H.orderCard, "", 19, 16, 28, 270, 26, COL.text)
+	a.Visible, c.Visible, H.goalCard.Visible = not U.inLobby, not U.inLobby, not U.inLobby
+	-- oben rechts: Knoepfe, darunter die Bestellung und auf Wunsch die Tastenliste
+	H.menu = make("Frame", hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(4 * BOX + 18, 2 * BOX + 6), BackgroundTransparency = 1 })
+	U.menuFor = nil
+	H.orderCard = card(0, 10, 300, 48)
+	H.orderCard.AnchorPoint, H.orderCard.Position = Vector2.new(1, 0), UDim2.new(1, -12, 0, 166)
+	label(H.orderCard, X.t("order"), 15, 12, 2, 270, 20, COL.money, BOLD)
+	H.order = label(H.orderCard, "", 17, 12, 20, 270, 24, COL.text)
 	H.orderCard.Visible = false
 	H.keys = card(0, 10, 300, 40)
-	H.keys.AnchorPoint, H.keys.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 82)
+	H.keys.AnchorPoint, H.keys.Position = Vector2.new(1, 0), UDim2.new(1, -12, 0, 220)
 	H.keys.Visible = false
-	-- Tank vom Jetpack, nur in der Luft zu sehen
-	H.fuel = card(0, 0, 260, 34)
-	H.fuel.AnchorPoint, H.fuel.Position, H.fuel.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -30), false
-	label(H.fuel, "🔥", 20, 8, 0, 30, 34)
-	H.fuelBar = round(frame(H.fuel, 42, 11, 206, 12, COL.money), 6)
-	U.toasts = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 138), Size = UDim2.fromOffset(620, 200), BackgroundTransparency = 1 })
+	-- unten Mitte: Slots, darueber der Tank vom Jetpack
+	H.slots = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(74, 80), BackgroundTransparency = 1 })
+	H.fuel = card(0, 0, 220, 30)
+	H.fuel.AnchorPoint, H.fuel.Position, H.fuel.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -98), false
+	label(H.fuel, "🔥", 18, 8, 0, 26, 30)
+	H.fuelBar = round(frame(H.fuel, 38, 9, 170, 12, COL.money), 6)
+	U.toasts = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 98), Size = UDim2.fromOffset(math.min(620, U.w - 640), 200), BackgroundTransparency = 1 })
 	make("UIListLayout", U.toasts, { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	U.keysFor = nil
 	if U.inLobby then
 		U.menu(nil, nil)
 	end
+	if U.onHud then
+		U.onHud()
+	end
+end
+function U.building(v) -- im Baumodus nur Geld und Ziel zeigen
+	H.menu.Visible, H.slots.Visible, H.top.Visible = not v, not v, not v
+end
+function U.goalShown(v)
+	H.goalCard.Visible = v and not U.inLobby
 end
 function U.fuel(k)
 	H.fuel.Visible = k < 1
-	H.fuelBar.Size = UDim2.fromOffset(206 * math.clamp(k, 0, 1), 12)
+	H.fuelBar.Size = UDim2.fromOffset(170 * math.clamp(k, 0, 1), 12)
+end
+
+-- ---------- Geld kommt herein: Muenzen fliegen, die Zahl zaehlt hoch ----------
+local shown, target, coins, quietAt = 0, 0, {}, 0
+local function pulse(o, k)
+	local s = o:FindFirstChildWhichIsA("UIScale") or make("UIScale", o, {})
+	s.Scale = k
+	Tween:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+function U.cash(v, small)
+	if not H.moneyCard or v <= 0 or U.inLobby then
+		return
+	end
+	local n = if small then 3 else math.clamp(math.floor(math.log(v + 1, 2)) + 3, 5, 16)
+	Ton.money(if small then 2 else n // 2)
+	for i = 1, n do
+		if #coins < 40 then
+			local c = round(frame(gui, 0, 0, 30, 30, COL.money), 15)
+			c.AnchorPoint, c.ZIndex, c.Visible = Vector2.new(0.5, 0.5), 25, false
+			edge(c, hex("c98a1a"), 3)
+			label(c, "$", 20, 0, 0, 30, 30, hex("8a5a00"), BOLD, Enum.TextXAlignment.Center)
+			local a = math.random() * math.pi * 2
+			table.insert(coins, { o = c, t = -i * 0.045, x = U.w / 2, y = U.h * 0.62, bx = U.w / 2 + math.cos(a) * 130, by = U.h * 0.5 + math.sin(a) * 90 })
+		end
+	end
+	local l = label(gui, "+" .. X.num(v) .. " $", if small then 26 else 46, 0, 0, 500, 60, COL.money, BOLD, Enum.TextXAlignment.Center)
+	l.AnchorPoint, l.Position, l.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42), 26
+	make("UIStroke", l, { Thickness = 4, Color = hex("3a2500") })
+	pulse(l, 0.3)
+	Tween:Create(l, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 0.3) }):Play()
+	task.delay(1.1, function()
+		l:Destroy()
+	end)
+end
+local function moveCash(dt)
+	for i = #coins, 1, -1 do
+		local c = coins[i]
+		c.t += dt / 0.62
+		if c.t >= 1 then
+			table.remove(coins, i)
+			c.o:Destroy()
+			if H.coin then
+				pulse(H.coin, 1.35)
+			end
+		elseif c.t > 0 then
+			local k = c.t
+			local q = 1 - k -- erst auseinander, dann ins Geldfeld
+			c.o.Visible = true
+			c.o.Position = UDim2.fromOffset(q * q * c.x + 2 * q * k * c.bx + k * k * 42, q * q * c.y + 2 * q * k * c.by + k * k * 35)
+			c.o.Rotation = k * 260
+		end
+	end
+	if H.money and shown ~= target then
+		local d = target - shown
+		shown = if math.abs(d) < 0.6 then target else shown + d * math.min(1, dt * 7)
+		H.money.Text = X.num(shown) .. " $"
+	end
 end
 -- Die Uhr laeuft beim Spieler weiter, der Server gibt immer wieder die richtige Zeit vor
 local clockAt, clockFrom, tClock = 0, nil, 0
 function U.step(dt)
+	moveCash(dt)
 	tClock += dt
 	if tClock < 0.25 or not clockFrom or U.inLobby or not H.time then
 		return
 	end
 	tClock = 0
 	local st = clockFrom
-	local s = "⏱ " .. X.time(st.finish or (st.time + os.clock() - clockAt)) .. "  ·  " .. X.t(st.diff)
+	local s = "⏱ " .. X.time(st.finish or (st.time + os.clock() - clockAt)) .. " · " .. X.t(st.diff)
 	if st.boost > 0 then
-		s ..= "  ·  2× " .. X.time(math.max(0, st.boost - (os.clock() - clockAt)))
+		s ..= " · 2× " .. X.time(math.max(0, st.boost - (os.clock() - clockAt)))
 	end
 	H.time.Text = s
 	H.time.TextColor3 = if st.finish then COL.green elseif st.boost > 0 then COL.money else COL.soft
@@ -303,16 +446,22 @@ function U.keys(mode, st)
 	end
 end
 
-local shownMoney = 0
-function U.state(st, car)
+function U.state(st, car, mine)
 	clockAt, clockFrom = os.clock(), st
 	U.menu(st, car)
+	U.slots(st, car, mine)
 	H.percent.Text = X.percent(st.share)
-	Tween:Create(H.pbar, TweenInfo.new(0.4), { Size = UDim2.fromOffset(332 * st.share, 10) }):Play()
-	if math.abs(st.money - shownMoney) > 0.5 then
-		shownMoney = st.money
+	Tween:Create(H.pbar, TweenInfo.new(0.4), { Size = UDim2.fromOffset(218 * st.share, 8) }):Play()
+	if not U.cashAt then -- gerade erst angekommen: nicht von null hochzaehlen
+		U.cashAt = true
+		shown = st.money
+		H.money.Text = X.num(shown) .. " $"
+	elseif st.money > target + 0.5 and os.clock() - quietAt > 4 and st.income > 0.5 then -- die Fabrik verdient: leiser Klang
+		quietAt = os.clock()
+		Ton.play("muenze", 0.75)
+		pulse(H.coin, 1.2)
 	end
-	H.money.Text = X.num(st.money) .. " $"
+	target = st.money
 	H.income.Text = if st.income > 0.5 then X.t("factory_min", st.income) elseif st.team > 1 then X.t("team_n", st.team) else X.t("earth_n", st.earth)
 	if st.demand > st.supply then
 		H.income.Text = X.t("power_low")
@@ -323,17 +472,22 @@ function U.state(st, car)
 	if o then
 		H.order.Text = X.num(o.n - o.left) .. " / " .. X.num(o.n) .. " kg " .. X.t(o.mat)
 	end
-	H.goal.Text = U.goal(st)
+	H.goal.Text = "🎯 " .. U.goal(st)
 end
 function U.load(carry, room)
 	local n = 0
 	for _, v in carry do
 		n += v
 	end
-	H.carry.Text = X.t("carry") .. ": " .. X.t("kg", X.num(n), X.num(room))
-	Tween:Create(H.bar, TweenInfo.new(0.15), { Size = UDim2.fromOffset(268 * math.clamp(n / room, 0, 1), 14), BackgroundColor3 = if n >= room - 0.1 then COL.money else COL.violet }):Play()
+	local endless = room > 1e6
+	H.carry.Text = if endless then X.num(n) .. " kg  ∞" else X.t("kg", X.num(n), X.num(room))
+	local full = n >= room - 0.1
+	Tween:Create(H.bar, TweenInfo.new(0.15), { Size = UDim2.fromOffset(232 * math.clamp(if endless then 0 else n / room, 0, 1), 24), BackgroundColor3 = if full then hex("d98a1a") else COL.violet }):Play()
+	if full and not U.full then
+		pulse(H.carryCard, 1.12)
+	end
 	U.carried = n
-	U.full = n >= room - 0.1
+	U.full = full
 end
 
 local function needText(list, max)
@@ -357,7 +511,7 @@ local function missing(st)
 	end
 	return p, out
 end
-local PATH = { "spaten", "karre", "mini_fahr", "spitzhacke", "stiefel", "rakete", "band", "trenner", "roboter1", "hammer", "ofen", "minibagger", "roboter2", "bohrer", "walzwerk", "schmiede", "roboter3", "bagger", "mk2", "schaufelrad", "mk3" }
+local PATH = { "sack", "spaten", "karre", "mini_fahr", "spitzhacke", "stiefel", "rakete", "band", "trenner", "roboter1", "hammer", "ofen", "minibagger", "roboter2", "bohrer", "walzwerk", "schmiede", "roboter3", "bagger", "mk2", "schaufelrad", "mk3", "titan" }
 function U.goal(st)
 	if st.empty then
 		return X.t("g_next")
@@ -378,23 +532,45 @@ function U.goal(st)
 	if st.tech.roboter1 and U.noRobot and st.money > 600 then
 		return X.t("g_robot")
 	end
-	local off = 1
-	for _, id in { "sack", table.unpack(PATH) } do
-		local t, s = C.tech[id], C.shop[id]
+	for _, id in PATH do
+		local t = C.tech[id]
 		if not st.tech[id] then
 			return if st.money >= t.cost then X.t("g_tech", id) else X.t("g_save", id, st.money, t.cost)
-		elseif s and not s.again and (st.own[id] or 0) < 1 then
-			local price = math.round(s.price * (1 - (st.ups.rabatt or 0) * C.up.rabatt.step))
-			return if st.money >= price then X.t("g_buy", id) else X.t("g_save", id, st.money, price)
 		end
 	end
 	local p, m = missing(st)
 	if p then
 		return X.t("g_part", X.t("p_" .. p.id), needText(m, 2))
 	end
+	if st.own.titan then
+		return X.t("g_titan")
+	end
 	return X.t("g_rest")
 end
 
+-- Etwas Neues ist da: grosses Bild, das hereinspringt
+function U.news(id)
+	if not H.top or U.inLobby then
+		return
+	end
+	if U.newsCard then
+		U.newsCard:Destroy()
+	end
+	local f = round(make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(330, 230), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.1, ZIndex = 24, ClipsDescendants = true }), 22)
+	U.newsCard = f
+	edge(f, COL.money, 4)
+	U.picture(f, id, 95, 14, 140)
+	label(f, X.t("neu_da", X.t(id)), 27, 10, 156, 310, 64, COL.money, BOLD, Enum.TextXAlignment.Center)
+	pulse(f, 0.2)
+	Ton.play("frei")
+	task.delay(1.9, function()
+		if f.Parent then
+			Tween:Create(f, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Size = UDim2.fromOffset(0, 0) }):Play()
+			task.wait(0.3)
+			f:Destroy()
+		end
+	end)
+end
 function U.toast(text, color)
 	if not U.toasts or not U.toasts.Parent then
 		return
@@ -404,7 +580,11 @@ function U.toast(text, color)
 			return
 		end
 	end
-	local l = round(make("TextLabel", U.toasts, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 40), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.12, Text = text, TextSize = 21, Font = BOLD, TextColor3 = color or COL.text }), 12)
+	local l = round(make("TextLabel", U.toasts, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 38), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.12, Text = text, TextSize = 19, Font = BOLD, TextColor3 = color or COL.text }), 12)
+	if #text > 46 then -- lange Saetze umbrechen, damit sie neben die Knoepfe passen
+		l.AutomaticSize, l.TextWrapped = Enum.AutomaticSize.None, true
+		l.Size = UDim2.fromOffset(math.min(U.toasts.Size.X.Offset, 520), 58)
+	end
 	make("UIPadding", l, { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) })
 	edge(l, color or COL.violet, 1.5, 0.3)
 	local all = 0
@@ -413,7 +593,7 @@ function U.toast(text, color)
 			all += 1
 		end
 	end
-	if all > 4 then
+	if all > 3 then
 		for _, c in U.toasts:GetChildren() do
 			if c:IsA("TextLabel") then
 				c:Destroy()
@@ -432,7 +612,7 @@ end
 
 -- ---------- Fenster ----------
 local win, tab, lastSig
-local TABS = { "robux", "bonus", "dinge", "maschinen", "up", "tree", "station", "price", "set" }
+local TABS = { "robux", "up", "tree", "bonus", "station", "price", "set" }
 local LOBBY = { "robux", "bonus", "set" }
 local lastState, lastNet
 function U.isOpen()
@@ -446,21 +626,6 @@ function U.close()
 end
 local function machine(e) -- was im Maschinen-Laden steht
 	return e.robot or C.CAR[e.id] ~= nil
-end
--- Wo es das Naechste zu kaufen gibt
-function U.shopTab(st)
-	local own = setmetatable({ own = st.own, ups = st.ups, tech = st.tech, money = st.money }, G)
-	for _, e in C.SHOP do
-		if not machine(e) and not e.again and own:canBuy(e.id) and st.money >= U.priceOf("shop", e, st) then
-			return "dinge"
-		end
-	end
-	for _, e in C.SHOP do
-		if machine(e) and own:canBuy(e.id) and st.money >= U.priceOf("shop", e, st) then
-			return "maschinen"
-		end
-	end
-	return "dinge"
 end
 local function sig(st) -- nur neu zeichnen, wenn sich etwas Sichtbares geaendert hat
 	local n = 0
@@ -480,18 +645,17 @@ local function sig(st) -- nur neu zeichnen, wenn sich etwas Sichtbares geaendert
 				s ..= if st.marks[z.id] then "1" else "0"
 			end
 		end
-	elseif tab == "dinge" or tab == "maschinen" or tab == "up" then
-		local shop = tab ~= "up"
-		if tab == "maschinen" then
-			for _, b in C.BUILD do
-				s ..= (if st.tech[b.tech] then "f" else "z") .. (if st.money >= b.price then "b" else "a")
-			end
+	elseif tab == "up" then
+		for _, b in C.BUILD do
+			s ..= (if st.tech[b.tech] then "f" else "z") .. (if st.money >= b.price then "b" else "a")
 		end
-		for _, e in if shop then C.SHOP else C.UPS do
-			local lvl = if shop then st.own[e.id] or 0 else st.ups[e.id] or 0
-			s ..= lvl .. (if st.money >= U.priceOf(if shop then "shop" else "up", e, st) then "b" else "a") .. (if st.tech[e.after or e.tech or e.id] then "f" else "z")
+		for _, e in C.SHOP do
+			s ..= (st.own[e.id] or 0) .. (if st.money >= U.priceOf("shop", e, st) then "b" else "a") .. (if e.frei or st.tech[e.after or e.id] then "f" else "z")
 		end
-		s ..= (st.ups.rabatt or 0) .. st.booms
+		for _, e in C.UPS do
+			s ..= (st.ups[e.id] or 0) .. (if st.money >= U.priceOf("up", e, st) then "b" else "a") .. (if not e.tech or st.tech[e.tech] then "f" else "z")
+		end
+		s ..= st.booms
 	elseif tab == "station" then
 		s ..= st.part
 		for m, v in st.partDone do
@@ -501,19 +665,19 @@ local function sig(st) -- nur neu zeichnen, wenn sich etwas Sichtbares geaendert
 	elseif tab == "price" then
 		s ..= (st.ups.preis or 0) .. st.earth .. st.part
 	end
-	return s .. tab .. X.lang .. tostring(Ton.on) .. tostring(Ton.music) .. tostring(U.controls) .. tostring(U.sure) .. tostring(U.figur)
+	return s .. tab .. X.lang .. tostring(Ton.on) .. tostring(Ton.music) .. tostring(U.controls) .. tostring(U.sure) .. tostring(U.pick)
 end
 function U.priceOf(kind, e, st)
 	local off = 1 - (st.ups.rabatt or 0) * C.up.rabatt.step
 	if kind == "shop" then
-		return math.round(e.price * off * (if e.max then 1.5 ^ (st.own[e.id] or 0) else 1))
+		return math.round(e.price * off * (if e.max then (e.grow or 1.5) ^ (st.own[e.id] or 0) else 1))
 	end
 	return math.round(e.cost * e.grow ^ (st.ups[e.id] or 0) * off)
 end
 
 local PAGES = {}
 local function list(parent, w, h)
-	local s = make("ScrollingFrame", parent, { Position = UDim2.fromOffset(20, 104), Size = UDim2.fromOffset(w - 40, h - 124), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = COL.violet })
+	local s = make("ScrollingFrame", parent, { Position = UDim2.fromOffset(16, 96), Size = UDim2.fromOffset(w - 32, h - 106), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = COL.violet })
 	return s
 end
 -- Was in einem Geschenk steckt, als Text
@@ -530,61 +694,117 @@ function U.gift(e, st)
 	end
 	return table.concat(out, ", ")
 end
-local function goods(kind)
-	return function(body, st, w, h, net)
-		local s = list(body, w, h)
-		local n, half = 0, (w - 72) / 2
-		local function box(id, name, text, pay, ready, run)
-			local f = round(frame(s, (n % 2) * (half + 12), (n // 2) * 122, half, 112, COL.card))
-			edge(f, if ready then COL.violet else COL.line, 1.5)
-			U.picture(f, id, 8, 8, 96)
-			label(f, name, 24, 112, 6, half - 130, 30, COL.text, BOLD)
-			label(f, text, 17, 112, 36, half - 128, 40, COL.soft)
-			local b = button(f, pay, 112, 76, math.min(250, half - 130), 30, if ready then COL.deep else COL.card2, run)
-			b.TextSize = 19
-			n += 1
+-- Alles auf einer Seite: Figur, Gegenstaende, Maschinen, Fabrik. Oben springt man zum Abschnitt.
+local PARTS = { { "figur", "💪", "w_figur" }, { "dinge", "🎒", "w_dinge" }, { "maschinen", "🚜", "w_masch2" }, { "fabrik", "🏭", "w_fabrik2" } }
+function PAGES.up(body, st, w, h, net)
+	local s = list(body, w, h)
+	s.Position, s.Size = UDim2.fromOffset(16, 126), UDim2.fromOffset(w - 32, h - 134)
+	local half, y, n = (w - 32 - 12 - 14) / 2, 0, 0
+	local jump = {}
+	local ROW = 106
+	local function head(id, text)
+		if n % 2 == 1 then
+			y += ROW
 		end
-		local later = {}
-		for _, e in C.SHOP do
-			if machine(e) == (kind == "maschinen") then
-				local own = st.own[e.id] or 0
-				if not st.tech[e.after or e.id] then
-					if not e.again then
-						table.insert(later, e)
+		n = 0
+		jump[id] = y
+		label(s, text, 24, 4, y, w - 80, 38, COL.money, BOLD)
+		y += 42
+	end
+	local function box(id, name, text, pay, ready, run)
+		local f = round(frame(s, (n % 2) * (half + 12), y, half, ROW - 10, COL.card), 14)
+		edge(f, if ready then COL.violet else COL.line, if ready then 2.5 else 1.5)
+		U.picture(f, id, 6, 8, 80)
+		local side = math.min(170, half * 0.32)
+		local t = label(f, name, 22, 92, 6, half - side - 104, 28, COL.text, BOLD)
+		t.TextScaled = true
+		make("UITextSizeConstraint", t, { MaxTextSize = 22, MinTextSize = 15 })
+		local d = label(f, text, 17, 92, 34, half - side - 104, 58, COL.soft)
+		d.TextScaled, d.TextYAlignment = true, Enum.TextYAlignment.Top
+		make("UITextSizeConstraint", d, { MaxTextSize = 17, MinTextSize = 13 })
+		local b = button(f, pay, half - side - 8, 16, side, 64, if ready then hex("1f8a4c") else COL.card2, run)
+		b.TextScaled = true
+		make("UITextSizeConstraint", b, { MaxTextSize = 21, MinTextSize = 13 })
+		make("UIPadding", b, { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+		n += 1
+		if n % 2 == 0 then
+			y += ROW
+		end
+	end
+	local function ups(figur)
+		for _, e in C.UPS do
+			if (e.figur == true) == figur and (not e.tech or st.tech[e.tech]) then
+				local lvl, price = st.ups[e.id] or 0, U.priceOf("up", e, st)
+				local full = lvl >= e.max
+				local ready = not full and st.money >= price
+				box(e.id, X.t(e.id), X.t(e.id .. "_d") .. " · " .. X.t("level", lvl, e.max), if full then X.t("maxed") elseif ready then X.num(price) .. " $" else X.t("need_more", price - st.money), ready, function()
+					if not full then
+						net:FireServer("upgrade", e.id)
 					end
-				elseif not e.again and own >= (e.max or 1) then -- bleibt an seinem Platz, damit beim Kaufen nichts verrutscht
-					box(e.id, X.t(e.id) .. (if own > 1 then "  ×" .. own else ""), X.t(e.id .. "_d"), "✔ " .. X.t("robux_owned"), false, function() end)
-				elseif not e.again or (st.own[e.after] or 0) > 0 then
-					local price = U.priceOf("shop", e, st)
-					box(e.id, X.t(e.id) .. (if own > 0 then "  ×" .. own else ""), X.t(e.id .. "_d"), if st.money >= price then X.num(price) .. " $" else X.t("need_more", price - st.money), st.money >= price, function()
-						net:FireServer("kaufen", e.id)
-					end)
-				end
-			end
-		end
-		if kind == "maschinen" then
-			for _, b in C.BUILD do
-				if st.tech[b.tech] then
-					local price = math.round(b.price * (1 - (st.ups.rabatt or 0) * C.up.rabatt.step))
-					box(b.id, X.t(b.id), X.t(b.id .. "_d"), X.t("place_it", X.num(price)), st.money >= price, function()
-						U.run.place(b.id)
-					end)
-				end
-			end
-		end
-		for i, e in later do -- worauf man sich freuen kann
-			if i <= 4 then
-				box(e.id, X.t(e.id), X.t(e.id .. "_d"), "🔒 " .. X.t("locked"), false, function()
-					U.open("tree", lastState, net)
 				end)
 			end
 		end
-		if n == 0 then
-			label(s, X.t("shop_empty"), 22, 0, 20, w - 60, 60, COL.soft)
+	end
+	local function goods(machines)
+		for pass = 1, 2 do -- erst, was es gibt, dann worauf man sich freuen kann
+			for _, e in C.SHOP do
+				if machine(e) == machines then
+					local own = st.own[e.id] or 0
+					local open = e.frei or st.tech[e.after or e.id]
+					if pass == 2 and not open and not e.again then
+						box(e.id, X.t(e.id), X.t(e.id .. "_d"), "🔒 " .. X.t("locked"), false, function()
+							U.pick = e.after or e.id
+							U.open("tree", lastState, net)
+						end)
+					elseif pass == 1 and open then
+						if not e.again and own >= (e.max or 1) then
+							box(e.id, X.t(e.id) .. (if own > 1 then "  ×" .. own else ""), X.t(e.id .. "_d"), "✔ " .. X.t("robux_owned"), false, function() end)
+						elseif not e.again or (st.own[e.after] or 0) > 0 then
+							local price = U.priceOf("shop", e, st)
+							box(e.id, X.t(e.id) .. (if own > 0 then "  ×" .. own else ""), X.t(e.id .. "_d"), if st.money >= price then X.num(price) .. " $" else X.t("need_more", price - st.money), st.money >= price, function()
+								net:FireServer("kaufen", e.id)
+							end)
+						end
+					end
+				end
+			end
 		end
 	end
+	head("figur", X.t("w_figur"))
+	ups(true)
+	head("dinge", X.t("w_dinge"))
+	goods(false)
+	head("maschinen", X.t("w_maschinen"))
+	goods(true)
+	head("fabrik", X.t("w_fabrik"))
+	ups(false)
+	for _, b in C.BUILD do
+		if st.tech[b.tech] then
+			local price = math.round(b.price * (1 - (st.ups.rabatt or 0) * C.up.rabatt.step))
+			box(b.id, X.t(b.id), X.t(b.id .. "_d"), if b.id == "band" then X.t("per_meter", math.max(1, math.round(price / C.METER))) else X.t("place_it", X.num(price)), st.money >= price, function()
+				U.run.place(b.id)
+			end)
+		end
+	end
+	if n % 2 == 1 then
+		n += 1
+		y += ROW
+	end
+	button(s, "🌳  " .. X.t("more_tree"), 0, y + 4, math.min(420, half), 56, COL.deep, function()
+		U.open("tree", lastState, net)
+	end)
+	local cw = (w - 32) / #PARTS
+	for i, e in PARTS do
+		local b = button(body, e[2] .. "  " .. X.t(e[3]), 16 + (i - 1) * cw, 68, cw - 8, 48, COL.card2, function()
+			s.CanvasPosition = Vector2.new(0, jump[e[1]])
+		end)
+		b.TextSize = 20
+		edge(b, COL.line, 1.5)
+	end
+	if U.part and jump[U.part] then
+		s.CanvasPosition = Vector2.new(0, jump[U.part])
+	end
 end
-PAGES.dinge, PAGES.maschinen = goods("dinge"), goods("maschinen")
 function PAGES.robux(body, st, w, h, net)
 	local s = list(body, w, h)
 	local col, n = (w - 76) / 3, 0
@@ -649,40 +869,26 @@ function PAGES.bonus(body, st, w, h, net)
 		label(f, U.gift(z, st), 17, 62, 33, half - 74, 26, COL.soft)
 	end
 end
-function PAGES.up(body, st, w, h, net)
-	local s = list(body, w, h)
-	local n, half = 0, (w - 72) / 2
-	for _, e in C.UPS do
-		if st.tech[e.tech] and (e.figur or not U.figur) then
-			local lvl, price = st.ups[e.id] or 0, U.priceOf("up", e, st)
-			local full = lvl >= e.max
-			local f = round(frame(s, (n % 2) * (half + 12), (n // 2) * 122, half, 112, COL.card))
-			edge(f, if not full and st.money >= price then COL.violet else COL.line, 1.5)
-			U.picture(f, e.id, 8, 8, 96)
-			label(f, X.t(e.id), 24, 112, 6, half - 130, 30, COL.text, BOLD)
-			label(f, X.t(e.id .. "_d") .. " · " .. X.t("level", lvl, e.max), 17, 112, 36, half - 128, 38, COL.soft)
-			local b = button(f, if full then X.t("maxed") elseif st.money >= price then X.num(price) .. " $" else X.t("need_more", price - st.money), 112, 76, math.min(230, half - 130), 30, if not full and st.money >= price then COL.deep else COL.card2, function()
-				if not full then
-					net:FireServer("upgrade", e.id)
-				end
-			end)
-			b.TextSize = 19
-			n += 1
-		end
-	end
-	if n == 0 then
-		label(s, X.t("up_empty"), 22, 0, 20, w - 60, 60, COL.soft)
-	end
-end
 local treeAt = Vector2.zero
 function PAGES.tree(body, st, w, h, net)
 	local ch, gx, gy, left = 84, 14, 16, 96
 	local cw = math.clamp(math.floor((w - 40 - left) / 7 - gx), 158, 190) -- alle sieben Spalten passen nebeneinander
-	local s = make("ScrollingFrame", body, { Position = UDim2.fromOffset(14, 100), Size = UDim2.fromOffset(w - 28, h - 188), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.fromOffset(left + 7 * (cw + gx), 6 * (ch + gy)), ScrollBarThickness = 8, ScrollBarImageColor3 = COL.violet, ScrollingDirection = Enum.ScrollingDirection.XY, CanvasPosition = treeAt })
+	local s = make("ScrollingFrame", body, { Position = UDim2.fromOffset(14, 68), Size = UDim2.fromOffset(w - 28, h - 160), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.fromOffset(left + 7 * (cw + gx), 6 * (ch + gy)), ScrollBarThickness = 8, ScrollBarImageColor3 = COL.violet, ScrollingDirection = Enum.ScrollingDirection.XY, CanvasPosition = treeAt })
 	s:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 		treeAt = s.CanvasPosition
 	end)
-	local info = label(body, "", 20, 26, h - 82, w - 52, 66, COL.soft)
+	local foot = round(frame(body, 14, h - 86, w - 28, 76, COL.card), 14)
+	edge(foot, COL.line, 1.5)
+	local info = label(foot, X.t("tree_sub"), 19, 16, 4, w - 330, 68, COL.text)
+	info.TextScaled = true
+	make("UITextSizeConstraint", info, { MaxTextSize = 20, MinTextSize = 14 })
+	local go = button(foot, "", w - 28 - 288, 8, 280, 60, hex("1f8a4c"), function()
+		if U.pick then
+			net:FireServer("skill", U.pick)
+		end
+	end)
+	go.Visible = false
+	local marks = {}
 	local at = {}
 	for _, t in C.TECH do
 		at[t.id] = Vector2.new(left + t.x * (cw + gx) + cw / 2, t.y * (ch + gy) + ch / 2)
@@ -724,20 +930,26 @@ function PAGES.tree(body, st, w, h, net)
 				end
 				s2 ..= X.t("needs", table.concat(miss, ", "))
 			elseif state ~= "frei" then
-				s2 ..= if t.kind == "buy" then X.t("then_buy", C.shop[t.id].price) elseif t.kind == "build" then X.t("then_build", C.build[t.id].price) elseif t.kind == "up" then X.t("then_up") else X.t("then_now")
+				s2 ..= if t.kind == "buy" then X.t("then_buy") elseif t.kind == "build" then X.t("then_build", C.build[t.id].price) elseif t.kind == "up" then X.t("then_up") else X.t("then_now")
 			end
 			info.Text = s2
-		end
-		f.MouseEnter:Connect(explain)
-		f.SelectionGained:Connect(explain)
-		f.Activated:Connect(function()
-			explain()
-			if state == "bereit" then
-				net:FireServer("skill", t.id)
-			else
-				Ton.play("nein")
+			go.Visible = state == "bereit" or state == "arm"
+			go.Text = if state == "arm" then X.t("need_more", t.cost - st.money) elseif t.cost == 0 then X.t("unlock_free") else X.t("unlock_n", t.cost)
+			go.TextSize = 20
+			go.BackgroundColor3 = if state == "bereit" then hex("1f8a4c") else COL.card2
+			for id, m in marks do
+				m.Enabled = id == t.id
 			end
+		end
+		marks[t.id] = make("UIStroke", f, { Color = COL.money, Thickness = 5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Enabled = false })
+		f.Activated:Connect(function()
+			Ton.play("klick")
+			U.pick = t.id
+			explain()
 		end)
+		if U.pick == t.id then
+			explain()
+		end
 	end
 end
 function PAGES.station(body, st, w, h)
@@ -786,22 +998,26 @@ function PAGES.set(body, st, w, h, net)
 		{ X.t("s_tune", X.t(if Ton.music then "on" else "off")), function()
 			Ton.music = not Ton.music
 		end },
-		{ X.t("s_controls", X.t(if U.controls then "on" else "off")), function()
+		if U.touch then false else { X.t("s_controls", X.t(if U.controls then "on" else "off")), function()
 			U.controls = not U.controls
 			U.keysFor = nil
 		end },
-		{ X.t("s_story"), function()
+		if not st then false else { X.t("s_tutor"), function()
+			U.close()
+			U.onTutor()
+		end },
+		if not st then false else { X.t("s_story"), function()
 			U.close()
 			U.onStory()
 		end },
-		{ X.t("s_lobby"), function()
+		if not st then false else { X.t("s_lobby"), function()
 			U.close()
 			net:FireServer("lobby")
 		end },
-		{ X.t("s_world"), function()
+		if not st then false else { X.t("s_world"), function()
 			net:FireServer("welt")
 		end },
-		{ X.t(if U.sure then "s_sure" else "s_new"), function()
+		if not st then false else { X.t(if U.sure then "s_sure" else "s_new"), function()
 			if U.sure then
 				U.sure = false
 				net:FireServer("neu")
@@ -811,14 +1027,17 @@ function PAGES.set(body, st, w, h, net)
 			end
 		end },
 	}
+	local half, n = (w - 60) / 2, 0
 	for i, r in rows do
-		if not st and i > 4 then -- in der Lobby gibt es nichts zu wechseln
-			break
+		if r then
+			local last = i == #rows
+			local b = button(s, r[1], (n % 2) * (half + 12), (n // 2) * 70, half, 60, if last and U.sure then hex("8c2f4a") elseif last then COL.card2 else COL.deep, function()
+				r[2]()
+				U.refresh(true)
+			end)
+			b.TextWrapped = true
+			n += 1
 		end
-		button(s, r[1], 0, (i - 1) * 66, math.min(620, w - 60), 56, if i == 8 and U.sure then hex("8c2f4a") elseif i == 8 then COL.card2 else COL.deep, function()
-			r[2]()
-			U.refresh(true)
-		end)
 	end
 end
 
@@ -829,7 +1048,7 @@ function U.refresh(force, st)
 	end
 	local s = sig(lastState)
 	if s == lastSig and not force then
-		if lastState then
+		if lastState and win:FindFirstChild("Kopf") then
 			win.Kopf.Geld.Text = X.num(lastState.money) .. " $"
 		end
 		return
@@ -849,14 +1068,12 @@ end
 function U.forget() -- zurueck in der Lobby
 	lastState, clockFrom = nil, nil
 end
-function U.open(which, st, net, figur)
+function U.open(which, st, net, part) -- part = Abschnitt auf der Upgrade-Seite
 	if U.winCard or not net then -- immer nur ein Fenster
 		return
 	end
 	U.sure = U.sure and which == "set"
-	if figur ~= nil or which ~= "up" then
-		U.figur = figur == true
-	end
+	U.part = part
 	local spot = nil
 	if win then
 		local sf = win:FindFirstChildWhichIsA("ScrollingFrame")
@@ -866,31 +1083,36 @@ function U.open(which, st, net, figur)
 	lastState, lastNet = st, net
 	tab, U.tab = which, which
 	lastSig = sig(st)
-	local w, h = math.min(1500, U.w - 24), math.min(800, U.h - 12)
+	local w, h = math.min(1240, U.w - 16), math.min(760, U.h - 8)
 	win = round(make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.03, BorderSizePixel = 0, ZIndex = 10, Active = true }), 18)
 	edge(win, COL.violet, 2)
 	local top = make("Frame", win, { Name = "Kopf", Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1 })
 	local tabs = if st then TABS else LOBBY
-	local tw = math.min(172, (w - 260) / #tabs)
+	local tw = math.min(160, (w - 250) / #tabs)
 	for i, t in tabs do
-		local b = button(top, X.t("w_" .. t), 16 + (i - 1) * tw, 12, tw - 8, 42, if t == which then COL.violet else COL.card2, function()
-			U.open(t, lastState, net, false)
+		local b = button(top, X.t("w_" .. t), 16 + (i - 1) * tw, 8, tw - 8, 50, if t == which then COL.violet else COL.card2, function()
+			U.open(t, lastState, net)
 		end)
-		b.TextSize = if tw < 150 then 16 else 19
+		b.TextScaled = true
+		make("UITextSizeConstraint", b, { MaxTextSize = 19, MinTextSize = 11 })
+		make("UIPadding", b, { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) })
 	end
 	local m = label(top, if st then X.num(st.money) .. " $" else "", 24, 0, 12, 170, 42, COL.money, BOLD, Enum.TextXAlignment.Right)
 	m.Name = "Geld"
-	m.Position = UDim2.new(1, -242, 0, 12)
-	local x = button(top, "X", 0, 0, 48, 42, COL.card2, U.close)
-	x.Position = UDim2.new(1, -64, 0, 12)
+	m.Position = UDim2.new(1, -246, 0, 12)
+	local x = button(top, "X", 0, 0, 60, 50, hex("8c2f4a"), U.close)
+	x.TextSize = 28
+	x.Position = UDim2.new(1, -70, 0, 8)
 	x.InputBegan:Connect(function(i) -- schon beim Druecken: wenn das Bild kurz stockt, ginge ein schneller Klick sonst verloren
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 			U.close()
 		end
 	end)
-	label(win, if which == "set" then "" else X.t((if which == "up" and U.figur then "figur" else which) .. "_sub"), 18, 24, 62, w - 48, 34, COL.soft)
+	if which ~= "set" and which ~= "up" and which ~= "tree" then
+		label(win, X.t(which .. "_sub"), 18, 24, 60, w - 48, 34, COL.soft)
+	end
 	PAGES[which](win, st, w, h, net)
-	if spot then
+	if spot and not part then
 		local sf = win:FindFirstChildWhichIsA("ScrollingFrame")
 		if sf then
 			sf.CanvasPosition = spot

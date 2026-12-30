@@ -13,9 +13,8 @@ folder.Name = "Kapseln"
 folder.Parent = workspace
 local pool, flying = {}, {}
 
-local function ground(x, z, from)
-	local hit = workspace:Raycast(Vector3.new(x, (from or 0) + 8, z), Vector3.new(0, -90, 0), B.ground)
-	return if hit then hit.Position.Y else 0
+local function ground(x, z)
+	return B.floor(x, z)
 end
 local function get(mat, big)
 	local key = mat * 10 + big
@@ -70,7 +69,7 @@ function K.news(add, gone, minis)
 		elseif not o then
 			o = { size = s, mat = mat, x = e[4], z = e[6], from = e[5], a = math.random() * 6.28, t = now }
 			o.m, o.key = get(mat, s)
-			o.y = ground(o.x, o.z, 0)
+			o.y = ground(o.x, o.z)
 			K.pods[id] = o
 		end
 	end
@@ -121,7 +120,7 @@ function K.step(dt)
 	end
 	for _, o in K.pods do
 		if check then -- der Boden darunter kann inzwischen tiefer sein
-			local y = ground(o.x, o.z, 0)
+			local y = ground(o.x, o.z)
 			if math.abs(y - o.y) > 0.2 then
 				o.from, o.y, o.t, o.still = o.y, y, now, nil
 			end
@@ -158,7 +157,7 @@ function K.step(dt)
 	end
 	for i, o in K.minis do
 		local flat = Vector3.new(o.goal.X - o.pos.X, 0, o.goal.Z - o.pos.Z)
-		local y = ground(o.goal.X, o.goal.Z, 0)
+		local y = ground(o.goal.X, o.goal.Z)
 		if o.kind == 2 then
 			y += 5 + math.sin(now * 2.4 + i) * 0.6
 		else

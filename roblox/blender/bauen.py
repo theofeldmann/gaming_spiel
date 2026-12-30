@@ -484,6 +484,11 @@ for s in (-1, 1):
 
 exec(compile(open(__file__.rsplit("/", 1)[0] + "/neu.py" if "/" in __file__ else "neu.py").read(), "neu.py", "exec"))
 
+import os
+if os.environ.get("NUR2"):          # nur die Modelle der vierten Fassung, als eigener kleiner Import
+    new.clear()
+    data = {k: v for k, v in data.items() if k[0] == "_"}
+    exec(compile(open((__file__.rsplit("/", 1)[0] + "/" if "/" in __file__ else "") + "neu2.py").read(), "neu2.py", "exec"))
 # ---------- Alles einsammeln ----------
 WEG = {"haufen", "barren", "stapel", "platten"}   # frueher auf den Baendern, jetzt Kapseln und Bloecke
 models = {}
@@ -503,7 +508,7 @@ for k, tris in data.items():
 for k, b in new.items():
     models[k] = b.tris
 
-HANDS = {"loeffel", "spaten", "hammer", "spitzhacke", "bohrer", "boeller", "rucksack", "besen"}
+HANDS = {"loeffel", "spaten", "hammer", "spitzhacke", "bohrer", "boeller", "rucksack", "besen", "sternenspaten", "laser", "superboeller"}
 SIZE = {"scholle": 1.0, "station1": 6, "station2": 6, "station3": 6, "station4": 6, "station5": 6, "station6": 6}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MAIN = main_material()

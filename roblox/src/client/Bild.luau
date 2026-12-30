@@ -15,6 +15,9 @@ local function folder(name)
 	f.Parent = workspace
 	return f
 end
+B.ground = RaycastParams.new()
+B.ground.FilterType = Enum.RaycastFilterType.Include
+B.ground.FilterDescendantsInstances = { workspace.Terrain }
 local fBuild, fItem, fNode, fMisc = folder("Fabrik"), folder("Kisten"), folder("Adern"), folder("Sonstiges")
 B.fMisc = fMisc
 local TOP = C.DECK_Y + 2.1 -- Oberkante der Baender
@@ -31,6 +34,13 @@ function B.tileAt(p)
 end
 function B.turn(dir)
 	return CFrame.Angles(0, math.pi / 2 - dir * math.pi / 2, 0)
+end
+-- Hoehe des Bodens an dieser Stelle, auch wenn dort schon tief gegraben ist
+B.side = C.SIDE[1]
+function B.floor(x, z)
+	local from = if x < 0 then G.top(B.side, x, z) + 6 else 10
+	local hit = workspace:Raycast(Vector3.new(x, from, z), Vector3.new(0, -C.DEPTH - 24, 0), B.ground)
+	return if hit then hit.Position.Y else from - 6
 end
 local function dirv(d)
 	return Vector3.new(F.DX[d], 0, F.DZ[d])
@@ -299,8 +309,7 @@ function B.moving(b, robots, info)
 			if r[3] > 0 and o.cell ~= r[3] or r[2] == "dig" then
 				o.cell = r[3]
 				local x, z = G.pos(o.cell)
-				local hit = workspace:Raycast(Vector3.new(x, 6, z), Vector3.new(0, -60, 0), B.ground)
-				o.goal = Vector3.new(x, if hit then hit.Position.Y else -4, z)
+				o.goal = Vector3.new(x, B.floor(x, z), z)
 			end
 		end
 	end
@@ -324,9 +333,6 @@ function B.moving(b, robots, info)
 		end
 	end
 end
-B.ground = RaycastParams.new()
-B.ground.FilterType = Enum.RaycastFilterType.Include
-B.ground.FilterDescendantsInstances = { workspace.Terrain }
 
 -- Schilder ueber Maschinen, die etwas brauchen
 function B.signs()
@@ -373,9 +379,10 @@ function B.ores(nodes, woods)
 		local size = 0.62 + 0.38 * e[4]
 		if not o then
 			local x, z = G.pos(id)
+			local top = G.top(B.side, x, z)
 			local m = Models.get("erz_" .. (string.gsub(e[2], "erz$", "")))
-			m:PivotTo(CFrame.new(x, -e[3] - 0.4, z) * CFrame.Angles(0, id * 1.7, 0))
-			local hit = B.part(Vector3.new(4.4, 4, 4.4), CFrame.new(x, -e[3] + 1.4, z), violet, nil, m)
+			m:PivotTo(CFrame.new(x, top - e[3] - 0.4, z) * CFrame.Angles(0, id * 1.7, 0))
+			local hit = B.part(Vector3.new(4.4, 4, 4.4), CFrame.new(x, top - e[3] + 1.4, z), violet, nil, m)
 			hit.Transparency, hit.CanQuery, hit.CanCollide = 1, true, true
 			hit:SetAttribute("Ader", id)
 			m.Parent = fNode
@@ -401,7 +408,7 @@ function B.ores(nodes, woods)
 			local x, z = G.pos(e[1])
 			local kind = e[2]
 			local m = Models.get(if kind <= 3 then "baum" .. kind elseif kind == 4 then "busch" else "blume")
-			m:PivotTo(CFrame.new(x, if kind <= 3 then 1.4 else 0.2, z) * CFrame.Angles(0, e[1], 0))
+			m:PivotTo(CFrame.new(x, G.top(B.side, x, z) + (if kind <= 3 then 1 else 0), z) * CFrame.Angles(0, e[1], 0))
 			m.Parent = fNode
 			B.woods[e[1]] = m
 		end
@@ -410,7 +417,7 @@ function B.ores(nodes, woods)
 		if not alive[c] then
 			B.woods[c] = nil
 			local x, z = G.pos(c)
-			B.burst(Vector3.new(x, 3, z), Color3.fromHex("57a54e"), 10, 26)
+			B.burst(Vector3.new(x, G.top(B.side, x, z) + 3, z), Color3.fromHex("57a54e"), 10, 26)
 			m:Destroy()
 		end
 	end
@@ -428,36 +435,41 @@ function B.burst(pos, color, n, up)
 			end
 		end
 		if not e then
-			if #bits >= 90 then
+			if #bits >= (if B.weak then 50 else 110) then
 				return
 			end
 			e = { p = B.part(Vector3.one, CFrame.new(0, 5000, 0), color) }
 			table.insert(bits, e)
 		end
 		e.p.Color = color
-		local s = 0.3 + math.random() * 0.75
+		local s = 0.35 + math.random() * 0.95
+		e.floor = pos.Y
 		e.p.Size = Vector3.new(s, s * 0.8, s)
 		e.pos = pos + Vector3.new(math.random() - 0.5, 0.3, math.random() - 0.5) * 2
 		e.v = Vector3.new((math.random() - 0.5) * 20, (up or 18) * (0.6 + math.random() * 0.6), (math.random() - 0.5) * 20)
-		e.life = 0.55 + math.random() * 0.35
+		e.life = 0.7 + math.random() * 0.5
 	end
 end
-function B.dig(pos, mat, much)
+local GRASS = Color3.fromHex("5fae52")
+function B.dig(pos, mat, much, fresh) -- fresh: hier lag eben noch Rasen
 	local color = Color3.fromHex(C.mat[mat].color)
 	B.burst(pos, color, much or 5)
+	if fresh then
+		B.burst(pos, GRASS, 4, 22)
+	end
 	if not dust then
 		local p = B.part(Vector3.one, CFrame.new(pos), color)
 		p.Transparency = 1
 		dust = Instance.new("ParticleEmitter")
 		dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		dust.Rate, dust.Lifetime, dust.Speed, dust.SpreadAngle = 0, NumberRange.new(0.4, 0.8), NumberRange.new(2, 6), Vector2.new(70, 70)
-		dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 4) })
+		dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 6) })
 		dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
 		dust.Parent = p
 	end
 	dust.Parent.Position = pos
 	dust.Color = ColorSequence.new(color)
-	dust:Emit(4)
+	dust:Emit(if (much or 5) > 8 then 10 else 6)
 end
 function B.throw(from, to)
 	local m = Models.get("boeller", 0.8)
@@ -473,10 +485,10 @@ function B.throw(from, to)
 		m:Destroy()
 	end)
 end
-function B.bang(pos)
+function B.bang(pos, mega)
 	Ton.play("knall")
 	local e = Instance.new("Explosion")
-	e.BlastPressure, e.BlastRadius, e.DestroyJointRadiusPercent, e.Position = 0, 14, 0, pos
+	e.BlastPressure, e.BlastRadius, e.DestroyJointRadiusPercent, e.Position = 0, if mega then 24 else 14, 0, pos
 	e.Parent = fMisc
 	for _, m in { "erde", "lehm", "stein" } do
 		B.burst(pos, Color3.fromHex(C.mat[m].color), 10, 42)
@@ -521,11 +533,16 @@ function B.house(st, net)
 		if house.m and not house.fly then
 			house.m:Destroy()
 			house.k:Destroy()
+			house.talk.Parent:Destroy()
 			house.m = nil
 		end
 		return
 	end
-	local mid = Vector3.new(-(C.HOUSE.i - 1 + C.HOUSE.size / 2) * C.CELL, 0, 0)
+	local hx, hy = G.houseSpot(B.side)
+	local mid = Vector3.new(hx, hy, 0)
+	if house.m and house.mid ~= mid then -- der Planet ist gewachsen
+		B.dropHouse()
+	end
 	if not house.m then
 		house = { m = Models.get("gartenhaus"), k = Models.get("krause", 0.95), mid = mid, hook = {} }
 		house.m:PivotTo(CFrame.new(mid + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, math.pi / 2, 0))
@@ -536,6 +553,9 @@ function B.house(st, net)
 		local g, l = B.sign(house.k:FindFirstChildWhichIsA("BasePart"), X.t("k1"), Color3.new(1, 1, 1), 4.6, 260)
 		g.MaxDistance = 48
 		house.say = l
+		house.talk = B.prompt(B.point(mid.X + 9, mid.Y + 5, mid.Z - 2.9), "e_talk", 20, 0, function()
+			B.onTalk()
+		end, "krause")
 	end
 	house.say.Text = X.t(if st.house == "kurbeln" then "k4" elseif st.house == "haken" then "k3" elseif st.dug > 4 then "k2" else "k1")
 	if st.house == "haken" or st.house == "kurbeln" then
@@ -554,7 +574,7 @@ function B.house(st, net)
 		end
 		if not house.crank then
 			local p = Models.get("hebel", 1.3)
-			p:PivotTo(CFrame.new(-1.5, 0.6, 9))
+			p:PivotTo(CFrame.new(mid + Vector3.new(16, 0.2, 9)))
 			p.Parent = fMisc
 			house.crank = p
 			house.crankPrompt = B.prompt(p:FindFirstChild("haupt"), "e_crank", 14, 1.6, function()
@@ -593,6 +613,17 @@ function B.houseFly()
 		h.m = nil
 	end)
 end
+function B.dropHouse()
+	for _, x in house do -- Haus, Kurbel und Haken
+		if typeof(x) == "Instance" then
+			x:Destroy()
+		end
+	end
+	for _, h in house.hook or {} do
+		h.p:Destroy()
+	end
+	house = {}
+end
 function B.reset()
 	for _, m in B.woods do
 		m:Destroy()
@@ -612,15 +643,7 @@ function B.reset()
 		m:Destroy()
 	end
 	station, shown = station and {}, {}
-	for _, x in house do -- Haus, Kurbel und Haken
-		if typeof(x) == "Instance" then
-			x:Destroy()
-		end
-	end
-	for _, h in house.hook or {} do
-		h.p:Destroy()
-	end
-	house = {}
+	B.dropHouse()
 end
 
 -- ---------- Jedes Bild ----------
@@ -693,6 +716,10 @@ function B.step(dt)
 			e.life -= dt
 			e.v -= Vector3.new(0, 75 * dt, 0)
 			e.pos += e.v * dt
+			if e.floor and e.pos.Y < e.floor and e.v.Y < 0 then -- Brocken huepfen noch einmal
+				e.pos = Vector3.new(e.pos.X, e.floor, e.pos.Z)
+				e.v = Vector3.new(e.v.X * 0.6, -e.v.Y * 0.42, e.v.Z * 0.6)
+			end
 			e.p.CFrame = if e.life > 0 then CFrame.new(e.pos) * CFrame.Angles(e.life * 9, e.life * 7, 0) else CFrame.new(0, 5000, 0)
 		end
 	end

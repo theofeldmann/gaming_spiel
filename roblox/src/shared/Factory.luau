@@ -22,6 +22,17 @@ function F.step(t: number, dir: number): number?
 	return z * W + x + 1
 end
 
+function F.xz(t: number): (number, number)
+	return (t - 1) % W, (t - 1) // W
+end
+function F.dirTo(a: number, b: number): number -- Richtung zum Nachbarplatz
+	for d = 0, 3 do
+		if F.step(a, d) == b then
+			return d
+		end
+	end
+	return 0
+end
 function F.fresh(id: string, dir: number, paid: number): any
 	local x: any = { id = id, dir = dir, paid = paid }
 	local d = C.build[id]

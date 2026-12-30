@@ -15,8 +15,8 @@ local function rich()
 end
 -- Verweise in der Zahlen-Datei stimmen
 for _, t in C.TECH do for _, a in t.after do ok("tech " .. t.id .. " nach " .. a, C.tech[a]) end end
-for _, s in C.SHOP do ok("laden " .. s.id, C.tech[s.after or s.id]) end
-for _, u in C.UPS do ok("up " .. u.id, C.tech[u.tech]) end
+for _, s in C.SHOP do ok("laden " .. s.id, s.frei or C.tech[s.after or s.id]) end
+for _, u in C.UPS do ok("up " .. u.id, u.figur and not u.tech or C.tech[u.tech]) end
 for _, b in C.BUILD do
 	ok("bau " .. b.id, C.tech[b.tech])
 	for _, r in b.make or {} do
@@ -85,7 +85,7 @@ end
 -- Graben, Schichten, Erzadern
 do
 	local g = G.new(3); g:setTeam(1)
-	local c = G.cell(20, 5); g.nodes[c] = nil
+	local c = G.cell(10, 5); g.nodes[c] = nil
 	local got = {}
 	ok("Loeffel nur Erde", g:take(c, 1e6, 1, got) == G.mass(8) and got.erde == G.mass(8) and not got.lehm)
 	ok("alles", math.abs(g:take(c, 1e6, 4, got) - (G.mass(48) - G.mass(8))) < 0.01 and g.depth[c] == C.DEPTH)
@@ -97,7 +97,7 @@ do
 	print("Adern bei 6 Erden:", kinds)
 	for _, o in C.ORES do ok("Ader " .. o.mat, (kinds[o.mat] or 0) > 3) end
 	-- Team: Erde waechst, nichts geht verloren
-	local a, d = g.left, g.depth[c]; g:setTeam(3); ok("groesser", g.side == 42 and g.left > a and g.depth[c] == d); g:setTeam(1); ok("schrumpft nicht", g.side == 42)
+	local a, d = g.left, g.depth[c]; g:setTeam(3); ok("groesser", g.side == C.SIDE[3] and g.left > a and g.depth[c] == d); g:setTeam(1); ok("schrumpft nicht", g.side == C.SIDE[3])
 	local s = g:save(); local h = G.load(s)
 	ok("Speichern", math.abs(h.left - g.left) < g.total * 0.0005 and h.side == g.side and h.money == g.money)
 	print("Spielstand in Zeichen:", #require("@lune/serde").encode("json", s))
@@ -109,7 +109,7 @@ do
 	ok("graben", g:houseStep() == "graben")
 	for _, c in select(2, g:houseCells()) do ok("keine Ader am Haus", not g.nodes[c]); g:take(c, 1e6, 4, {}) end
 	for _ = 1, 4 do ok("haken", g:hook()) end; for _ = 1, 5 do ok("kurbeln", g:turnCrank()) end
-	ok("Haus weg", g.house == "weg"); g:nextEarth(2); ok("naechste Erde", g.side == 36 and g:share() == 1 and g.house == "weg")
+	ok("Haus weg", g.house == "weg"); g:nextEarth(2); ok("naechste Erde", g.side == C.SIDE[2] and g:share() == 1 and g.house == "weg")
 end
 -- Roboter bringen von allein
 do

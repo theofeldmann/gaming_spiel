@@ -5,7 +5,7 @@ local Factory = require("./Factory")
 local G = {}
 G.__index = G
 
-local MAX = C.SIDE[#C.SIDE] -- groesste Kantenlaenge, danach sind die Felder nummeriert
+local MAX = 96 -- mehr Felder sind auch der groesste Planet nicht breit, danach sind sie nummeriert
 G.MAX = MAX
 
 function G.cell(i: number, k: number): number
@@ -27,6 +27,23 @@ function G.cellAt(x: number, z: number): number?
 	return G.cell(i, k)
 end
 
+-- ---------- Der Planet ----------
+-- Eine Kugel mit Radius r. Ihre Mitte liegt so, dass die Oberflaeche bei x = 0, z = 0 genau auf Hoehe 0 an die Basis stoesst.
+function G.middle(r: number): (number, number) -- x und y der Kugelmitte
+	return -r / 2, -r * 0.8660254
+end
+function G.top(r: number, x: number, z: number): number -- Hoehe der unberuehrten Oberflaeche
+	local cx, cy = G.middle(r)
+	return cy + math.sqrt(math.max(0, r * r - (x - cx) ^ 2 - z * z))
+end
+function G.land(r: number, x: number, z: number, more: number?): boolean -- gehoert das zum Land, das man abgraben kann?
+	return x < 0 and (x - G.middle(r)) ^ 2 + z * z <= (r * C.CAP + (more or 0)) ^ 2
+end
+function G.houseSpot(r: number): (number, number) -- x und Hoehe des Gartenhauses
+	local x = -(C.HOUSE.i - 1 + C.HOUSE.size / 2) * C.CELL
+	return x, G.top(r, x, 0)
+end
+
 -- Kilo in einem Feld bis zu dieser Tiefe
 function G.mass(d: number): number
 	local v, from = 0, 0
@@ -42,7 +59,7 @@ function G.new(seed: number?, diff: string?)
 	local g: any = setmetatable({
 		time = 0, money = 0, earned = 0, earth = 1, dense = 1, side = 0, seed = seed or 1,
 		depth = {}, block = {}, nodes = {}, total = 0, left = 0,
-		tech = { sack = true }, own = {}, ups = {}, booms = 0,
+		chests = {}, looted = {}, cells = {}, tech = {}, own = {}, ups = {}, booms = 0,
 		part = 1, partDone = {}, order = nil, orderWait = C.ORDER.first,
 		house = "da", hooks = 0, crank = 0, woods = {}, byHand = 0, byRobot = 0, marks = {},
 		diff = if diff and C.diff[diff] then diff else "mittel", boost = 0, dirty = {}, news = {}, nodeVersion = 0, robotLook = 0, run = seed or 1,
@@ -87,25 +104,32 @@ function G:setTeam(players: number): boolean
 		return false
 	end
 	local first = self.side == 0
-	for i = 1, n do
-		for k = -n // 2 + 1, n // 2 do
+	for i = 1, MAX do
+		for k = -MAX // 2 + 1, MAX // 2 do
 			local c = G.cell(i, k)
-			if self.depth[c] == nil then
+			local x, z = G.pos(c)
+			if self.depth[c] == nil and G.land(n, x, z) then
 				self.depth[c] = 0
 				self.total += FULL * self.dense
 				self.left += FULL * self.dense
-				self.dirty[c] = true
+				table.insert(self.cells, c)
 				self:oreFor(c)
 			end
 		end
 	end
 	self.side = n
+	self.dirty = {} -- der ganze Planet wird danach neu gebaut
 	if first then
 		self:placeHouse()
 	else
-		self:say("groesser", n * n * C.CELL * C.CELL)
+		self:say("groesser", n * 2)
 	end
 	return true
+end
+-- Hoehe des Bodens in diesem Feld
+function G:ground(c: number): number
+	local x, z = G.pos(c)
+	return G.top(self.side, x, z) - (self.depth[c] or 0)
 end
 
 function G:oreFor(c: number)
@@ -116,7 +140,30 @@ function G:oreFor(c: number)
 	if (i * 7 + k * 3) % 11 == 0 and r() < 0.28 and not self:nearHouse(i, k) then
 		self.woods[c] = math.floor(r() * 5) + 1 -- Baum, Busch oder Blume
 	end
-	if (i + k) % 2 == 0 or r() > C.ORE_SHARE * 2 or (i <= C.HOUSE.i + C.HOUSE.size + 1 and self:nearHouse(i, k)) then
+	if self:nearHouse(i, k) then
+		return
+	end
+	local f = C.CHEST_FIRST
+	if i == f.i and k == f.k and self.earth == 1 then
+		self:chest(c, 1, f.at)
+		return
+	end
+	if (i + k) % 2 == 0 then
+		if (i + k) % 4 == 0 and r() < C.CHEST_SHARE * 4 then
+			local pick, kind = r(), 1
+			for n, e in C.CHESTS do
+				kind = n
+				pick -= e.part
+				if pick <= 0 then
+					break
+				end
+			end
+			local e = C.CHESTS[kind]
+			self:chest(c, kind, math.floor(e.from + r() * (e.to - e.from)))
+		end
+		return
+	end
+	if r() > C.ORE_SHARE * 2 then
 		return
 	end
 	local pick, o = r(), C.ORES[1]
@@ -130,6 +177,61 @@ function G:oreFor(c: number)
 	local at = math.floor(o.from + r() * (o.to - o.from))
 	self.nodes[c] = { cell = c, mat = o.mat, at = at, kg = o.kg, full = o.kg }
 	self.nodeVersion += 1
+end
+
+-- ---------- Schatztruhen ----------
+function G:chest(c: number, kind: number, at: number)
+	if not self.looted[c] then
+		self.chests[c] = { cell = c, kind = kind, at = at }
+		self.woods[c] = nil
+	end
+end
+function G:chestOpen(e: any): boolean -- schaut sie schon heraus?
+	return self.depth[e.cell] >= e.at - 0.3
+end
+-- Aufmachen: Geld fuer alle, Material fuer den, der sie findet
+function G:loot(c: number, got: { [string]: number }): number?
+	local e = self.chests[c]
+	if not e or not self:chestOpen(e) then
+		return nil
+	end
+	local d = C.CHESTS[e.kind]
+	local v = self:pack(d.pts)
+	self:earn(v)
+	for m, n in d.mats do
+		got[m] = (got[m] or 0) + n
+	end
+	self.chests[c], self.looted[c] = nil, true
+	self.nodeVersion += 1
+	self:mark("truhe")
+	return v
+end
+function G:nearChest(x: number, z: number): number? -- die naechste, auch wenn sie noch vergraben ist
+	local best, far = nil, 1e9
+	for c in self.chests do
+		local a, b = G.pos(c)
+		local d = (a - x) ^ 2 + (b - z) ^ 2
+		if d < far then
+			best, far = c, d
+		end
+	end
+	return best
+end
+-- Schatzregen: neue Truhen landen offen auf dem Boden
+function G:rain(n: number): { number }
+	local out = {}
+	for _ = 1, n * 40 do
+		local c = self.cells[math.random(#self.cells)]
+		local i, k = G.at(c)
+		if #out < n and i < 30 and math.abs(k) < 16 and not self.chests[c] and not self.nodes[c] and not self.block[c] and self.depth[c] < C.DEPTH - 1 then
+			local d = self.depth[c]
+			self.looted[c] = nil
+			self:chest(c, if d > 30 then 3 elseif d > 14 then 2 else 1, d)
+			table.insert(out, c)
+		end
+	end
+	self.nodeVersion += 1
+	return out
 end
 
 function G:nearHouse(i: number, k: number): boolean
@@ -171,8 +273,8 @@ end
 
 -- Wie tief darf man hier graben? Eine Erzader haelt das Feld auf, bis sie abgebaut ist.
 function G:floor(c: number): number
-	local n = self.nodes[c]
-	return if n and n.kg > 0 then n.at else C.DEPTH
+	local n, e = self.nodes[c], self.chests[c]
+	return if n and n.kg > 0 then n.at elseif e then e.at else C.DEPTH
 end
 
 function G:canDig(c: number, tier: number): boolean
@@ -218,7 +320,7 @@ function G:digAt(c: number, amount: number, tier: number, wide: number, got: { [
 	for i = i0 - wide, i0 + wide do
 		for k = k0 - wide, k0 + wide do
 			local far = math.sqrt((i - i0) ^ 2 + (k - k0) ^ 2)
-			if far <= wide + 0.5 and i >= 1 and i <= MAX and k > -MAX // 2 and k <= MAX // 2 then
+			if far <= wide + 0.5 and i >= 1 and i <= MAX and k > -MAX // 2 and k <= MAX // 2 and self.depth[G.cell(i, k)] then
 				local n = G.cell(i, k)
 				if self:canDig(n, tier) then
 					-- hoehere Felder zuerst, so bleibt der Boden schoen glatt
@@ -288,7 +390,7 @@ end
 function G:findCell(tier: number): number?
 	local best, low = nil, 1e9
 	for _ = 1, 40 do
-		local c = G.cell(math.random(1, self.side), math.random(-self.side // 2 + 1, self.side // 2))
+		local c = self.cells[math.random(#self.cells)]
 		if self:canDig(c, tier) and self.depth[c] < low then
 			best, low = c, self.depth[c]
 		end
@@ -326,18 +428,21 @@ function G:toolTime(t: any): number
 end
 
 -- Das beste Werkzeug fuer dieses Feld, oder die Stufe, die fehlt
-function G:toolFor(tier: number, car: string?): (any, number)
+-- mine = was nur dieser Spieler hat (Robux-Pass)
+function G:toolFor(tier: number, car: string?, mine: any?, want: string?): (any, number)
 	if car then
 		local t = C.tool[car]
 		return if t.tier >= tier then t else nil, t.tier
 	end
 	local best, top = nil, 0
 	local strong = 0
+	-- want = Werkzeug im gewaehlten Slot. Ist es zu schwach fuer diese Schicht, hilft das beste andere.
 	for _, t in C.TOOLS do
-		if not t.car and self:has(t.id) then
+		if not t.car and (self:has(t.id) or (mine and mine[t.id])) then
 			strong = math.max(strong, t.tier)
-			if t.tier >= tier and t.units / t.time > top then
-				best, top = t, t.units / t.time
+			local v = if t.id == want then 1e9 else t.units / t.time
+			if t.tier >= tier and v > top then
+				best, top = t, v
 			end
 		end
 	end
@@ -345,30 +450,43 @@ function G:toolFor(tier: number, car: string?): (any, number)
 end
 
 -- Werkzeug fuer eine Schicht: Werkzeug, Stufe, Anteil der Kraft
-function G:digWith(tier: number, car: string?): (any, number, number)
-	local t, strong = self:toolFor(tier, car)
+function G:digWith(tier: number, car: string?, mine: any?, want: string?): (any, number, number)
+	local t, strong = self:toolFor(tier, car, mine, want)
 	if t then
 		return t, if t.car then t.tier else strong, 1
 	end
 	if strong >= C.SLOW.from then
-		return self:toolFor(strong, car), tier, C.SLOW.hand
+		return self:toolFor(strong, car, mine, want), tier, C.SLOW.hand
 	end
 	return nil, strong, 0
 end
 
-function G:oreTool(car: string?): any
+function G:oreTool(car: string?, mine: any?, want: string?): any
 	if car then
 		return C.tool[car]
 	end
 	local best, top = nil, 0
 	for _, t in C.TOOLS do
-		if not t.car and t.ore > 0 and self:has(t.id) and t.ore / t.time > top then
-			best, top = t, t.ore / t.time
+		if not t.car and t.ore > 0 and (self:has(t.id) or (mine and mine[t.id])) and (if t.id == want then 1e9 else t.ore / t.time) > top then
+			best, top = t, if t.id == want then 1e9 else t.ore / t.time
 		end
 	end
 	return best
 end
 
+-- Die Slots eines Spielers: jedes Handwerkzeug und die Boeller
+function G:slots(mine: any?): { string }
+	local out = {}
+	for _, t in C.TOOLS do
+		if not t.car and (self:has(t.id) or (mine and mine[t.id])) then
+			table.insert(out, t.id)
+		end
+	end
+	if self.booms > 0 or self:has("boeller") then
+		table.insert(out, "boeller")
+	end
+	return out
+end
 function G:power(): number
 	return 1 + self:effect("kraft")
 end
@@ -403,12 +521,42 @@ function G:gift(w: any): number
 	self.money += v
 	self.boost += (w.boost or 0) * 60
 	self.booms += w.boom or 0
+	if w.chest then
+		self:rain(w.chest)
+	end
+	if w.mini then
+		if (self.own.mini_flug or 0) < 3 then
+			self.own.mini_flug = (self.own.mini_flug or 0) + 1
+			self.tech.mini_fahr, self.tech.mini_flug = true, true
+		else -- schon alle da: dafuer Geld
+			v += self:pack(12)
+			self.money += v
+		end
+	end
+	if w.tool then
+		local id = self:nextTool()
+		if id then
+			self.tech[id], self.own[id] = true, 1
+			self:say("frei_da", id)
+		else
+			v += self:pack(9)
+			self.money += v
+		end
+	end
 	return v
+end
+function G:nextTool(): string? -- das naechste Handwerkzeug, das noch fehlt
+	for _, id in { "spaten", "spitzhacke", "hammer", "bohrer" } do
+		if not self:has(id) then
+			return id
+		end
+	end
+	return nil
 end
 function G:checkGoals()
 	local gone = if self.earth > 1 or self.empty then 1 else 1 - self:share()
 	for _, z in C.GOALS do
-		if not self.marks[z.id] and ((z.at and gone >= z.at) or (z.id == "z_fabrik" and self.marks.fabrik_geld)) then
+		if not self.marks[z.id] and ((z.at and gone >= z.at) or (z.mark and self.marks[z.mark])) then
 			self:mark(z.id)
 			self:say("ziel", z.id, self:gift(z))
 		end
@@ -522,18 +670,24 @@ function G:unlock(id: string): boolean
 	self.money -= C.tech[id].cost
 	self.tech[id] = true
 	self:mark("tech_" .. id)
+	if C.tech[id].kind == "buy" then -- man hat es sofort in der Hand
+		self.own[id] = math.max(1, self.own[id] or 0)
+		if id == "boeller" then
+			self.booms += C.BOOM.count
+		end
+	end
 	self:say("tech_" .. C.tech[id].kind, id)
 	return true
 end
 
 function G:shopPrice(id: string): number
 	local s = C.shop[id]
-	return math.round(s.price * self:discount() * (if s.max then 1.5 ^ (self.own[id] or 0) else 1))
+	return math.round(s.price * self:discount() * (if s.max then (s.grow or 1.5) ^ (self.own[id] or 0) else 1))
 end
 
 function G:canBuy(id: string): boolean
 	local s = C.shop[id]
-	if not s or not self.tech[s.after or id] then
+	if not s or not (s.frei or self.tech[s.after or id]) then
 		return false
 	elseif s.again then
 		return self:has(s.after)
@@ -550,9 +704,6 @@ function G:buy(id: string): boolean
 		self.booms += C.BOOM.count
 	else
 		self.own[id] = (self.own[id] or 0) + 1
-		if id == "boeller" then
-			self.booms += C.BOOM.count
-		end
 	end
 	self:mark("kauf_" .. id)
 	self:say("gekauft", id)
@@ -566,7 +717,7 @@ end
 
 function G:upgrade(id: string): boolean
 	local u = C.up[id]
-	if not u or not self.tech[u.tech] or (self.ups[id] or 0) >= u.max or self.money + 0.001 < self:upPrice(id) then
+	if not u or (u.tech and not self.tech[u.tech]) or (self.ups[id] or 0) >= u.max or self.money + 0.001 < self:upPrice(id) then
 		return false
 	end
 	self.money -= self:upPrice(id)
@@ -618,36 +769,30 @@ function G:turnCrank(): boolean
 end
 
 -- ---------- Boeller ----------
-function G:boom(c: number): boolean
+function G:boom(c: number): (boolean, any)
 	if self.booms < 1 or not self.depth[c] then
 		return false
 	end
 	self.booms -= 1
 	local got = {}
 	local i0, k0 = G.at(c)
-	local r = C.BOOM.wide
+	local mega = if self:has("superboeller") then C.BOOM.mega else 1
+	local r = math.floor(C.BOOM.wide * mega)
 	for i = i0 - r, i0 + r do
 		for k = k0 - r, k0 + r do
 			local far = math.sqrt((i - i0) ^ 2 + (k - k0) ^ 2)
-			if far <= r + 0.3 and i >= 1 and i <= MAX and k > -MAX // 2 and k <= MAX // 2 then
+			if far <= r + 0.3 and i >= 1 and i <= MAX and k > -MAX // 2 and k <= MAX // 2 and self.depth[G.cell(i, k)] then
 				local n = G.cell(i, k)
 				local l = self:layer(self.depth[n] or C.DEPTH)
-				self:take(n, C.BOOM.deep * (1 - far / (r + 1.5)) * (if l then l.kg * self.dense else 0), 3, got)
+				self:take(n, C.BOOM.deep * mega * (1 - far / (r + 1.5)) * (if l then l.kg * self.dense else 0), 3, got)
 				if self.nodes[n] and self:open(self.nodes[n]) then
 					self:mine(n, C.BOOM.ore, got)
 				end
 			end
 		end
 	end
-	local v = 0
-	for m, n in got do -- was der Boeller loest, faengt die Station auf und verkauft es
-		v += self:sell(m, n)
-	end
 	self:afterDig()
-	if v > 0 then
-		self:say("boom", math.floor(v))
-	end
-	return true
+	return true, got -- was er loest, bleibt als Kapseln im Loch liegen
 end
 
 -- ---------- Ablauf ----------
@@ -669,6 +814,7 @@ function G:nextEarth(players: number)
 	self.earth += 1
 	self:density()
 	self.depth, self.block, self.nodes, self.woods = {}, {}, {}, {}
+	self.chests, self.looted, self.cells = {}, {}, {}
 	self.side, self.total, self.left, self.empty = 0, 0, 0, false
 	for _, x in self.factory.b do
 		if x.phase then
@@ -694,8 +840,12 @@ function G:save(): any
 			table.insert(nodes, { id, math.round(n.kg * 10) / 10 })
 		end
 	end
+	local looted = {}
+	for c in self.looted do
+		table.insert(looted, c)
+	end
 	return {
-		v = 2, left = self:share(), diff = self.diff, boost = math.floor(self.boost), paid = self.paid, finish = self.finish, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
+		v = 3, looted = looted, left = self:share(), diff = self.diff, boost = math.floor(self.boost), paid = self.paid, finish = self.finish, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
 		side = self.side, depth = table.concat(d), nodes = nodes, tech = self.tech, own = self.own, ups = self.ups, booms = self.booms, part = self.part, partDone = self.partDone,
 		house = self.house, hooks = self.hooks, crank = self.crank, factory = self.factory:save(), marks = self.marks,
 	}
@@ -715,6 +865,14 @@ function G.load(s: any): any
 				box[id] = nil
 			end
 		end
+	end
+	for _, t in C.TECH do -- frueher musste man nach dem Freischalten noch kaufen
+		if t.kind == "buy" and g.tech[t.id] and not g.own[t.id] then
+			g.own[t.id] = 1
+		end
+	end
+	for _, c in s.looted or {} do
+		g.looted[c] = true
 	end
 	for n, side in C.SIDE do
 		if side == s.side then

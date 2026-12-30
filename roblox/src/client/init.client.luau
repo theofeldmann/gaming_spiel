@@ -5,7 +5,6 @@ local RS = game:GetService("ReplicatedStorage")
 local Run = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
 local Actions = game:GetService("ContextActionService")
-local Tween = game:GetService("TweenService")
 local C = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local G = require(RS.Shared.Game)
 local X = require(RS.Shared.Texts)
@@ -20,6 +19,8 @@ local Bau = require(script.Bau)
 local Story = require(script.Story)
 local Pods = require(script.Kapseln)
 local Lobby = require(script.Lobby)
+local A = require(script.Graben)
+local Tutor = require(script.Tutor)
 
 local st, car, room, carry = nil, nil, 12, {}
 local digging, digButton, looking = false, false, false
@@ -30,6 +31,10 @@ local function chat(v)
 		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, v)
 	end)
 end
+pcall(function() -- das Handy bleibt quer
+	me:WaitForChild("PlayerGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+end)
+B.weak = U.touch
 pcall(function()
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
@@ -61,6 +66,9 @@ end)
 U.inLobby = true
 U.buildHud()
 Bau.setup(net, function()
+	return st
+end)
+Tutor.setup(net, function()
 	return st
 end)
 
@@ -131,7 +139,7 @@ spot(C.SPOT.station, "e_build", "w_station", function()
 end)
 for id, name in { dinge = "w_dinge", maschinen = "w_roboter", figur = "w_figur" } do -- die drei Laeden
 	spot({ C.SPOT[id][1], C.SPOT[id][2] + 6 }, "e_shop", name, function()
-		U.open(if id == "figur" then "up" else id, st, net, id == "figur")
+		U.open("up", st, net, id)
 	end)
 end
 local function high(x, z, y) -- Punkt in der Lobby
@@ -229,35 +237,55 @@ end
 -- ---------- Graben ----------
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
-local function reach()
-	return if car then C.CAR[car].reach else C.REACH + (st and (st.ups.arm or 0) * C.up.arm.step or 0)
+local function own() -- dieselben Regeln wie auf dem Server
+	return setmetatable({ own = st.own, ups = st.ups, tech = st.tech, booms = st.booms }, G)
 end
-local function target(byButton)
-	local r = root()
+local function mine()
+	return if U.bonus.pass.p_stern then { sternenspaten = true } else nil
+end
+local function reach()
+	return if car then C.CAR[car].reach else C.REACH + (st and (st.ups.arm or 0) * C.up.arm.step or 0) + (if U.slot == "laser" then C.tool.laser.far else 0)
+end
+-- Was liegt vor der Figur oder unter dem Finger?  at = Punkt auf dem Bildschirm, nil = vor der Figur
+local function target(at)
+	local r, h = root(), hum()
 	if not r then
 		return nil
 	end
-	local skip = { cars, workspace:FindFirstChild("Kisten") }
+	local skip = { cars, workspace:FindFirstChild("Kisten"), workspace:FindFirstChild("Kapseln") }
 	for _, p in Players:GetPlayers() do
 		table.insert(skip, p.Character)
 	end
 	ray.FilterDescendantsInstances = skip
-	local h = hum()
 	local feet = r.Position - Vector3.new(0, (h and h.HipHeight or 2) + 1, 0)
 	local far = reach()
 	local hit
-	if byButton then
-		local d = r.CFrame.LookVector
-		hit = workspace:Raycast(r.Position + d * (far * 0.45) + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), ray)
+	if not at then
+		local d = r.CFrame.LookVector * Vector3.new(1, 0, 1)
+		d = if d.Magnitude > 0.1 then d.Unit else Vector3.xAxis
+		if st and own():oreTool(car, mine(), U.slot) then -- eine Ader in der Naehe geht vor, dann muss man nicht genau zielen
+			local best, near = nil, math.min(far, if car then far else 13)
+			for id, o in B.nodes do
+				local v = o.m:GetPivot().Position - feet
+				local flat = v * Vector3.new(1, 0, 1)
+				if flat.Magnitude < near and math.abs(v.Y) < 16 and (flat.Magnitude < 4 or flat.Unit:Dot(d) > 0.35) then
+					best, near = id, flat.Magnitude
+				end
+			end
+			if best then
+				return B.nodes[best].m:GetPivot().Position + Vector3.new(0, 1, 0), Vector3.yAxis, best
+			end
+		end
+		local out = if car then far * 0.55 else math.min(far * 0.45, 7)
+		hit = workspace:Raycast(feet + d * out + Vector3.new(0, 16, 0), Vector3.new(0, -90, 0), ray)
 	else
-		local m = Input:GetMouseLocation()
-		local c = workspace.CurrentCamera:ViewportPointToRay(m.X, m.Y)
-		hit = workspace:Raycast(c.Origin, c.Direction * 600, ray)
+		local c = workspace.CurrentCamera:ViewportPointToRay(at.X, at.Y)
+		hit = workspace:Raycast(c.Origin, c.Direction * 700, ray)
 		if hit and (hit.Position - feet).Magnitude > far then
 			-- zu weit weg: in dieser Richtung so weit wie moeglich graben
 			local d = (hit.Position - feet) * Vector3.new(1, 0, 1)
 			if d.Magnitude > 0.1 then
-				hit = workspace:Raycast(feet + d.Unit * far * 0.75 + Vector3.new(0, 14, 0), Vector3.new(0, -80, 0), ray)
+				hit = workspace:Raycast(feet + d.Unit * far * 0.75 + Vector3.new(0, 16, 0), Vector3.new(0, -100, 0), ray)
 			end
 		end
 	end
@@ -267,35 +295,63 @@ local function target(byButton)
 	local ore = hit.Instance:GetAttribute("Ader")
 	if ore then
 		local x, z = G.pos(ore)
-		return Vector3.new(x, hit.Position.Y, z), B.nodes[ore] and B.nodes[ore].mat
+		return Vector3.new(x, hit.Position.Y, z), Vector3.yAxis, ore
 	end
-	return hit.Position - hit.Normal * 0.6, nil
+	return hit.Position, hit.Normal, nil
 end
-local nextDig, nextHint = 0, 0
-local function matAt(p)
-	local y = -p.Y
-	for _, l in C.LAYERS do
-		if y < l.to then
-			return l.mat
+local NEED = { nil, "spaten", "spitzhacke", "bohrer" }
+-- Alles, was man ueber diese Stelle wissen muss: Zustand (ja, zu, voll), Text, Werkzeug, Material
+local function look(at)
+	if not st then
+		return nil
+	end
+	local p, n, ore = target(at)
+	if not p then
+		return nil
+	end
+	local c = G.cellAt(p.X - n.X * 0.6, p.Z - n.Z * 0.6)
+	if not c then
+		return nil
+	end
+	local x, z = G.pos(c)
+	if not G.land(B.side, x, z) then
+		return nil
+	end
+	local o = own()
+	local e = { p = Vector3.new(x, p.Y, z), n = n, ore = ore, at = p, state = "ja" }
+	if not car and U.slot == "boeller" then
+		e.state, e.text, e.radius = "boeller", X.t("m_boeller"), C.BOOM.wide * C.CELL * (if st.own.superboeller then C.BOOM.mega else 1)
+		return e
+	end
+	e.fresh = false
+	if ore then
+		e.tool, e.mat = o:oreTool(car, mine(), U.slot), B.nodes[ore] and B.nodes[ore].mat or "kohle"
+		e.radius = 3.4
+		if not e.tool then
+			e.state, e.text = "zu", X.t("m_zu", "spitzhacke")
+		end
+	else
+		local d = math.max(0, G.top(B.side, x, z) - B.floor(x, z))
+		local l = o:layer(d + 0.05)
+		if not l then
+			return nil
+		end
+		e.fresh, e.mat = d < 0.3, l.mat
+		e.tool = o:digWith(l.tier, car, mine(), U.slot)
+		local wide = if e.tool then e.tool.wide + (if e.tool.id == "loeffel" then 0 else (st.ups.breite or 0)) else 0
+		e.radius = (wide + 0.6) * C.CELL
+		if not e.tool then
+			e.state, e.text = "zu", X.t("m_zu", NEED[l.tier] or "bagger")
 		end
 	end
-	return "tief"
-end
-local shoulder
-local function swing(ch)
-	-- Arm schwingen, im Bagger den Ausleger
-	local arm = ch:FindFirstChild("RightUpperArm")
-	local j = arm and arm:FindFirstChild("RightShoulder")
-	if j and j:IsA("Motor6D") then
-		shoulder = shoulder or {}
-		local base = shoulder[j] or j.C0
-		shoulder[j] = base
-		j.C0 = base * CFrame.Angles(1.7, 0, 0)
-		Tween:Create(j, TweenInfo.new(0.16, Enum.EasingStyle.Back), { C0 = base * CFrame.Angles(0.5, 0, 0) }):Play()
+	if e.state == "ja" and U.full then
+		e.state, e.text = "voll", X.t("m_voll")
 	end
+	return e
 end
+local nextDig, nextHint = 0, 0
 local armSpin = {}
-local ARMS = { minibagger = "minibagger_arm", bagger = "bagger_arm", schaufelrad = "schaufelrad_dreh" }
+local ARMS = { minibagger = "minibagger_arm", bagger = "bagger_arm", schaufelrad = "schaufelrad_dreh", titan = "titan_arm" }
 local function moveArms(dt)
 	for _, p in Players:GetPlayers() do
 		local ch = p.Character
@@ -335,41 +391,85 @@ local function moveArms(dt)
 		end
 	end
 end
+local function busy()
+	return not st or Bau.on or Story.on or U.isOpen() or looking or U.inLobby
+end
+local function throw(e)
+	if st.booms < 1 then
+		if os.clock() > nextHint then
+			nextHint = os.clock() + 3
+			U.toast(X.t("keine_boeller"), U.COL.red)
+			Ton.play("nein")
+		end
+		return
+	end
+	nextDig = os.clock() + 0.75
+	A.strike(me.Character, "boeller", 0.6)
+	local p = e.at
+	task.delay(0.25, function()
+		net:FireServer("boeller", p)
+		Ton.play("wurf")
+	end)
+end
+local tapAt -- hierhin hat jemand mit dem Finger getippt
 local function dig()
-	if not (digging or digButton) or not st or Bau.on or Story.on or U.isOpen() or os.clock() < nextDig then
+	if not (digging or digButton or tapAt) or busy() or os.clock() < nextDig then
 		return
 	end
-	local p, ore = target(digButton)
-	if not p then
-		return
-	end
-	if p.X > 0.4 then -- fester Boden bei der Zentrale
+	local at = tapAt or (if digButton then nil else Input:GetMouseLocation())
+	tapAt = nil
+	local e = look(at)
+	if not e then
 		if os.clock() > nextHint then
 			nextHint = os.clock() + 6
 			U.toast(X.t("nicht_hier"))
 		end
 		return
 	end
-	local c = G.cellAt(p.X, p.Z)
-	if not c then
+	if e.state == "boeller" then
+		return throw(e)
+	end
+	local time = if e.tool then own():toolTime(e.tool) / (if U.bonus.pass.p_tempo then 2 else 1) else 0.6
+	nextDig = os.clock() + time
+	if not e.tool then
+		Ton.play("nein")
+		net:FireServer("graben", e.p)
 		return
 	end
-	-- gleiche Rechnung wie auf dem Server, nur fuer das Tempo
-	local own = setmetatable({ own = st.own, ups = st.ups, tech = st.tech }, G)
-	local l = nil
-	for _, e in C.LAYERS do
-		if -p.Y < e.to then
-			l = e
-			break
+	local id = e.tool.id
+	if not car then
+		A.strike(me.Character, id, time)
+	end
+	local style = A.style(id)
+	task.delay(time * (if car then 0.25 else A.HIT[style] or 0.3), function() -- erst wenn das Werkzeug den Boden trifft
+		net:FireServer("graben", e.p)
+		B.dig(e.at + Vector3.new(0, 0.6, 0), e.mat, if car then 14 elseif style == "bohren" or style == "laser" then 3 else 6, e.fresh)
+		if style == "laser" and not car then
+			A.beam(me.Character, e.at)
+		end
+		Ton.dig(e.mat, style == "bohren" or style == "laser")
+		if car then
+			A.kick(if car == "titan" then 0.8 else 0.35)
+		elseif style == "hacke" or style == "schaufel" then
+			A.kick(0.12)
+		end
+	end)
+end
+-- Kreis am Boden: gruen = das kannst du abbauen, rot = dafuer fehlt ein Werkzeug
+local tMark, marked = 0, nil
+local function mark(dt)
+	tMark += dt
+	if tMark > (if U.touch then 0.08 else 0.05) then
+		tMark = 0
+		marked = nil
+		if not busy() and not (Tutor.on and U.isOpen()) then
+			marked = look(if U.touch or digButton then nil else Input:GetMouseLocation())
 		end
 	end
-	local tool = if ore then own:oreTool(car) else (own:digWith(l and l.tier or 1, car))
-	nextDig = os.clock() + (if tool then own:toolTime(tool) else 0.5)
-	net:FireServer("graben", p)
-	if tool then
-		local mat = ore or matAt(p)
-		B.dig(p + Vector3.new(0, 0.8, 0), mat, if car then 12 else 4)
-		Ton.play(if ore or mat == "stein" or mat == "tief" then "stein" else "stich")
+	if marked then
+		A.mark(marked.at, marked.n, marked.radius, marked.state, marked.text)
+	else
+		A.mark(nil)
 	end
 end
 
@@ -377,6 +477,15 @@ end
 local fuel, tank = 0, 1
 local function fly(dt)
 	local h, r = hum(), root()
+	if h and r and car == "titan" then -- der Riesenroboter fliegt, so lange man will
+		local vel = r.AssemblyLinearVelocity
+		if h.Jump then
+			r.AssemblyLinearVelocity = Vector3.new(vel.X, math.min(52, vel.Y + 320 * dt), vel.Z)
+		elseif h.FloorMaterial == Enum.Material.Air and vel.Y < -22 then
+			r.AssemblyLinearVelocity = Vector3.new(vel.X, -22, vel.Z)
+		end
+		return U.fuel(1)
+	end
 	if not h or not r or not st or not st.own.rakete or car then
 		return U.fuel(1)
 	end
@@ -396,7 +505,7 @@ local function fly(dt)
 end
 
 -- ---------- Tasten ----------
-local function openWindow(which)
+local function openWindow(which, part)
 	if Story.on or (not st and which ~= "robux" and which ~= "bonus" and which ~= "set") then
 		return
 	end
@@ -407,18 +516,23 @@ local function openWindow(which)
 		U.close()
 		U.tab = nil
 	else
-		U.open(which, st, net, false)
+		U.open(which, st, net, part)
 		U.tab = which
 	end
 end
-local function boom()
-	local p = target(U.touch)
-	if p and st and not Bau.on then
-		net:FireServer("boeller", p)
+local function slot(id)
+	if st and U.slot ~= id then
+		U.slot = id
+		net:FireServer("slot", id)
+		U.slots(st, car, mine())
+		if U.padText then
+			U.padText()
+		end
+		Ton.play("klick")
 	end
 end
 local KEYS = {
-	L = function() openWindow(U.shopTab(st)) end,
+	L = function() openWindow("up", "dinge") end,
 	K = function() openWindow("tree") end,
 	U = function() openWindow("up") end,
 	B = function()
@@ -443,7 +557,11 @@ local KEYS = {
 			net:FireServer("aussteigen")
 		end
 	end,
-	G = function() boom() end,
+	G = function()
+		if st and table.find(U.list or {}, "boeller") then
+			slot("boeller")
+		end
+	end,
 	T = function() -- Testgeld, nur in Roblox Studio
 		if Run:IsStudio() then
 			net:FireServer("testgeld")
@@ -482,7 +600,8 @@ U.run = { -- die Knoepfe links
 	robux = function() openWindow("robux") end,
 	bonus = function() openWindow("bonus") end,
 	set = function() openWindow("set") end,
-	up = KEYS.U, tree = KEYS.K, build = KEYS.B, home = KEYS.Q, leave = KEYS.F, boom = KEYS.G,
+	look = KEYS.M, slot = slot,
+	up = KEYS.U, tree = KEYS.K, build = KEYS.B, home = KEYS.Q, leave = KEYS.F,
 	place = function(id) -- aus dem Maschinen-Laden direkt in den Baumodus
 		U.close()
 		if car then
@@ -502,6 +621,8 @@ Input.InputBegan:Connect(function(i, used)
 	if i.KeyCode == Enum.KeyCode.ButtonR2 then
 		digButton = true
 		return
+	elseif st and (i.KeyCode == Enum.KeyCode.ButtonR1 or i.KeyCode == Enum.KeyCode.ButtonL1) then
+		return U.nextSlot(if i.KeyCode == Enum.KeyCode.ButtonR1 then 1 else -1)
 	end
 	if used or not st then
 		return
@@ -514,6 +635,10 @@ Input.InputBegan:Connect(function(i, used)
 		end
 	elseif i.UserInputType == Enum.UserInputType.Keyboard then
 		local f = KEYS[i.KeyCode.Name]
+		local nr = i.KeyCode.Value - Enum.KeyCode.One.Value + 1
+		if nr >= 1 and nr <= 9 and U.list and U.list[nr] and not car then
+			slot(U.list[nr])
+		end
 		if f and not (looking and i.KeyCode ~= Enum.KeyCode.M) then
 			f()
 		end
@@ -534,22 +659,65 @@ Input.InputChanged:Connect(function(i, used)
 		end
 	end
 end)
-Input.TouchTapInWorld:Connect(function(pos, used)
-	if Bau.on and not used then
-		local inset = game:GetService("GuiService"):GetGuiInset()
-		Bau.press(pos + inset)
-		Bau.release()
+-- Finger: im Baumodus zieht einer Baender (oder schiebt das Bild), zwei schieben immer. Beim Graben genuegt ein Tipp auf die Erde.
+local fingers, count, first = {}, 0, nil
+local function onScreen(i)
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	return Vector2.new(i.Position.X, i.Position.Y) + inset
+end
+Input.TouchStarted:Connect(function(i, used)
+	if used then
+		return
+	end
+	fingers[i], count = onScreen(i), count + 1
+	if Bau.on then
+		if count == 1 then
+			first = i
+			if Bau.drags() then
+				Bau.press(fingers[i])
+			end
+		else
+			Bau.cancel()
+		end
 	end
 end)
-local panFrom
-Input.TouchPan:Connect(function(_, all, _, phase, used)
-	if Bau.on and not used then
-		if phase == Enum.UserInputState.Begin then
-			panFrom = all
-		elseif panFrom then
-			Bau.pan(all - panFrom)
-			panFrom = all
+Input.TouchMoved:Connect(function(i)
+	local old = fingers[i]
+	if not old then
+		return
+	end
+	local now = onScreen(i)
+	fingers[i] = now
+	if Bau.on then
+		Bau.finger = if i == first then now else Bau.finger
+		if count > 1 or not Bau.drags() then
+			Bau.pan((now - old) / count)
 		end
+	end
+end)
+Input.TouchEnded:Connect(function(i)
+	if fingers[i] then
+		fingers[i], count = nil, math.max(0, count - 1)
+		if i == first then
+			first = nil
+			if Bau.on then
+				Bau.release()
+			end
+		end
+	end
+end)
+Input.TouchTapInWorld:Connect(function(pos, used)
+	if used then
+		return
+	end
+	local at = pos + game:GetService("GuiService"):GetGuiInset()
+	if Bau.on then
+		if not Bau.drags() then
+			Bau.press(at)
+			Bau.release()
+		end
+	elseif st and not Story.on and not car then
+		tapAt = at
 	end
 end)
 Input.TouchPinch:Connect(function(_, _, speed)
@@ -558,28 +726,49 @@ Input.TouchPinch:Connect(function(_, _, speed)
 	end
 end)
 
--- Grabeknopf fuer Handy und Tablet, der Rest steht links
+-- Grabeknopf fuer den rechten Daumen, links neben dem Sprungknopf
 local function pad()
 	if U.pad then
 		U.pad:Destroy()
-		U.pad = nil
+		U.pad, U.padText = nil, nil
 	end
+	digButton = false
 	if not U.touch or U.inLobby then
 		return
 	end
-	local d = U.make("TextButton", U.gui, { Name = "Graben", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -230, 1, -40), Size = UDim2.fromOffset(150, 150), BackgroundColor3 = U.COL.violet, BackgroundTransparency = 0.15, Text = X.t("b_dig"), TextSize = 28, Font = Enum.Font.BuilderSansExtraBold, TextColor3 = U.COL.text })
+	local size = math.clamp(92 / U.k, 104, 150)
+	local d = U.make("TextButton", U.gui, { Name = "Graben", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -U.jumpX - 6, 1, -10), Size = UDim2.fromOffset(size, size), BackgroundColor3 = U.COL.violet, BackgroundTransparency = 0.12, Text = "", AutoButtonColor = false })
 	U.make("UICorner", d, { CornerRadius = UDim.new(0.5, 0) })
-	d.InputBegan:Connect(function()
-		digButton = true
+	U.edge(d, Color3.fromHex("f3dcff"), 3, 0.2)
+	local icon = U.make("TextLabel", d, { Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.48), BackgroundTransparency = 1, TextScaled = true, Text = "" })
+	local l = U.make("TextLabel", d, { Position = UDim2.fromScale(0.08, 0.58), Size = UDim2.fromScale(0.84, 0.26), BackgroundTransparency = 1, TextScaled = true, Font = Enum.Font.BuilderSansExtraBold, TextColor3 = U.COL.text, Text = "" })
+	U.padText = function()
+		local b = U.slot == "boeller" and not car
+		icon.Text, l.Text = if b then "🧨" else "⛏️", X.t(if b then "b_throw" else "b_dig")
+		d.BackgroundColor3 = if b then Color3.fromHex("d9622b") else U.COL.violet
+	end
+	U.padText()
+	local held
+	d.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			held, digButton = i, true
+			d.Size = UDim2.fromOffset(size * 0.92, size * 0.92)
+		end
 	end)
-	d.InputEnded:Connect(function()
-		digButton = false
+	Input.InputEnded:Connect(function(i) -- auch wenn der Daumen vom Knopf gerutscht ist
+		if i == held then
+			held, digButton = nil, false
+			if d.Parent then
+				d.Size = UDim2.fromOffset(size, size)
+			end
+		end
 	end)
 	U.pad = d
 end
 pad()
 
 local function story(after)
+	Tutor.closeTalk()
 	if Bau.on then
 		Bau.toggle(false)
 	end
@@ -600,6 +789,20 @@ end
 U.onStory = function()
 	story()
 end
+U.onTutor = function()
+	if st then
+		Tutor.start()
+	end
+end
+B.onTalk = function()
+	if st and not Bau.on then
+		U.close()
+		Tutor.talk()
+	end
+end
+U.onHud = function()
+	Tutor.redraw()
+end
 U.onLanguage = function()
 	U.buildHud()
 	B.language()
@@ -609,7 +812,7 @@ U.onLanguage = function()
 		o.signKey = "neu"
 	end
 	if st then
-		U.state(st, car)
+		U.state(st, car, mine())
 		U.load(carry, room)
 		U.keys(mode(), st)
 	end
@@ -617,6 +820,11 @@ U.onLanguage = function()
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	U.fit()
+	U.slotFor = nil
+	if st then
+		U.slots(st, car, mine())
+	end
+	pad()
 	U.refresh(true)
 	Bau.bar()
 	if Lobby.on then
@@ -631,9 +839,10 @@ function on.stand(s)
 	local first = not st
 	local old = st
 	st = s
-	st.empty = s.empty
+	B.side = s.side
+	A.autos = s.own.autospaten or 0
 	B.beltSpeed = C.BELT * (1 + (s.ups.bandtempo or 0) * C.up.bandtempo.step)
-	U.state(s, car)
+	U.state(s, car, mine())
 	U.keys(mode(), s)
 	U.refresh(false, s)
 	B.station(s.part)
@@ -648,6 +857,9 @@ function on.stand(s)
 	end
 	if first then
 		U.load(carry, room)
+		if U.padText then
+			U.padText()
+		end
 	end
 	if old and old.tech ~= s.tech and Bau.on then
 		local a, b = 0, 0
@@ -665,8 +877,12 @@ function on.ladung(c, r, id)
 	U.load(c, r)
 	if st and was ~= car then
 		U.keys(mode(), st)
-		me.CameraMinZoomDistance = if car == "schaufelrad" then 40 elseif car then 22 else 8
-		me.CameraMaxZoomDistance = if car then 90 else 60
+		U.slots(st, car, mine())
+		if U.padText then
+			U.padText()
+		end
+		me.CameraMinZoomDistance = if car == "titan" then 60 elseif car == "schaufelrad" then 40 elseif car then 22 else 8
+		me.CameraMaxZoomDistance = if car == "titan" then 140 elseif car then 90 else 60
 	end
 end
 function on.fabrik(list)
@@ -693,6 +909,9 @@ on.platz = Lobby.pad
 on.rang = Lobby.ranks
 function on.bonus(b)
 	U.bonus = b
+	if st then
+		U.slots(st, car, mine())
+	end
 	U.menuFor = nil
 	U.menu(st, car)
 	U.refresh(true)
@@ -711,6 +930,9 @@ function on.lobby(info, ranks) -- im Treffpunkt angekommen
 	U.winOff()
 	U.forget()
 	Pods.clear()
+	A.reset()
+	Tutor.on = false
+	Tutor.closeTalk()
 	B.reset()
 	B.layout({}, net, function() end)
 	U.inLobby = true
@@ -734,8 +956,43 @@ function on.lobby(info, ranks) -- im Treffpunkt angekommen
 		U.toast(X.t("save_" .. info.saves), U.COL.money)
 	end
 end
-on.adern = B.ores
+function on.adern(n, w, c)
+	B.ores(n, w)
+	A.chests(c, net)
+end
+on.beute, on.auto, on.drohne, on.kompass = A.loot, A.auto, A.drone, A.compass
+function on.kasse(v, small)
+	U.cash(v, small)
+	Tutor.sold()
+end
+function on.slot(id)
+	U.slot = id
+	if st then
+		U.slots(st, car, mine())
+	end
+	if U.padText then
+		U.padText()
+	end
+end
+on.neu_da = U.news
+function on.truhe_auf(pos, kind, v, rows, who)
+	A.opened(pos, kind, v, rows)
+	U.cash(v)
+	if who ~= me.Name then
+		U.toast(X.t("truhe_da", who), U.COL.money)
+	end
+end
+local CASH = { ziel = true, kauf_da = true, tag_da = true, haus_weg = true }
 function on.sag(key, a, ...)
+	if key == "verkauft" or key == "tech_buy" or key == "gekauft" and C.shop[a] and not C.shop[a].again then
+		return -- dafuer gibt es die Muenzen und das grosse Bild
+	end
+	if CASH[key] then
+		local v = if type(a) == "number" then a else (...)
+		if type(v) == "number" then
+			U.cash(v)
+		end
+	end
 	if key == "teil_fertig" then
 		a = "p_" .. a
 	elseif key == "zeit_da" then
@@ -755,6 +1012,7 @@ on.knall = B.bang
 on.haus_flug = B.houseFly
 function on.neue_erde()
 	Pods.clear()
+	A.reset()
 	B.reset()
 	U.winOff()
 	U.close()
@@ -775,10 +1033,14 @@ function on.hallo(h)
 	end
 	if h.seen then
 		hint()
+		if st and not st.marks.z_tutor and st.earned < 60 then
+			Tutor.start()
+		end
 	else
 		story(function()
 			net:FireServer("geschichte")
 			hint()
+			Tutor.start()
 		end)
 	end
 end
@@ -789,20 +1051,18 @@ net.OnClientEvent:Connect(function(what, ...)
 end)
 
 -- ---------- Jedes Bild ----------
-for _, p in Players:GetPlayers() do
+local function watch(p)
 	p:GetAttributeChangedSignal("Schlag"):Connect(function()
-		if p.Character then
-			swing(p.Character)
+		local id = p:GetAttribute("Geraet") or "spaten"
+		if p.Character and (p ~= me or id == "besen") and not (C.tool[id] and C.tool[id].car) then -- eigene Stiche laufen schon beim Druecken
+			A.strike(p.Character, id, if C.tool[id] then C.tool[id].time else 0.45)
 		end
 	end)
 end
-Players.PlayerAdded:Connect(function(p)
-	p:GetAttributeChangedSignal("Schlag"):Connect(function()
-		if p.Character then
-			swing(p.Character)
-		end
-	end)
-end)
+for _, p in Players:GetPlayers() do
+	watch(p)
+end
+Players.PlayerAdded:Connect(watch)
 local tCar, tLook = 0, 0
 Run.RenderStepped:Connect(function(dt)
 	B.step(dt)
@@ -810,7 +1070,8 @@ Run.RenderStepped:Connect(function(dt)
 	Pods.step(dt)
 	Lobby.step(dt)
 	U.step(dt)
-	Bau.step(dt, Input:GetMouseLocation())
+	Bau.step(dt, if U.touch then Bau.finger or Vector2.zero else Input:GetMouseLocation())
+	Tutor.step(dt)
 	if looking and not Bau.on and not Story.on then
 		tLook += dt
 		local r = root()
@@ -821,6 +1082,8 @@ Run.RenderStepped:Connect(function(dt)
 	moveArms(dt)
 	fly(dt)
 	dig()
+	mark(dt)
+	A.step(dt)
 	tCar += dt
 	if tCar > 0.3 then
 		tCar = 0
