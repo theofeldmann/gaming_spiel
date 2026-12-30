@@ -38,24 +38,25 @@ pcall(function()
 	local w = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
 	w.VerticalAlignment, w.HeightScale = Enum.VerticalAlignment.Bottom, 0.5
 end)
--- Roblox kennt zwei Arten von Licht. Mit der einfachen (schwache Geraete) waere alles grell, also dann dunkler stellen.
+-- Mit niedriger Grafikstufe rechnet Roblox ohne Schatten, dann waere dasselbe Licht grell. Handys und schwache
+-- Geraete bekommen deshalb dunklere Werte. Am PC startet Roblox niedrig und schaltet nach ein paar Sekunden hoch.
 task.spawn(function()
 	local L = game:GetService("Lighting")
+	local full = { Brightness = L.Brightness, ExposureCompensation = L.ExposureCompensation, Ambient = L.Ambient, OutdoorAmbient = L.OutdoorAmbient }
+	L.Brightness, L.ExposureCompensation = 2, -0.1
+	L.Ambient, L.OutdoorAmbient = Color3.new(0.27, 0.23, 0.42), Color3.new(0.36, 0.32, 0.55)
+	local weak = Input.TouchEnabled and not Input.MouseEnabled
 	pcall(function()
-		(L :: any).LightingStyle = (Enum :: any).LightingStyle.Realistic
+		local q = (UserSettings() :: any):GetService("UserGameSettings").SavedQualityLevel.Value
+		if q > 0 then -- von Hand eingestellt
+			weak = q <= 3
+		end
 	end)
-	local style = "?"
-	pcall(function()
-		style = (L :: any).LightingStyle.Name
-	end)
-	if style ~= "Realistic" then
-		L.Brightness, L.ExposureCompensation = 2, -0.1
-		L.Ambient, L.OutdoorAmbient = Color3.new(0.27, 0.23, 0.42), Color3.new(0.36, 0.32, 0.55)
+	if weak then
+		return
 	end
-	workspace:SetAttribute("Licht", style)
-	if Run:IsStudio() then
-		print("Licht: " .. style)
-	end
+	task.wait(9)
+	game:GetService("TweenService"):Create(L, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), full):Play()
 end)
 U.inLobby = true
 U.buildHud()
@@ -177,6 +178,9 @@ local function names()
 		local p = B.point(e[1][1], e[4] or 9, e[1][2])
 		p.Transparency = 1
 		local face = B.sign(p, X.t(e[2]), e[3], 2.4, if e[4] then 200 else 150)
+		if e[4] then -- von weitem wuerden sich die drei Schilder ueberdecken
+			face.MaxDistance = 44
+		end
 		if e[2] == "e_cars" then
 			carSign = face
 		end

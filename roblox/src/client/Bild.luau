@@ -341,7 +341,13 @@ function B.signs()
 			elseif robot and robot.state == "leer" then
 				key = "st_leer"
 			elseif o.id ~= "band" and (o.state == "stau" or (robot and robot.state == "stau")) then
-				key = "st_stau"
+				o.jam = o.jam or os.clock()
+				if os.clock() - o.jam > 8 then -- kurzes Warten auf den Platz am Band ist normal
+					key = "st_stau"
+				end
+			end
+			if key ~= "st_stau" and o.state ~= "stau" and not (robot and robot.state == "stau") then
+				o.jam = nil
 			end
 		end
 		if o.signKey ~= key then

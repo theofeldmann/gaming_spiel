@@ -41,7 +41,7 @@ function L.build()
 		Welt.part(Vector3.new(len, 0.6, 0.7), cf * CFrame.new(0, 0.2, R - 0.6), "a45cff", A.Neon, { CastShadow = false, CanCollide = false })
 		Welt.part(Vector3.new(len, 3.4, 0.3), cf * CFrame.new(0, 1.9, R - 1.2), "bfe8ff", A.Glass, { Transparency = 0.7, CastShadow = false })
 		Welt.part(Vector3.new(len, 60, 1), cf * CFrame.new(0, 30, R - 1.2), "ffffff", nil, { Transparency = 1, CanQuery = false })
-		if i % 5 == 0 then
+		if i % 5 == 2 then
 			local p = Welt.part(Vector3.new(0.8, 9, 0.8), cf * CFrame.new(0, 4.5, R - 2.4), "dcdde2", A.Metal)
 			local ball = Welt.part(Vector3.one * 2, cf * CFrame.new(0, 9.6, R - 2.4), "ffc27a", A.Neon, { Shape = Enum.PartType.Ball, CastShadow = false })
 			light(ball, "ffc27a", 38, 0.8)
