@@ -99,6 +99,7 @@ C.CHESTS = {
 	{ from = 14, to = 30, part = 0.32, pts = 2.5, mats = { eisen = 10, golderz = 8 } },
 	{ from = 30, to = 45, part = 0.18, pts = 6, mats = { gold = 15, diamant = 8, krone = 2 } },
 }
+C.RAIN = 2 -- Sorte der gekauften und geschenkten Truhen
 C.CHEST_SHARE = 0.007 -- so viele Felder haben eine Truhe
 C.CHEST_FIRST = { i = 5, k = 5, at = 0.7 } -- die erste liegt immer hier, dorthin fuehrt das Tutorial
 C.PACK = { base = 250, part = 0.02 } -- ein Punkt ist so viel Geld oder dieser Teil von allem, was ihr je verdient habt

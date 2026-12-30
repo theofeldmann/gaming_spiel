@@ -188,7 +188,7 @@ local function outfit(p)
 	end
 	if not g then -- in der Lobby ohne Ausruestung
 		hum.UseJumpPower, hum.JumpPower, hum.WalkSpeed = true, C.JUMP, 24
-		for _, n in { "Werkzeug", "Karre", "Rucksack" } do
+		for _, n in { "Werkzeug", "Karre", "Rucksack", "Beutesack" } do
 			if ch:FindFirstChild(n) then
 				ch[n]:Destroy()
 			end
@@ -218,6 +218,27 @@ local function outfit(p)
 	wear("Werkzeug", tool, hand, if tool == "boeller" then CFrame.new(0, -0.9, 0) elseif grip then grip.CFrame else CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0), not d.car)
 	wear("Karre", "karre", root, CFrame.new(-3.3, -3, 0.6) * CFrame.Angles(0, math.pi, 0), g:has("karre") and not d.car, 0.6) -- neben der Figur, damit sie nicht die Sicht versperrt
 	wear("Rucksack", "rucksack", ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso"), CFrame.new(0, 0.1, 0.95) * CFrame.Angles(0, math.pi, 0), g:has("rakete") and not d.car)
+	-- der Beutesack: ein praller Stoffsack auf dem Ruecken, bis der Raketenrucksack kommt
+	local back = ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")
+	local bag, want = ch:FindFirstChild("Beutesack"), g:has("sack") and not g:has("rakete") and not d.car
+	if bag and not want then
+		bag:Destroy()
+	elseif want and not bag and back then
+		local m = Instance.new("Model")
+		m.Name = "Beutesack"
+		for _, e in { { Vector3.new(1.9, 2, 1.5), Vector3.new(0, -0.25, 1.1), "b98a56", Enum.PartType.Ball }, { Vector3.new(0.7, 0.5, 0.7), Vector3.new(0, 0.75, 0.95), "a67a48" }, { Vector3.new(0.9, 0.18, 0.9), Vector3.new(0, 0.55, 0.95), "7b3fd0" } } do
+			local b = Instance.new("Part")
+			b.Size, b.Color, b.Material = e[1], Color3.fromHex(e[3]), Enum.Material.Fabric
+			b.Shape = e[4] or Enum.PartType.Block
+			b.CanCollide, b.CanTouch, b.CanQuery, b.Massless = false, false, false, true
+			b.CFrame = back.CFrame * CFrame.new(e[2])
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = back, b
+			w.Parent = b
+			b.Parent = m
+		end
+		m.Parent = ch
+	end
 end
 
 -- ---------- Fahrzeuge ----------
@@ -582,9 +603,40 @@ function act.aufwerten(p, _, t)
 		tell(p, "mk_fertig", g.factory.b[t].mk)
 	end
 end
-local function equip(id) -- Neues hat jeder sofort in der Hand
+local function hold(p, id) -- Geraet in die Hand, auch auf der Slot-Leiste
+	local d = P[p]
+	local list = g:slots(mine(d))
+	if not id then -- das Beste, was man hat
+		for _, s in list do
+			if s ~= "boeller" then
+				id = s
+			end
+		end
+	end
+	if table.find(list, id) then
+		d.tool, d.slot = id, id
+		net:FireClient(p, "slot", id)
+		outfit(p)
+	end
+end
+local function equip(id, who) -- Neues hat jeder sofort in der Hand
+	sendState() -- erst der neue Stand, sonst kennt die Slot-Leiste das Geraet noch nicht
+	if C.CAR[id] and who and not P[who].car then -- wer das Fahrzeug holt, sitzt gleich darin
+		for _, c in cars do
+			if c.id == id and not c.driver and who.Character then
+				parkCar(c, home(c))
+				who.Character:PivotTo(c.model:GetPivot() + Vector3.new(0, 6, 0))
+				task.defer(function()
+					if P[who] and g then
+						enterCar(who, c.model)
+					end
+				end)
+				break
+			end
+		end
+	end
 	for q, e in P do
-		if C.tool[id] and not C.tool[id].car then
+		if id == "boeller" or C.tool[id] and not C.tool[id].car then
 			e.tool, e.slot = id, id
 			net:FireClient(q, "slot", id)
 		end
@@ -595,17 +647,17 @@ local function equip(id) -- Neues hat jeder sofort in der Hand
 		end
 	end
 end
-function act.skill(_, _, id)
+function act.skill(p, _, id)
 	if g:unlock(id) and C.tech[id].kind == "buy" then
 		syncCars()
-		equip(id)
+		equip(id, p)
 	end
 end
-function act.kaufen(_, _, id)
+function act.kaufen(p, _, id)
 	if g:buy(id) then
 		syncCars()
 		if id ~= "nachschub" then
-			equip(id)
+			equip(id, p)
 		end
 		for q in P do
 			outfit(q)
@@ -686,12 +738,20 @@ function act.boeller(p, d, pos)
 	if not c or not g.depth[c] then
 		return
 	end
+	if d.slot ~= "boeller" or d.car then
+		return
+	end
 	if g.booms < 1 then
 		return tell(p, "keine_boeller")
 	end
+	g.booms -= 1 -- gezaehlt wird beim Werfen
 	d.boom = os.clock() + 1
+	local world = g
 	net:FireAllClients("wurf", p, pos)
 	task.delay(C.BOOM.fuse, function()
+		if g ~= world then -- inzwischen eine andere Welt
+			return
+		end
 		local done, got = g:boom(c)
 		if done then
 			net:FireAllClients("knall", pos, g:has("superboeller"))
@@ -736,8 +796,12 @@ local function swap(new)
 	seenF, seenN = -1, -1
 	for q, d in P do
 		d.carry, d.tool, d.slot = {}, nil, nil
-		outfit(q)
 		sendCarry(q)
+	end
+	Kasse.changed() -- die Paesse gelten auch in der neuen Welt
+	sendState()
+	for q in P do
+		hold(q)
 	end
 end
 function act.neu(p, d)
@@ -811,6 +875,12 @@ local function passes() -- ein Pass "Doppeltes Geld" hilft dem ganzen Team
 		end
 		any = any or d.pass.p_doppelt == true
 	end
+	for p, d in P do
+		if g and d.pass.p_stern and not d.star then
+			d.star = true
+			hold(p, "sternenspaten")
+		end
+	end
 	if g then
 		g.double = any
 		g.paid = g.paid or help
@@ -829,10 +899,14 @@ local function redeem(p)
 	if d and d.noSave and d.why ~= "studio" then
 		return -- wird nicht gespeichert, also bleibt das Postfach fuers naechste Mal zu
 	end
+	local before = g and g:nextTool()
 	if g and d and Kasse.redeem(p, g, function(...)
 		tell(p, ...)
 	end) then
 		syncCars()
+		if before and g:has(before) then
+			equip(before)
+		end
 		for q in P do
 			outfit(q)
 		end
@@ -966,6 +1040,7 @@ local function enter(p)
 	deep(p)
 	net:FireClient(p, "kapseln", Kapseln.all(), {}, {})
 	placeBody(p)
+	hold(p)
 	redeem(p)
 end
 -- Das Spiel beginnt: Stand des Anfuehrers laden oder eine neue Erde

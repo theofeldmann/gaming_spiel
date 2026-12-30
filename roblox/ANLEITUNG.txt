@@ -1,4 +1,4 @@
-STEAL THE EARTH FÜR ROBLOX (Fassung 3)
+STEAL THE EARTH FÜR ROBLOX (Fassung 4)
 ======================================
 
 SCHRITT 1: ÖFFNEN UND SPIELEN
@@ -8,20 +8,34 @@ SCHRITT 1: ÖFFNEN UND SPIELEN
 3. Stell dich auf einen der vier runden Startplätze, wähl Schwierigkeit und
    Spielerzahl und drück auf  Neue Erde klauen.
 4. Beenden mit Umschalt + F5.
+Als Handy testen: über dem Spielbild links auf das kleine Handy klicken, dort zum
+Beispiel iPhone wählen, dann F5. Der Daumenknopf unten links läuft.
 Nur in Studio: Taste T gibt dir 50.000 $ Testgeld, und im Shop steht überall
 "Testen (gratis)". Beides gibt es im veröffentlichten Spiel nicht.
 
 
-SO GEHT DAS SPIEL
-Graben: Linke Maustaste auf die Erde halten. Die Erde springt als Kapseln heraus.
-Fegen: Einfach über die Kapseln laufen, der Besen sammelt sie ein.
-Verkaufen: Kapseln zur gelben Verkaufsluke bringen.
-Links stehen die Knöpfe: Shop (Robux), Upgrades, Skilltree, Bauen, Belohnung,
-Zentrale und Menü. An der Basis stehen drei Läden: Gegenstände, Roboter und
-Maschinen, Charakter-Upgrades.
-Jetpack: im Skilltree freischalten, im Laden kaufen, in der Luft die Leertaste halten.
-Tasten: E benutzen, Q Zentrale, L Läden, K Skilltree, U Upgrades, B Bauen, G Böller,
-F Aussteigen, M Station ansehen, H zeigt die ganze Tastenliste.
+SO GEHT DAS SPIEL (am Handy)
+Nach der Geschichte führt dich ein Tutorial in 7 Schritten. Herr Krause am Fenster
+seines Hauses erklärt alles noch einmal: hingehen und auf Reden tippen.
+Graben: auf den Rasen gehen und den großen Knopf  Graben  halten. Er zielt selbst.
+Grüne Punkte = kannst du abbauen. Rote Punkte = zu hart, du brauchst ein besseres
+Werkzeug. Der Rasen verschwindet, die Erde darunter ist braun.
+Alles kommt direkt in den Rucksack. Erst wenn er voll ist, bleiben Kapseln liegen.
+Verkaufen: zur gelben Verkaufsluke gehen. "Zentrale" bringt dich sofort hin.
+Unten in der Mitte sind deine Slots: ein Slot je Gerät. Tipp einen an, dann hast du
+das Gerät in der Hand. Böller: Slot antippen, dann  Werfen . Die Beute bleibt im Loch.
+Oben rechts: Shop (Robux), Upgrades, Skilltree, Bauen, Zentrale, Belohnung,
+Station, Menü. Unter  Upgrades  steht alles auf einer Seite: Figur, Gegenstände,
+Maschinen und Fabrik.
+Skilltree: Feld antippen, dann der grüne Knopf. Was du freischaltest, hast du sofort.
+Nur Fabrikteile baust du danach selbst auf.
+Förderband: unter  Bauen  das Band antippen und mit dem Finger ziehen, so weit du
+willst. Der Preis steht dabei, bezahlt wird pro Meter. Zwei Finger schieben das Bild.
+Schatztruhen stecken in der Erde und geben Geld und Material.
+Ganz am Ende gibt es den Titan-Roboter mit Raketen unter den Füßen.
+
+Am PC: linke Maustaste gräbt, 1 bis 9 wählt den Slot, E benutzen, Q Zentrale,
+K Skilltree, U Upgrades, B Bauen, G Böller, F Aussteigen, H zeigt alle Tasten.
 Beim Bauen: R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten.
 
 
@@ -43,24 +57,33 @@ SCHRITT 3: ROBUX-SHOP EINSCHALTEN
 Solange du das nicht machst, ist der Shop im echten Spiel leer. Niemand kann
 aus Versehen etwas kaufen.
 1. Auf https://create.roblox.com dein Spiel öffnen, dann  Monetization.
-2. Unter  Passes  drei Pässe anlegen. Unter  Developer Products  fünf Produkte.
+2. Unter  Passes  neun Pässe anlegen. Unter  Developer Products  acht Produkte.
    Namen und Preise (du kannst sie ändern):
 
    PASSES (einmal kaufen, gilt für immer)
-     Doppeltes Geld ....... 249 Robux ... p_doppelt
-     Riesenbesen .......... 149 Robux ... p_besen
-     Meisterdieb ........... 99 Robux ... p_vip
+     Startpaket .......... 179 Robux ... p_start
+     Doppeltes Geld ...... 249 Robux ... p_doppelt
+     Auto-Verkauf ........ 249 Robux ... p_auto
+     Endlos-Rucksack ..... 129 Robux ... p_sack
+     Doppeltes Grabtempo . 119 Robux ... p_tempo
+     Sternenspaten sofort  199 Robux ... p_stern
+     Schatzkompass ........ 99 Robux ... p_kompass
+     Turbo-Motor .......... 99 Robux ... p_motor
+     Meisterdieb .......... 99 Robux ... p_vip
    DEVELOPER PRODUCTS (beliebig oft)
-     Geldbündel ............ 25 Robux ... k_geld1
-     Geldkoffer ............ 75 Robux ... k_geld2
-     Tresor voll Geld ..... 199 Robux ... k_geld3
-     30 Minuten doppelt .... 49 Robux ... k_boost
-     20 Böller ............. 19 Robux ... k_boeller
+     Nächstes Werkzeug ... 59 Robux ... k_werkzeug
+     5 Schatztruhen ...... 49 Robux ... k_schatz
+     Mini-Ufo ............ 79 Robux ... k_mini
+     Geldbündel .......... 29 Robux ... k_geld1
+     Geldkoffer .......... 99 Robux ... k_geld2
+     Tresor voll Geld .... 299 Robux ... k_geld3
+     30 Minuten doppelt .. 49 Robux ... k_boost
+     20 Böller ........... 19 Robux ... k_boeller
 
 3. Mit der Maus über das Bild gehen, auf ... klicken, dann  Copy Asset ID.
 4. In Studio rechts im Explorer:  ReplicatedStorage > Shared > Config  öffnen,
    nach  C.ROBUX  suchen und die Nummer bei  nr = 0  eintragen.
-   Oder schick mir die acht Nummern, dann trage ich sie ein.
+   Oder schick mir die 17 Nummern, dann trage ich sie ein.
 5. Noch einmal veröffentlichen.
 
 WAS DU VERDIENST

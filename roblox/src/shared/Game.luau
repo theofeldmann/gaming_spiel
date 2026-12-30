@@ -226,9 +226,13 @@ function G:rain(n: number): { number }
 		if #out < n and i < 30 and math.abs(k) < 16 and not self.chests[c] and not self.nodes[c] and not self.block[c] and self.depth[c] < C.DEPTH - 1 then
 			local d = self.depth[c]
 			self.looted[c] = nil
-			self:chest(c, if d > 30 then 3 elseif d > 14 then 2 else 1, d)
+			self:chest(c, C.RAIN, d) -- immer die gleiche Sorte: was man kauft, ist kein Zufall
+			self.chests[c].rain = true
 			table.insert(out, c)
 		end
+	end
+	if #out < n then -- kein Platz mehr: dafuer Geld
+		self:earn((n - #out) * self:pack(C.CHESTS[C.RAIN].pts))
 	end
 	self.nodeVersion += 1
 	return out
@@ -770,10 +774,9 @@ end
 
 -- ---------- Boeller ----------
 function G:boom(c: number): (boolean, any)
-	if self.booms < 1 or not self.depth[c] then
+	if not self.depth[c] then
 		return false
 	end
-	self.booms -= 1
 	local got = {}
 	local i0, k0 = G.at(c)
 	local mega = if self:has("superboeller") then C.BOOM.mega else 1
@@ -844,8 +847,14 @@ function G:save(): any
 	for c in self.looted do
 		table.insert(looted, c)
 	end
+	local rain = {} -- gekaufte und geschenkte Truhen, die noch offen herumstehen
+	for c, e in self.chests do
+		if e.rain then
+			table.insert(rain, { c, e.kind, e.at })
+		end
+	end
 	return {
-		v = 3, looted = looted, left = self:share(), diff = self.diff, boost = math.floor(self.boost), paid = self.paid, finish = self.finish, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
+		v = 3, looted = looted, rain = rain, left = self:share(), diff = self.diff, boost = math.floor(self.boost), paid = self.paid, finish = self.finish, run = self.run, owner = self.owner, seed = self.seed, time = math.floor(self.time), money = math.floor(self.money), earned = math.floor(self.earned), earth = self.earth,
 		side = self.side, depth = table.concat(d), nodes = nodes, tech = self.tech, own = self.own, ups = self.ups, booms = self.booms, part = self.part, partDone = self.partDone,
 		house = self.house, hooks = self.hooks, crank = self.crank, factory = self.factory:save(), marks = self.marks,
 	}
@@ -901,6 +910,11 @@ function G.load(s: any): any
 		if g.nodes[e[1]] then
 			g.nodes[e[1]].kg = e[2]
 		end
+	end
+	for _, e in s.rain or {} do
+		g.looted[e[1]] = nil
+		g:chest(e[1], e[2], e[3])
+		g.chests[e[1]].rain = true
 	end
 	g.factory:load(s.factory or {})
 	g.news = {}

@@ -347,10 +347,10 @@ function U.cash(v, small)
 		end
 	end
 	local l = label(gui, "+" .. X.num(v) .. " $", if small then 26 else 46, 0, 0, 500, 60, COL.money, BOLD, Enum.TextXAlignment.Center)
-	l.AnchorPoint, l.Position, l.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42), 26
+	l.AnchorPoint, l.Position, l.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.62), 26
 	make("UIStroke", l, { Thickness = 4, Color = hex("3a2500") })
 	pulse(l, 0.3)
-	Tween:Create(l, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 0.3) }):Play()
+	Tween:Create(l, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	task.delay(1.1, function()
 		l:Destroy()
 	end)

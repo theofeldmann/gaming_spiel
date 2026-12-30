@@ -51,7 +51,7 @@ else
 	ok("keine Lobby gebaut", not N.workspace.Welt:FindFirstChild("Meer"))
 	local receipt = N.D[N.services.MarketplaceService].props.ProcessReceipt; local m = g.money; receipt({ PlayerId = 1, ProductId = 555, PurchaseId = "y1" }); N.step(1 / 30, 30); ok("Kauf kommt im Spiel an", g.money >= m + 14 * 250 and g.paid)
 	-- Fahrzeug nach der Fahrt: Roblox bewegt beim Fahren nur die Teile, nicht den Bezugspunkt des Modells
-	g.money = 1e6; g.tech.minibagger = true; N.net.OnServerEvent:Fire(a, "kaufen", "minibagger"); N.step(1 / 30, 10)
+	g.money = 1e6; g.tech.minibagger = true; N.net.OnServerEvent:Fire(a, "kaufen", "minibagger"); N.step(1 / 30, 10); N.net.OnServerEvent:Fire(a, "aussteigen"); N.step(1 / 30, 10)
 	local car = N.workspace.Fahrzeuge:GetChildren()[1]; a.Character:PivotTo(CFrame.new(car:GetPivot().Position + V.new(0, 3, 4))); N.step(1 / 30, 5); N.net.OnServerEvent:Fire(a, "einsteigen", car); N.step(1 / 30, 10)
 	ok("im Fahrzeug", car.Parent == a.Character)
 	local away = CFrame.new(-50, 0, 30); for _, x in a.Character:GetDescendants() do if N.D[x].class:find("Part") then N.D[x].props.CFrame = away * N.D[x].props.CFrame end end
