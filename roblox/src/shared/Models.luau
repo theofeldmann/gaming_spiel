@@ -167,6 +167,7 @@ end
 -- An ein Koerperteil haengen. off = Lage des Modells, vom Koerperteil aus gesehen
 function M.weld(m, to: BasePart, off: CFrame)
 	m:PivotTo(to.CFrame * off)
+	m:SetAttribute("Halt", off)
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			local w = Instance.new("Weld")
@@ -178,7 +179,11 @@ function M.weld(m, to: BasePart, off: CFrame)
 		end
 	end
 end
-function M.unweld(m)
+function M.unweld(m, to: BasePart)
+	local off = m:GetAttribute("Halt")
+	if off then -- unterwegs sind nur die Teile mitgekommen, der Bezugspunkt des Modells steht noch beim Einsteigen
+		m.WorldPivot = to.CFrame * off
+	end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = true

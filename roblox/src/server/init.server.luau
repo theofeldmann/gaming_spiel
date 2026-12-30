@@ -172,7 +172,9 @@ end
 -- ---------- Fahrzeuge ----------
 local ARM = { minibagger = { "minibagger_arm", Vector3.new(1.27, 3.64, 1.45) }, bagger = { "bagger_arm", Vector3.new(2, 5.6, 2.4) }, schaufelrad = { "schaufelrad_dreh", Vector3.new(0, 9.1, 20.4) } }
 local function parkCar(c, cf)
+	c.arm.Parent = nil
 	c.model:PivotTo(cf)
+	c.arm.Parent = c.model
 	c.arm:PivotTo(cf * CFrame.new(ARM[c.id][2]))
 end
 local function home(c)
@@ -216,7 +218,9 @@ local function leaveCar(p)
 	d.car = nil
 	c.driver = nil
 	local ok = pcall(function()
-		Models.unweld(c.model)
+		local seat = p.Character.HumanoidRootPart
+		Models.unweld(c.arm, seat)
+		Models.unweld(c.model, seat)
 		c.model.Parent = carFolder
 	end)
 	if not ok then -- ging mit der Figur verloren

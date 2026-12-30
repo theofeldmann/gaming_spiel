@@ -50,6 +50,14 @@ else
 	N.storeFail = true; local d = join(4, "Vier", V.new(0, 5, 0)); N.step(1 / 30, 400); N.storeFail = false; N.disk.p4 = { post = { k_geld1 = 1 } }; N.D[N.services.MarketplaceService].props.ProcessReceipt({ PlayerId = 4, ProductId = 555, PurchaseId = "z" }); N.step(1 / 30, 30); ok("ohne Speichern bleibt der Kauf im Postfach", N.disk.p4.post.k_geld1 == 1 and N.disk.p4.post.k_geld2 == 1); table.clear(N.warnings); d.Parent = nil; N.players.PlayerRemoving:Fire(d)
 	ok("keine Lobby gebaut", not N.workspace.Welt:FindFirstChild("Meer"))
 	local receipt = N.D[N.services.MarketplaceService].props.ProcessReceipt; local m = g.money; receipt({ PlayerId = 1, ProductId = 555, PurchaseId = "y1" }); N.step(1 / 30, 30); ok("Kauf kommt im Spiel an", g.money >= m + 14 * 250 and g.paid)
+	-- Fahrzeug nach der Fahrt: Roblox bewegt beim Fahren nur die Teile, nicht den Bezugspunkt des Modells
+	g.money = 1e6; g.tech.minibagger = true; N.net.OnServerEvent:Fire(a, "kaufen", "minibagger"); N.step(1 / 30, 10)
+	local car = N.workspace.Fahrzeuge:GetChildren()[1]; a.Character:PivotTo(CFrame.new(car:GetPivot().Position + V.new(0, 3, 4))); N.step(1 / 30, 5); N.net.OnServerEvent:Fire(a, "einsteigen", car); N.step(1 / 30, 10)
+	ok("im Fahrzeug", car.Parent == a.Character)
+	local away = CFrame.new(-50, 0, 30); for _, x in a.Character:GetDescendants() do if N.D[x].class:find("Part") then N.D[x].props.CFrame = away * N.D[x].props.CFrame end end
+	N.net.OnServerEvent:Fire(a, "aussteigen"); N.step(1 / 30, 10); local seat = a.Character.HumanoidRootPart.CFrame.Position
+	local far = 0; for _, x in car:GetDescendants() do if N.D[x].class:find("Part") then far = math.max(far, (N.D[x].props.CFrame.Position - seat).Magnitude) end end
+	ok("Fahrzeug bleibt beim Aussteigen da, abgestellt " .. math.round(far) .. " Studs entfernt", car.Parent == N.workspace.Fahrzeuge and far < 14)
 	g.paid = false; g.time = 3000.4; for cc in g.depth do g.nodes[cc] = nil; g:take(cc, 1e9, 4, {}) end; g:afterDig(); N.step(1 / 30, 60); ok("Zeit gespeichert", N.ordered.Zeit_schwer_frei["1"] == 3000 and N.ordered.Zeit_schwer_frei["2"] == 3000)
 	b.Parent = nil; N.players.PlayerRemoving:Fire(b); N.step(1 / 30, 10); ok("alte Welt bleibt auch beim Gehen", N.disk.p2.game.run == 7 and N.disk.p2.mit.run ~= 7); N.net.OnServerEvent:Fire(a, "lobby"); N.step(1 / 30, 10); ok("zurueck in die Lobby", N.teleports[1].id == 77 and N.teleports[1].list[1] == a and not N.teleports[1].code)
 	N.net.OnServerEvent:Fire(a, "testgeld"); ok("kein Testgeld im echten Spiel", not g.test)
