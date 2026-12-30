@@ -49,23 +49,20 @@ function L.build()
 		end
 	end
 	-- die Beute in der Mitte: eine schwebende Erde, um sie herum der halbfertige Tresor
-	local globe = Instance.new("Model")
-	globe.Name = "Globus"
-	globe.WorldPivot = CFrame.new(MID + Vector3.new(0, 21, 0))
-	local at = MID + Vector3.new(0, 21, 0)
-	local sea = Welt.part(Vector3.one * 19, CFrame.new(at), "2f6fd0", A.SmoothPlastic, { Shape = Enum.PartType.Ball, CanCollide = false })
-	sea.Parent = globe
+	local at = MID + Vector3.new(0, 24, 0)
+	local sea = Welt.part(Vector3.one * 21, CFrame.new(at), "2b6fd6", A.SmoothPlastic, { Shape = Enum.PartType.Ball, CanCollide = false, Reflectance = 0.12, Name = "Meer" })
 	light(sea, "9fd0ff", 60, 2)
-	local rnd = Random.new(8)
-	for _ = 1, 16 do
-		local v = Vector3.new(rnd:NextNumber(-1, 1), rnd:NextNumber(-0.8, 0.8), rnd:NextNumber(-1, 1)).Unit
-		local s = rnd:NextNumber(4, 9)
-		local land = Welt.part(Vector3.new(s, s * 0.8, 1.6), CFrame.lookAt(at + v * 9.1, at + v * 20) * CFrame.Angles(0, 0, rnd:NextNumber(0, 6)), if rnd:NextNumber() < 0.25 then "e3c98f" else "46a35c", A.Grass, { CanCollide = false })
-		land.Parent = globe
+	local rnd = Random.new(5)
+	local ground = workspace.Terrain
+	for i = 1, 15 do -- Kontinente aus echtem Gelaende, oben und unten Schnee
+		local up = 1 - (i - 0.5) / 15 * 2
+		local a = i * 2.4 + rnd:NextNumber(-0.3, 0.3)
+		local flat2 = math.sqrt(1 - up * up)
+		local v = Vector3.new(math.cos(a) * flat2, up, math.sin(a) * flat2)
+		ground:FillBall(at + v * 8.2, rnd:NextNumber(3.4, 4.6), if math.abs(up) > 0.85 then A.Snow elseif i % 4 == 0 then A.Sand elseif i % 5 == 0 then A.Rock else A.Grass)
 	end
-	globe.Parent = Welt.folder
 	for _, n in { "station1", "station6" } do
-		local m = Welt.model(n, CFrame.new(at), 0.68)
+		local m = Welt.model(n, CFrame.new(at), 0.78)
 		m.Name = "Ring"
 	end
 	-- vier Startplaetze vorn
@@ -84,8 +81,8 @@ function L.build()
 	-- Ranglisten im Halbkreis hinten
 	L.boards = {}
 	for i, d in C.DIFF do
-		local a = math.rad((i - 2.5) * 21)
-		local cf = CFrame.new(MID) * CFrame.Angles(0, -a, 0) * CFrame.new(0, 11.5, -(R - 7))
+		local a = math.rad(({ -55, -30, 30, 55 })[i])
+		local cf = CFrame.new(MID) * CFrame.Angles(0, -a, 0) * CFrame.new(0, 14, -(R - 7))
 		Welt.part(Vector3.new(20.6, 21.6, 0.8), cf * CFrame.new(0, 0, -0.5), "a45cff", A.Neon, { CastShadow = false })
 		local p = Welt.part(Vector3.new(20, 21, 0.8), cf, "0d0e22", A.SmoothPlastic, { Name = "Rang_" .. d.id })
 		L.boards[d.id] = gui(p, Enum.NormalId.Back, 800, 840)
@@ -132,6 +129,9 @@ function L.step(net, launch)
 			local p = pad.members[k]
 			if not p.Parent or not onPad(p, pad) then
 				table.remove(pad.members, k)
+				if k == 1 then -- wer ausgewaehlt hat, ist weg: nichts von seiner Wahl gilt fuer andere
+					pad.go, pad.new = nil, nil
+				end
 				changed = true
 				if p.Parent then
 					net:FireClient(p, "platz", nil)
@@ -167,7 +167,7 @@ function L.step(net, launch)
 			pad.busy, pad.go = true, nil
 			local list = table.clone(pad.members)
 			task.spawn(function()
-				local fine, err = pcall(launch, { leader = list[1].UserId, diff = pad.diff, size = pad.size, new = pad.new }, list)
+				local fine, err = pcall(launch, { leader = list[1].UserId, diff = pad.diff, size = #list, new = pad.new }, list)
 				if not fine then
 					warn("Start: " .. tostring(err))
 					for _, p in list do
@@ -227,6 +227,9 @@ function L.send(conf, list)
 	o:SetTeleportData(conf)
 	Teleport:TeleportAsync(game.PlaceId, list, o)
 end
+function L.failed(run) -- Reise abgebrochen, zum Beispiel weil Roblox gerade ueberlastet ist
+	Teleport.TeleportInitFailed:Connect(run)
+end
 function L.back(p)
 	Teleport:TeleportAsync(game.PlaceId, { p })
 end
@@ -243,6 +246,6 @@ function L.config(p)
 	end
 	conf = if type(conf) == "table" then conf else {}
 	local size = tonumber(conf.size) or 1
-	return { leader = tonumber(conf.leader) or p.UserId, diff = if C.diff[conf.diff] then conf.diff else "mittel", size = math.clamp(math.floor(size), 1, #C.SIDE), new = conf.new == true }
+	return { leader = tonumber(conf.leader) or p.UserId, diff = if C.diff[conf.diff] then conf.diff else "mittel", size = math.clamp(math.floor(size), 1, #C.SIDE), new = conf.new == true, old = conf.old }
 end
 return L

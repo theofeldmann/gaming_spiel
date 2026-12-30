@@ -85,6 +85,20 @@ function K.clear(g)
 	K.pods, K.count, K.mass, new = {}, 0, 0, {}
 end
 
+-- Was alles Herumliegende beim Verkaufen braechte
+function K.value(g)
+	local v = 0
+	for _, e in K.pods do
+		v += e.n * g:price(e.m)
+	end
+	for _, r in K.minis do
+		for m, n in r.load do
+			v += n * g:price(m)
+		end
+	end
+	return v
+end
+
 -- Ein Spieler fegt. Gibt zurueck, wie viel dazukam.
 function K.sweep(root, radius, room, carry, uid)
 	local sum, now = 0, os.clock()

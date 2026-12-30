@@ -81,7 +81,7 @@ local function draw()
 	local w, h = math.min(980, U.w - 24), if mine and not info.wait then 520 else 210
 	card = U.round(U.make("Frame", U.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(w, h), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.06, ZIndex = 8, Active = true }), 18)
 	U.edge(card, COL.violet, 2)
-	local team = X.t("l_team", table.concat(info.names, ", "))
+	local team = X.t("l_team", table.concat(info.names, ", ")) .. " (" .. #info.names .. "/" .. info.size .. ")"
 	if info.wait or not mine then
 		U.label(card, if info.wait then X.t("platz_los", info.wait) else X.t(info.diff) .. " · " .. #info.names .. " / " .. info.size, 40, 0, 14, w, 60, COL.money, BOLD, MID)
 		U.label(card, if info.wait then team else X.t("l_wait", info.names[1] or ""), 24, 20, 76, w - 40, 60, COL.text, nil, MID)
@@ -169,10 +169,11 @@ function L.step(dt)
 		boards()
 	end
 	local w = workspace:FindFirstChild("Welt")
-	local globe = w and w:FindFirstChild("Globus")
-	if globe then
-		local mid = Vector3.new(C.SPOT.lobby[1], C.SPOT.lobby[2] + 21, C.SPOT.lobby[3])
-		globe:PivotTo(CFrame.new(mid) * CFrame.Angles(0, os.clock() * 0.12, 0))
+	local mid = CFrame.new(C.SPOT.lobby[1], C.SPOT.lobby[2] + 24, C.SPOT.lobby[3])
+	for _, m in w and w:GetChildren() or {} do
+		if m.Name == "Ring" then
+			m:PivotTo(mid * CFrame.Angles(0, os.clock() * 0.12, 0))
+		end
 	end
 end
 return L

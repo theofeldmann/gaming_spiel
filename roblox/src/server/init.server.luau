@@ -491,10 +491,14 @@ function act.upgrade(_, _, id)
 	end
 end
 function act.haken(p)
-	g:hook()
+	if near(p, Vector3.new(-24, 0, 0), 60) then
+		g:hook()
+	end
 end
 function act.kurbeln(p)
-	g:turnCrank()
+	if near(p, Vector3.new(-24, 0, 0), 60) then
+		g:turnCrank()
+	end
 end
 function act.testgeld() -- Taste T, geht nur in Roblox Studio und nie im echten Spiel
 	if game:GetService("RunService"):IsStudio() then
@@ -651,13 +655,14 @@ local function sendBonus(p)
 	net:FireClient(p, "bonus", { tag = Kasse.dailyState(d), pass = d.pass, studio = Run:IsStudio() })
 end
 local function passes() -- ein Pass "Doppeltes Geld" hilft dem ganzen Team
-	local any = false
+	local any, help = false, false
 	for _, d in P do
 		any = any or d.pass.p_doppelt == true
+		help = help or d.pass.p_besen == true
 	end
 	if g then
 		g.double = any
-		g.paid = g.paid or any
+		g.paid = g.paid or any or help
 	end
 	for p in P do
 		sendBonus(p)
@@ -665,7 +670,11 @@ local function passes() -- ein Pass "Doppeltes Geld" hilft dem ganzen Team
 end
 local store
 local function redeem(p)
-	if g and P[p] and Kasse.redeem(p, g, function(...)
+	local d = P[p]
+	if d and d.noSave and d.why ~= "studio" then
+		return -- wird nicht gespeichert, also bleibt das Postfach fuers naechste Mal zu
+	end
+	if g and d and Kasse.redeem(p, g, function(...)
 		tell(p, ...)
 	end) then
 		store(p) -- sofort sichern, damit nichts verloren geht
@@ -680,6 +689,9 @@ Kasse.post = function(p)
 	end
 end
 Kasse.setup(P)
+Lobby.failed(function(p)
+	tell(p, "start_fehler")
+end)
 
 local free = {} -- diese Aktionen gehen auch in der Lobby
 function free.platz_wahl(p, _, diff, size)
@@ -738,10 +750,15 @@ net.OnServerEvent:Connect(function(p, what, ...)
 end)
 
 -- ---------- Kommen und Gehen ----------
+local function saved() -- was noch als Kapsel herumliegt, zaehlt im Spielstand schon als verkauft
+	local s = g:save()
+	s.money += Kapseln.value(g)
+	return s
+end
 function store(p, force)
 	local d = P[p]
 	if d and g and not d.noSave then
-		local good = Speicher.save(p, g:save(), force or d.force, d)
+		local good = Speicher.save(p, saved(), force or d.force, d)
 		if good then
 			d.force = nil
 		end
@@ -769,6 +786,15 @@ local function enter(p)
 	if p.UserId == g.leader or not host then
 		host = p
 	end
+	if p.UserId == g.leader and g.trouble then -- sein alter Stand ist unlesbar und bleibt unberuehrt
+		d.why, d.noSave = "kaputt", true
+	elseif p.UserId == g.leader then
+		d.force = g.replace
+	end
+	local mine = Speicher.pick(d.save)
+	if g.fresh and not (mine and mine.run == g.run) then
+		d.carry = {}
+	end
 	if g:setTeam(#Players:GetPlayers()) then
 		Welt.pit(g)
 		g.dirty = {}
@@ -794,18 +820,12 @@ local function begin(conf)
 		new.run, new.owner = os.time(), conf.leader
 	end
 	new.leader = conf.leader
-	for q, d in P do
-		if q.UserId == conf.leader then
-			if not ok then
-				warn("Spielstand unlesbar: " .. tostring(old))
-				d.why, d.noSave = "kaputt", true
-			elseif conf.new and not why and save and save.game then
-				d.force = save.game.run -- die alte eigene Welt wird durch die neue ersetzt
-			end
-		end
-		if conf.new then
-			d.carry = {}
-		end
+	new.fresh = not (ok and old)
+	if not ok then
+		warn("Spielstand unlesbar: " .. tostring(old))
+		new.trouble = true
+	elseif conf.new and not why and save and save.game and save.game.run == conf.old then
+		new.replace = conf.old -- genau diese alte Welt wurde in der Lobby zum Ersetzen freigegeben
 	end
 	new:setTeam(math.max(conf.size, #Players:GetPlayers()))
 	Kapseln.clear(nil)
@@ -852,6 +872,8 @@ function act.lobby(p)
 	end
 end
 local function launch(conf, list)
+	local own = P[list[1]] and P[list[1]].save
+	conf.old = own and own.game and own.game.run
 	if Run:IsStudio() then
 		begin(conf)
 		for p in P do

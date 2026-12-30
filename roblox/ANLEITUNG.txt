@@ -1,72 +1,98 @@
-STEAL THE EARTH FÜR ROBLOX
-==========================
+STEAL THE EARTH FÜR ROBLOX (Fassung 3)
+======================================
 
-Du brauchst: einen Windows-PC, ein Roblox-Konto und das kostenlose Programm
-Roblox Studio (https://create.roblox.com, Knopf "Studio herunterladen").
+SCHRITT 1: ÖFFNEN UND SPIELEN
+1. Doppelklick auf  StealTheEarth.rbxl , Roblox Studio startet.
+   Der Bildschirm sieht noch leer aus. Die Welt baut sich erst beim Spielen auf.
+2. F5 drücken. Du stehst in der Lobby.
+3. Stell dich auf einen der vier runden Startplätze, wähl Schwierigkeit und
+   Spielerzahl und drück auf  Neue Erde klauen.
+4. Beenden mit Umschalt + F5.
+Nur in Studio: Taste T gibt dir 50.000 $ Testgeld, und im Shop steht überall
+"Testen (gratis)". Beides gibt es im veröffentlichten Spiel nicht.
 
 
-SCHRITT 1: SPIEL ÖFFNEN
-Doppelklick auf  StealTheEarth.rbxl
-Roblox Studio startet. Der Bildschirm sieht noch leer aus. Das ist richtig,
-die Welt baut sich erst beim Spielen auf. Die Modelle liegen schon in der Datei,
-du musst nichts mehr importieren.
+SO GEHT DAS SPIEL
+Graben: Linke Maustaste auf die Erde halten. Die Erde springt als Kapseln heraus.
+Fegen: Einfach über die Kapseln laufen, der Besen sammelt sie ein.
+Verkaufen: Kapseln zur gelben Verkaufsluke bringen.
+Links stehen die Knöpfe: Shop (Robux), Upgrades, Skilltree, Bauen, Belohnung,
+Zentrale und Menü. An der Basis stehen drei Läden: Gegenstände, Roboter und
+Maschinen, Charakter-Upgrades.
+Jetpack: im Skilltree freischalten, im Laden kaufen, in der Luft die Leertaste halten.
+Tasten: E benutzen, Q Zentrale, L Läden, K Skilltree, U Upgrades, B Bauen, G Böller,
+F Aussteigen, M Station ansehen, H zeigt die ganze Tastenliste.
+Beim Bauen: R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten.
 
-SCHRITT 2: SPIELEN
-F5 drücken. Zuerst läuft die Geschichte, du kannst sie überspringen.
-Beenden mit Umschalt + F5.
-Zum Ausprobieren: T gibt dir 50.000 $ Testgeld. Das geht nur in Roblox Studio,
-nie im veröffentlichten Spiel.
 
-SCHRITT 3: SPEICHERN EINSCHALTEN
+SCHWIERIGKEIT
+Leicht: weiche Erde, gute Preise.   Mittel: so ist es gedacht.
+Schwer: schwerere Erde, schlechtere Preise.
+Sehr schwer: 3.000 $ Startgeld, dauert aber am längsten.
+
+
+SCHRITT 2: SPEICHERN EINSCHALTEN
 1. Datei (File), dann  In Roblox veröffentlichen (Publish to Roblox).
    Das Spiel bleibt dabei privat, nur du kannst es sehen.
 2. In den Spieleinstellungen (Game Settings) unter  Sicherheit (Security)
    "Enable Studio Access to API Services" einschalten.
-Ab dann speichert das Spiel alle zwei Minuten und beim Verlassen.
-Die Tests in Studio haben einen eigenen Spielstand. Testgeld landet also nie im
-echten Spiel.
-
-SCHRITT 4: MIT FREUNDEN TESTEN
-1. In Studio oben rechts auf  Zusammenarbeiten (Collaborate).
-2. Zum Reiter  Early testers  gehen und bis zu 10 Freunde hinzufügen.
-3. Danach noch einmal veröffentlichen (wie in Schritt 3). Deine Freunde finden das
-   Spiel dann in ihrer Roblox-App. Ist jemand in einer anderen Altersgruppe als du,
-   müsst ihr bei Roblox "Trusted Friends" sein.
-Bis zu vier Leute graben am selben Stück Erde. Je mehr ihr seid, desto größer ist es.
-Zum Ausprobieren allein: in Studio beim Testen "2 Spieler" als lokalen Server starten.
+Ab dann speichert das Spiel, und Ranglisten und Belohnungen bleiben erhalten.
 
 
-Tipp: In den Spieleinstellungen die Servergröße auf 4 Spieler stellen.
-Die Welt gehört dem, der zuerst da ist. Wer mitspielt, behält seine eigene Welt.
-Zwischen beiden wechselst du allein: L drücken, oben auf Einstellungen, dann
-"Andere Welt laden". Gemerkt wird immer nur die letzte Welt mit Freunden.
+SCHRITT 3: ROBUX-SHOP EINSCHALTEN
+Solange du das nicht machst, ist der Shop im echten Spiel leer. Niemand kann
+aus Versehen etwas kaufen.
+1. Auf https://create.roblox.com dein Spiel öffnen, dann  Monetization.
+2. Unter  Passes  drei Pässe anlegen. Unter  Developer Products  fünf Produkte.
+   Namen und Preise (du kannst sie ändern):
+
+   PASSES (einmal kaufen, gilt für immer)
+     Doppeltes Geld ....... 249 Robux ... p_doppelt
+     Riesenbesen .......... 149 Robux ... p_besen
+     Meisterdieb ........... 99 Robux ... p_vip
+   DEVELOPER PRODUCTS (beliebig oft)
+     Geldbündel ............ 25 Robux ... k_geld1
+     Geldkoffer ............ 75 Robux ... k_geld2
+     Tresor voll Geld ..... 199 Robux ... k_geld3
+     30 Minuten doppelt .... 49 Robux ... k_boost
+     20 Böller ............. 19 Robux ... k_boeller
+
+3. Mit der Maus über das Bild gehen, auf ... klicken, dann  Copy Asset ID.
+4. In Studio rechts im Explorer:  ReplicatedStorage > Shared > Config  öffnen,
+   nach  C.ROBUX  suchen und die Nummer bei  nr = 0  eintragen.
+   Oder schick mir die acht Nummern, dann trage ich sie ein.
+5. Noch einmal veröffentlichen.
+
+WAS DU VERDIENST
+Roblox gibt dir 70 % der Robux. Auszahlen in echtes Geld (DevEx) geht ab 13 Jahren,
+mit bestätigter E-Mail und ab 30.000 verdienten Robux. Das sind rund 114 US-Dollar.
 
 
-STEUERUNG (steht im Spiel auch rechts)
-W A S D laufen, linke Maustaste graben, E benutzen, Leertaste springen
-Q zurück zur Zentrale, L Laden, K Skilltree, U Upgrades, B Fabrik bauen
-Steckt ein Bagger im Loch fest: am Schild "Fahrzeuge herholen" E drücken.
-G Böller, F aus dem Bagger aussteigen, M Station ansehen, H Liste ein/aus
-Beim Bauen: Maschinen darfst du direkt auf ein Band setzen. R drehen, X abreißen (ganzes Geld zurück), V Maschine aufwerten
-Auf Handy und Tablet gibt es Knöpfe am rechten Rand.
+SCHRITT 4: MIT FREUNDEN
+Alle stellen sich in der Lobby auf denselben Startplatz. Wer zuerst da ist, wählt aus.
+Danach fliegt das Team in einen eigenen Server nur für euch.
+Je mehr ihr seid, desto größer ist die Erde.
+Tipp: In den Spieleinstellungen die Servergröße auf 12 stellen, dann treffen sich
+mehr Leute in der Lobby. Die Welt gehört dem, der auswählt. Wer mitspielt, behält
+seine eigene Welt.
 
 
-SO VERDIENST DU MEHR PRO KILO
-Erde > Aufteiler > Sand, Lehm, Kies, Kohle, Erz
+RANGLISTE
+Die Uhr läuft, solange das Spiel läuft, und stoppt, wenn die erste Erde weg ist.
+Für jede Schwierigkeit gibt es zwei Listen: ohne und mit Robux-Hilfe. So bleibt es fair.
+Läufe mit Testgeld zählen nicht.
+
+
+SO VERDIENST DU IM SPIEL MEHR PRO KILO
+Erde > Erzscanner > Sand, Lehm, Kies, Kohle, Erz
 Golderz (40 $) > Schmelzofen > Goldbarren (90 $) > Goldschmiede > Ring (190 $)
 Gold und Diamant > Goldschmiede > Krone (460 $)
-Erste Fabrik:  Einwurf > Band > Aufteiler > Band > Ziegelpresse > Band > Verladerampe
+Erste Fabrik:  Einwurf > Band > Erzscanner > Band > Ziegelpresse > Band > Verladerampe
 Was eine Maschine nicht braucht, läuft einfach durch.
 
 
 GETESTET UND NICHT GETESTET
-In deinem Roblox Studio ausprobiert: Geschichte, Graben, Verkaufen, Skilltree, Laden,
-Bauen mit Bändern und Maschinen, Grabroboter, Minibagger, großer Bagger.
-Noch nicht im echten Roblox ausprobiert. Bitte achte darauf:
-- Fahren die Bagger gut aus einem tiefen Loch wieder heraus?
-- Läuft es flüssig, auch mit einer großen Fabrik?
-- Klappt es mit Freunden und auf dem Handy?
-- Klingt die leise Musik gut? Ausschalten: L drücken, dann oben auf Einstellungen.
+@@TEST@@
 Rote Zeilen im Fenster "Ausgabe" (Reiter Skript > Ausgabe) bitte kopieren und mir schicken.
 
 

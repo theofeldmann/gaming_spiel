@@ -76,7 +76,7 @@ local function start(who, new) -- auf den Startplatz und los
 	local r = me.Character.HumanoidRootPart; me.Character:PivotTo(CFrame.new(MID + V.new(-40.5, 4, 5.5))); run(0.6)
 	ok("Startfenster", find(X.t("l_diff"))); return function(text) local b = find(text); ok("Knopf da: " .. text, b); if b then b.Activated:Fire() end; run(3) end
 end
-run(1); ok("in der Lobby", (root.Position - MID).Magnitude < 60 and U.inLobby and g == nil); ok("Lobby-Anzeige", find(X.t("lobby_head"))); shot.ui("lobby")
+run(1); ok("in der Lobby", (root.Position - MID).Magnitude < 60 and U.inLobby and g == nil); ok("Lobby-Anzeige", find(X.t("lobby_head"))); shot.ui("lobby"); cam.CFrame = CFrame.lookAt(MID + V.new(0, 30, 78), MID + V.new(0, 8, -10)); shot.world("lobby", true)
 for _, d in C.DIFF do ok("Rangliste " .. d.id, find(X.t("rang_leer"), N.workspace.Welt["Rang_" .. d.id])) end
 ch:PivotTo(CFrame.new(MID + V.new(-42, 4, 30))); ok("Truhe", use("e_daily")); shot.ui("belohnung"); press(X.t("tag_hol")); ok("abgeholt", find(X.t("tag_morgen"))); ok("liegt im Postfach", N.disk.p1 and N.disk.p1.post and N.disk.p1.post.tag1 == 1); N.net:FireServer("taeglich"); run(0.5); ok("nur einmal am Tag", N.disk.p1.post.tag1 == 1)
 ch:PivotTo(CFrame.new(MID + V.new(42, 4, 30))); ok("Robux-Shop", use("e_robux")); shot.ui("robux"); N.net:FireServer("testkauf", "k_geld1"); N.net:FireServer("testkauf", "p_doppelt"); run(0.5); ok("Kauf im Postfach", N.disk.p1.post.k_geld1 == 1); U.close(); quiet("Lobby")
@@ -103,7 +103,7 @@ g.money = 1e10; g.earned = 5000
 key("K"); run(0.6); shot.ui("skilltree")
 for _ = 1, 40 do for _, t in C.TECH do if not g.tech[t.id] then local b = find(X.t(t.id)); if b and b.Parent.ClassName == "TextButton" then b.Parent.Activated:Fire() end end end; run(0.6); local all = true; for _, t in C.TECH do all = all and g.tech[t.id] end; if all then break end end
 for _, t in C.TECH do ok("freigeschaltet " .. t.id, g.tech[t.id]) end; shot.ui("skilltree_frei")
-for id, name in { dinge = "dinge", maschinen = "maschinen", figur = "figur" } do ch:PivotTo(CFrame.new(C.SPOT[id][1], 4, C.SPOT[id][2] + 9)); ok("Laden " .. id, use("e_shop")); ok("offen " .. id, find(X.t(name .. "_sub"))); shot.ui("laden_" .. id); U.close() end; quiet("Laden")
+cam.CFrame = CFrame.lookAt(V.new(24, 16, 14), V.new(24, 6, -50)); shot.world("laeden"); for id, name in { dinge = "dinge", maschinen = "maschinen", figur = "figur" } do ch:PivotTo(CFrame.new(C.SPOT[id][1], 4, C.SPOT[id][2] + 9)); ok("Laden " .. id, use("e_shop")); ok("offen " .. id, find(X.t(name .. "_sub"))); shot.ui("laden_" .. id); U.close() end; quiet("Laden")
 key("L"); run(0.6); ok("L oeffnet Laden", U.isOpen())
 for _ = 1, 40 do local all = U.gui:GetDescendants(); for i = #all, 1, -1 do local o = all[i]; if o.Parent and o.ClassName == "TextButton" and string.match(o.Text, "^[%d%.,]+ %$$") then o.Activated:Fire() end end; run(0.6) end
 for _ = 1, 3 do for _, id in { 'sack', 'spaten', 'karre', 'spitzhacke', 'mini_fahr', 'mini_flug', 'minibagger', 'bagger', 'schaufelrad' } do N.net:FireServer('kaufen', id) end end; run(1)

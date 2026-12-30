@@ -32,7 +32,7 @@ local function signal()
 	return s
 end
 local SIGNALS = { Died = 1, Event = 1,}
-for k in string.gmatch("Triggered Activated MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
+for k in string.gmatch("Triggered Activated MouseEnter MouseLeave SelectionGained InputBegan InputEnded InputChanged Destroying PlayerAdded PlayerRemoving CharacterAdded CharacterRemoving Heartbeat RenderStepped OnServerEvent OnClientEvent PromptGamePassPurchaseFinished TeleportInitFailed TouchTapInWorld TouchPan TouchPinch ChildAdded", "%S+") do SIGNALS[k] = true end
 -- Diese gibt es in Roblox wirklich, nur nicht in der Datei-Beschreibung (von Hand mit der API verglichen)
 local EXTRA = { AssemblyLinearVelocity = true, ViewportSize = true, FloorMaterial = true, LocalPlayer = true, Character = true, UserId = true, LocaleId = true, TouchEnabled = true, KeyboardEnabled = true, CurrentCamera = true, Terrain = true, WorldPivot = true, Position = true, Jump = true, C0 = false, CanvasPosition = true, Orientation = true, PrivateServerId = true, PrivateServerOwnerId = true, PlaceId = true, ProcessReceipt = true }
 local M = {}
@@ -169,6 +169,7 @@ end
 -- Terrain: Hoehe je 4x4-Feld
 N.height = {}
 function M:SetMaterialColor(m, c) assert(typeof(c) == "Color3" and typeof(m) == "EnumItem") end
+function M:FillBall(p, r, m) assert(r > 0 and typeof(m) == "EnumItem" and p) end
 function M:FillBlock(cf, size, mat)
 	local lo, hi = cf.Position - size / 2, cf.Position + size / 2
 	for x = math.floor(lo.X / 4), math.ceil(hi.X / 4) - 1 do for z = math.floor(lo.Z / 4), math.ceil(hi.Z / 4) - 1 do N.height[x .. "," .. z] = if mat.Name == "Air" then nil else hi.Y end end
