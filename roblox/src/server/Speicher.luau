@@ -5,7 +5,7 @@ local Run = game:GetService("RunService")
 local C = require(game:GetService("ReplicatedStorage").Shared.Config)
 local S = {}
 local ok, store = pcall(function()
-	return Store:GetDataStore(C.STORE)
+	return Store:GetDataStore(C.STORE .. (if Run:IsStudio() then "_Studio" else "")) -- Tests mit Testgeld bleiben getrennt
 end)
 
 -- Gibt den Spielstand zurueck und, wenn etwas nicht geht, warum

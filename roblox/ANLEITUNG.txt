@@ -23,6 +23,8 @@ SCHRITT 3: SPEICHERN EINSCHALTEN
 2. In den Spieleinstellungen (Game Settings) unter  Sicherheit (Security)
    "Enable Studio Access to API Services" einschalten.
 Ab dann speichert das Spiel alle zwei Minuten und beim Verlassen.
+Die Tests in Studio haben einen eigenen Spielstand. Testgeld landet also nie im
+echten Spiel.
 
 SCHRITT 4: MIT FREUNDEN TESTEN
 1. In Studio oben rechts auf  Zusammenarbeiten (Collaborate).

@@ -393,6 +393,9 @@ local KEYS = {
 		end
 	end,
 	M = function()
+		if Bau.on then
+			return
+		end
 		looking = not looking
 		local cam = workspace.CurrentCamera
 		if looking then
