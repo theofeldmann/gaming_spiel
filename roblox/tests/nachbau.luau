@@ -62,6 +62,10 @@ MT.__index = function(o, k)
 	if k == "ClassName" then return d.class elseif k == "Parent" then return d.parent end
 	if d.props[k] ~= nil then return d.props[k] end
 	for _, c in d.kids do if D[c].props.Name == k then return c end end
+	if k == "AbsoluteSize" then -- Flaeche unter der Leiste von Roblox
+		local v = N.workspace and D[N.workspace].props.CurrentCamera; v = v and D[v].props.ViewportSize or roblox.Vector2.new(1280, 720)
+		return roblox.Vector2.new(v.X, v.Y - 58)
+	end
 	if EXTRA[k] then
 		if k == "AssemblyLinearVelocity" then return roblox.Vector3.zero end
 		if k == "Position" and isA(d.class, "BasePart") then return M.cf(o).Position end

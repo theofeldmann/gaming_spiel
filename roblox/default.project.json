@@ -13,8 +13,12 @@
         "$className": "Terrain",
         "$properties": {
           "Decoration": true,
-          "WaterWaveSize": 0
+          "WaterWaveSize": 0,
+          "GrassLength": 0.2
         }
+      },
+      "Modelle": {
+        "$path": "modelle.rbxm"
       }
     },
     "Lighting": {
@@ -36,7 +40,7 @@
         ],
         "GlobalShadows": true,
         "ShadowSoftness": 0.25,
-        "ExposureCompensation": 0.35,
+        "ExposureCompensation": 0.1,
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true
       },
@@ -46,9 +50,9 @@
           "Density": 0.22,
           "Offset": 0.1,
           "Color": [
-            0.45,
-            0.36,
-            0.72
+            0.2,
+            0.13,
+            0.34
           ],
           "Decay": [
             0.2,
@@ -62,15 +66,15 @@
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.7,
+          "Intensity": 0.35,
           "Size": 24,
-          "Threshold": 1.4
+          "Threshold": 1.8
         }
       },
       "Farbe": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.12,
+          "Saturation": 0,
           "Contrast": 0.08,
           "TintColor": [
             0.98,
@@ -84,6 +88,12 @@
         "$properties": {
           "StarCount": 5000,
           "CelestialBodiesShown": true
+        }
+      },
+      "ColorGrading": {
+        "$className": "ColorGradingEffect",
+        "$properties": {
+          "TonemapperPreset": "Default"
         }
       }
     },

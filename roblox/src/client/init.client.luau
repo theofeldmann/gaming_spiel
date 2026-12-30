@@ -21,6 +21,7 @@ local Story = require(script.Story)
 
 local st, car, room, carry = nil, nil, 12, {}
 local digging, digButton, looking = false, false, false
+local before -- Kamera, bevor man zur Station hochsieht
 -- Roblox-eigene Fenster aus dem Weg: Spielerliste aus, Chat nach unten links
 local function chat(v)
 	pcall(function()
@@ -215,7 +216,7 @@ local function target(byButton)
 	end
 	return hit.Position - hit.Normal * 0.6, nil
 end
-local nextDig = 0
+local nextDig, nextHint = 0, 0
 local function matAt(p)
 	local y = -p.Y
 	for _, l in C.LAYERS do
@@ -284,7 +285,14 @@ local function dig()
 		return
 	end
 	local p, ore = target(digButton)
-	if not p or p.X > 0.4 then
+	if not p then
+		return
+	end
+	if p.X > 0.4 then -- fester Boden bei der Zentrale
+		if os.clock() > nextHint then
+			nextHint = os.clock() + 6
+			U.toast(X.t("nicht_hier"))
+		end
 		return
 	end
 	local c = G.cellAt(p.X, p.Z)
@@ -379,9 +387,20 @@ local KEYS = {
 		end
 	end,
 	G = function() boom() end,
+	T = function() -- Testgeld, nur in Roblox Studio
+		if Run:IsStudio() then
+			net:FireServer("testgeld")
+		end
+	end,
 	M = function()
 		looking = not looking
-		workspace.CurrentCamera.CameraType = if looking then Enum.CameraType.Scriptable else Enum.CameraType.Custom
+		local cam = workspace.CurrentCamera
+		if looking then
+			before = cam.CFrame
+		elseif before then
+			cam.CFrame = before -- sonst liegt die Kamera danach im Gras
+		end
+		cam.CameraType = if looking then Enum.CameraType.Scriptable else Enum.CameraType.Custom
 	end,
 	R = function()
 		if Bau.on then

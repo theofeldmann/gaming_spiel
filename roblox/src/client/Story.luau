@@ -42,10 +42,10 @@ local function stage()
 	for _, e in { { -22, "ffd9a0" }, { 0, "c9a0ff" }, { 22, "ffd9a0" } } do
 		local lamp = box(Vector3.new(2, 2, 2), at(e[1], 34, 4), "ffe9c4", Enum.Material.Neon)
 		local l = Instance.new("SpotLight")
-		l.Color, l.Range, l.Brightness, l.Angle, l.Face = Color3.fromHex(e[2]), 60, 7, 60, Enum.NormalId.Bottom
+		l.Color, l.Range, l.Brightness, l.Angle, l.Face = Color3.fromHex(e[2]), 60, 2.4, 60, Enum.NormalId.Bottom
 		l.Parent = lamp
 		local g = Instance.new("PointLight")
-		g.Color, g.Range, g.Brightness = Color3.fromHex(e[2]), 50, 1.4
+		g.Color, g.Range, g.Brightness = Color3.fromHex(e[2]), 50, 0.6
 		g.Parent = lamp
 	end
 	local A = { f = f }
@@ -55,11 +55,25 @@ local function stage()
 	box(Vector3.new(4, 6, 4), at(0, 4.4, -18), "e9e4f5", Enum.Material.Marble)
 	A.pokal = model("pokal", at(0, 7.4, -18), 2.4)
 	A.graf = model("dieb", at(-18, 1.8, -12, 0.25), 1.35)
-	box(Vector3.new(4.6, 0.5, 4.6), at(-18.2, 14.6, -12), "15151f")
-	local hat = box(Vector3.new(3.6, 3, 3), at(-18.2, 16.3, -12), "15151f")
-	hat.Shape, hat.Size, hat.CFrame = Enum.PartType.Cylinder, Vector3.new(3.6, 3, 3), at(-18.2, 16.3, -12) * CFrame.Angles(0, 0, math.pi / 2)
+	-- Hut und Feder haengen an der Figur und huepfen mit
+	local function wear(m, k, size, cf, color, shape)
+		local p = box(size * k, m:GetPivot() * CFrame.new(cf.Position * k) * cf.Rotation, color)
+		if shape == "rund" then
+			p.Shape = Enum.PartType.Cylinder
+		else
+			local s = Instance.new("SpecialMesh")
+			s.MeshType = Enum.MeshType.Sphere
+			s.Parent = p
+		end
+		p.Parent = m
+	end
+	local up = CFrame.Angles(0, 0, math.pi / 2)
+	wear(A.graf, 1.35, Vector3.new(0.35, 5.4, 5.4), CFrame.new(0, 8.1, 0.1) * up, "1b1a26", "rund")
+	wear(A.graf, 1.35, Vector3.new(3.4, 3.7, 3.7), CFrame.new(0, 9.8, 0.1) * up, "1b1a26", "rund")
+	wear(A.graf, 1.35, Vector3.new(0.7, 3.85, 3.85), CFrame.new(0, 8.6, 0.1) * up, "8a48dc", "rund")
 	A.baronin = model("dieb", at(18, 1.8, -12, -0.25), 1.15)
-	local feather = box(Vector3.new(0.6, 5, 1.6), at(18.6, 14.6, -12) * CFrame.Angles(0.3, 0, -0.4), "e04fc0", Enum.Material.Fabric)
+	wear(A.baronin, 1.15, Vector3.new(0.5, 4.6, 1.5), CFrame.new(1.7, 9.4, -0.6) * CFrame.Angles(-0.35, 0, -0.45), "c23fa6")
+	wear(A.baronin, 1.15, Vector3.new(0.4, 3.4, 1.1), CFrame.new(1.2, 9, -1) * CFrame.Angles(-0.7, 0, -0.2), "7a2f8f")
 	A.jury = {}
 	box(Vector3.new(24, 4, 4), at(0, 2, 20), "4b2c5e", Enum.Material.Wood)
 	for i = -1, 1 do
@@ -74,7 +88,6 @@ local function stage()
 		table.insert(A.crowd, { m = model("dieb", cf, r:NextNumber(0.7, 1)), cf = cf, k = i })
 	end
 	A.extra = { { m = A.graf, cf = at(-18, 1.8, -12, 0.25), k = 1 }, { m = A.baronin, cf = at(18, 1.8, -12, -0.25), k = 3 } }
-	A.hats = { hat, feather }
 	return A
 end
 

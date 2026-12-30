@@ -13,6 +13,7 @@ local net, state, bar, ghost, ghostKey, grid, arrow
 local W, H = C.DECK.w * C.TILE, C.DECK.h * C.TILE
 local focus, zoom = Vector3.new(C.DECK.x + 45, 0, 0), 74
 local down, last = false, nil
+local before -- Kamera vor dem Bauen
 local green, red = Color3.fromHex("7df0ae"), Color3.fromHex("ff6b6b")
 
 function M.setup(n, getState)
@@ -120,6 +121,7 @@ function M.toggle(v)
 		if not state().tech[C.build[M.tool] and C.build[M.tool].tech or "band"] then
 			M.tool = "band"
 		end
+		before = cam.CFrame
 		cam.CameraType = Enum.CameraType.Scriptable
 		if not grid then
 			grid = Instance.new("Folder")
@@ -137,6 +139,9 @@ function M.toggle(v)
 		end
 		grid.Parent = B.fMisc
 	else
+		if before then
+			cam.CFrame = before
+		end
 		cam.CameraType = Enum.CameraType.Custom
 		grid.Parent = nil
 		arrow.Parent = nil

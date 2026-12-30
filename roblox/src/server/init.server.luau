@@ -463,6 +463,11 @@ end
 function act.kurbeln(p)
 	g:turnCrank()
 end
+function act.testgeld() -- Taste T, geht nur in Roblox Studio und nie im echten Spiel
+	if game:GetService("RunService"):IsStudio() then
+		g.money += 50000
+	end
+end
 function act.heim(p, d)
 	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 	if root then

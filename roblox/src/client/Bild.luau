@@ -527,7 +527,8 @@ function B.house(st, net)
 		house.m.Parent, house.k.Parent = fMisc, fMisc
 		local wall = B.part(Vector3.new(15, 12, 13), CFrame.new(mid + Vector3.new(0, 6, 0)), violet, nil, house.m)
 		wall.Transparency, wall.CanCollide = 1, true
-		local _, l = B.sign(house.k:FindFirstChildWhichIsA("BasePart"), X.t("k1"), Color3.new(1, 1, 1), 4.6, 260)
+		local g, l = B.sign(house.k:FindFirstChildWhichIsA("BasePart"), X.t("k1"), Color3.new(1, 1, 1), 4.6, 260)
+		g.MaxDistance = 48
 		house.say = l
 	end
 	house.say.Text = X.t(if st.house == "kurbeln" then "k4" elseif st.house == "haken" then "k3" elseif st.dug > 4 then "k2" else "k1")

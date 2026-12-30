@@ -23,11 +23,11 @@ gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local screen = Instance.new("Frame")
 screen.Name, screen.BackgroundTransparency, screen.BorderSizePixel = "Flaeche", 1, 0
 screen.Parent = gui
+local holder = gui
 local scale = Instance.new("UIScale")
 scale.Parent = screen
 U.gui = screen
 gui = screen
-local inset = game:GetService("GuiService"):GetGuiInset()
 U.touch = Input.TouchEnabled and not Input.KeyboardEnabled
 
 local function make(class, parent, props)
@@ -70,10 +70,16 @@ function U.fit()
 	local v = workspace.CurrentCamera.ViewportSize
 	U.k = math.clamp(math.min(v.Y / 860, v.X / 1500), 0.48, 1.5)
 	scale.Scale = U.k
-	U.w, U.h = v.X / U.k, (v.Y - inset.Y) / U.k
+	-- nicht aus der Fensterhoehe rechnen: Roblox zieht oben seine eigene Leiste ab, und die steht erst spaeter fest
+	local free = holder.AbsoluteSize
+	if free.Y < 10 then
+		free = v
+	end
+	U.w, U.h = free.X / U.k, free.Y / U.k
 	screen.Size = UDim2.fromOffset(U.w, U.h)
 end
 U.fit()
+holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(U.fit)
 
 -- ---------- Bildchen aus den 3D-Modellen ----------
 local PIC = {
