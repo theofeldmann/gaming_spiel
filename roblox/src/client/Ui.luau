@@ -883,6 +883,11 @@ function U.open(which, st, net, figur)
 	m.Position = UDim2.new(1, -242, 0, 12)
 	local x = button(top, "X", 0, 0, 48, 42, COL.card2, U.close)
 	x.Position = UDim2.new(1, -64, 0, 12)
+	x.InputBegan:Connect(function(i) -- schon beim Druecken: wenn das Bild kurz stockt, ginge ein schneller Klick sonst verloren
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			U.close()
+		end
+	end)
 	label(win, if which == "set" then "" else X.t((if which == "up" and U.figur then "figur" else which) .. "_sub"), 18, 24, 62, w - 48, 34, COL.soft)
 	PAGES[which](win, st, w, h, net)
 	if spot then

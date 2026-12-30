@@ -718,10 +718,15 @@ function on.lobby(info, ranks) -- im Treffpunkt angekommen
 	pad()
 	me.CameraMinZoomDistance, me.CameraMaxZoomDistance = 8, 60
 	Lobby.start(net, info.world)
-	task.delay(0.6, function() -- Blick auf Startplaetze und Ranglisten
-		local r = root()
-		if r and U.inLobby then
-			workspace.CurrentCamera.CFrame = CFrame.lookAt(r.Position + Vector3.new(0, 11, 24), r.Position + Vector3.new(0, 5, 0))
+	task.spawn(function() -- Blick auf Startplaetze und Ranglisten, sobald die Figur wirklich dort steht
+		for _ = 1, 60 do
+			local r = root()
+			if r and U.inLobby and math.abs(r.Position.Y - C.SPOT.lobby[2]) < 30 then
+				task.wait(0.4)
+				workspace.CurrentCamera.CFrame = CFrame.lookAt(r.Position + Vector3.new(0, 11, 24), r.Position + Vector3.new(0, 5, 0))
+				return
+			end
+			task.wait(0.1)
 		end
 	end)
 	Lobby.ranks(ranks)
