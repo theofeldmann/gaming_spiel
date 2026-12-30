@@ -558,7 +558,8 @@ function act.neu(p, d)
 	new.run, new.owner = os.time(), g.owner
 	swap(new)
 	if not d.noSave and not Speicher.save(p, g:save(), true, d) then
-		tell(p, "nicht_gespeichert") -- der naechste Speichertakt holt es nach
+		d.force = true -- der naechste Speichertakt holt es nach
+		tell(p, "nicht_gespeichert")
 	end
 end
 function act.welt(p, d)
@@ -573,7 +574,9 @@ function act.welt(p, d)
 		g:sell(m, n)
 	end
 	d.carry = {}
-	local saved = Speicher.save(p, g:save(), false, d)
+	sendCarry(p)
+	local saved = Speicher.save(p, g:save(), d.force, d)
+	d.force = if saved then nil else d.force
 	local save = saved and Speicher.load(p)
 	d.swap = nil
 	if not save or P[p] ~= d or #Players:GetPlayers() > 1 then
@@ -692,7 +695,11 @@ end
 local function store(p, force)
 	local d = P[p]
 	if d and g and not d.noSave then
-		return Speicher.save(p, g:save(), force, d)
+		local good = Speicher.save(p, g:save(), force or d.force, d)
+		if good then
+			d.force = nil
+		end
+		return good
 	end
 	return true
 end

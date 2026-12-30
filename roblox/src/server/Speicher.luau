@@ -32,6 +32,9 @@ end
 -- Die beiden kommen sich nie in die Quere, und ein aelterer Stand ersetzt nie einen neueren derselben Welt.
 function S.merge(old, data, uid, force)
 	local slot = if data.owner == uid then "game" else "mit"
+	if slot == "game" and old.game and old.game.run ~= data.run and not force then
+		slot = "mit" -- eine andere Fassung der eigenen Welt, bei Freunden weitergespielt: die eigene bleibt, wie sie ist
+	end
 	local now = old[slot]
 	if force or not now or now.run ~= data.run or now.earned <= data.earned then
 		old[slot] = data

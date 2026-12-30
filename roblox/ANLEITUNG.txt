@@ -44,7 +44,7 @@ Zum Ausprobieren allein: in Studio beim Testen "2 Spieler" als lokalen Server st
 Tipp: In den Spieleinstellungen die Servergröße auf 4 Spieler stellen.
 Die Welt gehört dem, der zuerst da ist. Wer mitspielt, behält seine eigene Welt.
 Zwischen beiden wechselst du allein: L drücken, oben auf Einstellungen, dann
-"Andere Welt laden".
+"Andere Welt laden". Gemerkt wird immer nur die letzte Welt mit Freunden.
 
 
 STEUERUNG (steht im Spiel auch rechts)
