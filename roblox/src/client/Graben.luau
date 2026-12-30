@@ -150,11 +150,11 @@ function A.dots(list)
 	for i, e in list do
 		local p = dots[i]
 		if not p or not p.Parent then
-			p = B.part(Vector3.one * 0.75, CFrame.new(), Color3.new(1, 1, 1), Enum.Material.Neon)
+			p = B.part(Vector3.one * 0.7, CFrame.new(), Color3.new(1, 1, 1), Enum.Material.Neon)
 			p.Shape, p.Transparency = Enum.PartType.Ball, 0.15
 			dots[i] = p
 		end
-		p.Color = if e[2] then hex("5dff9b") else hex("ff4b5f")
+		p.Color = if e[2] then hex("1fd655") else hex("ff2f45")
 		p.CFrame = CFrame.new(e[1])
 	end
 	for i = #list + 1, #dots do

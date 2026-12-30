@@ -19,7 +19,7 @@ function K.all()
 end
 
 -- got = Material -> Kilo, pos = wo gegraben wurde, to = Spieler, zu dem es ein Stueck hinspringt
-function K.add(pos, got, to)
+function K.add(pos, got, to, rest) -- rest = so viele Sekunden bleibt es liegen, bevor es jemand einsammeln kann
 	for m, n in got do
 		if n > 0.001 then
 			local dir = if to then (to - pos) * Vector3.new(1, 0, 1) else Vector3.zero
@@ -28,7 +28,7 @@ function K.add(pos, got, to)
 			local best, near = nil, if K.count >= C.POD.max then 1e9 else 2.5
 			for id, e in K.pods do
 				local d = math.abs(e.x - at.X) + math.abs(e.z - at.Z)
-				if e.m == m and d < near then
+				if e.m == m and d < near and not rest then
 					best, near = id, d
 				end
 			end
@@ -37,7 +37,7 @@ function K.add(pos, got, to)
 				new[best] = true
 			else
 				nextId = nextId % 60000 + 1
-				K.pods[nextId] = { m = m, n = n, x = at.X, y = pos.Y, z = at.Z, t = os.clock() }
+				K.pods[nextId] = { m = m, n = n, x = at.X, y = pos.Y, z = at.Z, t = os.clock(), rest = rest and os.clock() + rest }
 				K.count += 1
 				new[nextId] = true
 			end
@@ -107,7 +107,7 @@ function K.sweep(root, radius, room, carry, uid)
 		if room - sum <= 0.01 then
 			break
 		end
-		if now - e.t > C.POD.wait and (Vector3.new(e.x, 0, e.z) - Vector3.new(p.X, 0, p.Z)).Magnitude < radius and math.abs(e.y - p.Y) < 60 then
+		if now - e.t > C.POD.wait and now > (e.rest or 0) and (Vector3.new(e.x, 0, e.z) - Vector3.new(p.X, 0, p.Z)).Magnitude < radius and math.abs(e.y - p.Y) < 60 then
 			sum += take(id, room - sum, carry, uid)
 		end
 	end

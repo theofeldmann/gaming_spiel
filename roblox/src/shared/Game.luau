@@ -223,7 +223,7 @@ function G:rain(n: number): { number }
 	for _ = 1, n * 40 do
 		local c = self.cells[math.random(#self.cells)]
 		local i, k = G.at(c)
-		if #out < n and i < 30 and math.abs(k) < 16 and not self.chests[c] and not self.nodes[c] and not self.block[c] and self.depth[c] < C.DEPTH - 1 then
+		if #out < n and i < 30 and math.abs(k) < 16 and not self:nearHouse(i, k) and not self.chests[c] and not self.nodes[c] and not self.block[c] and self.depth[c] < C.DEPTH - 1 then
 			local d = self.depth[c]
 			self.looted[c] = nil
 			self:chest(c, C.RAIN, d) -- immer die gleiche Sorte: was man kauft, ist kein Zufall

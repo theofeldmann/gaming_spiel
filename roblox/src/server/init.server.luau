@@ -755,7 +755,7 @@ function act.boeller(p, d, pos)
 		local done, got = g:boom(c)
 		if done then
 			net:FireAllClients("knall", pos, g:has("superboeller"))
-			Kapseln.add(pos, got, nil) -- bleibt im Loch liegen, bis es jemand einsammelt
+			Kapseln.add(pos, got, nil, C.BOOM.rest) -- bleibt erst einmal im Loch liegen, danach laeuft man hin und sammelt ein
 		end
 	end)
 end

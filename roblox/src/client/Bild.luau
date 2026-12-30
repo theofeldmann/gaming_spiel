@@ -85,12 +85,15 @@ function B.point(x, y, z)
 	return B.part(Vector3.one, CFrame.new(x, y, z), violet, nil, fMisc)
 end
 
+local Touch = game:GetService("UserInputService")
+local small = Touch.TouchEnabled and not Touch.MouseEnabled
 function B.sign(where, text, color, up, size)
 	local g = Instance.new("BillboardGui")
-	g.Size, g.StudsOffsetWorldSpace, g.AlwaysOnTop, g.MaxDistance, g.LightInfluence = UDim2.fromOffset(size or 210, 34), Vector3.new(0, up or 8, 0), true, 130, 0
+	local k = if small then 0.72 else 1 -- auf dem Handy kleiner und erst von nahem, sonst liegen die Schilder uebereinander
+	g.Size, g.StudsOffsetWorldSpace, g.AlwaysOnTop, g.MaxDistance, g.LightInfluence = UDim2.fromOffset((size or 210) * k, 34 * k), Vector3.new(0, up or 8, 0), true, if small then 60 else 130, 0
 	local l = Instance.new("TextLabel")
 	l.Size, l.BackgroundColor3, l.BackgroundTransparency, l.TextColor3 = UDim2.fromScale(1, 1), Color3.fromHex("12132a"), 0.25, color or Color3.new(1, 1, 1)
-	l.Font, l.TextSize, l.Text, l.TextWrapped = Enum.Font.BuilderSansBold, 17, text, true
+	l.Font, l.TextSize, l.Text, l.TextWrapped = Enum.Font.BuilderSansBold, 17 * (if small then 0.8 else 1), text, true
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 9)
 	c.Parent = l

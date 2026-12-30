@@ -60,7 +60,11 @@ local function column(x, z, top, depth, only) -- schreibt eine Saeule von der al
 		if fill <= 0.004 then
 			m[y], o[y] = { A.Air }, { 0 }
 		else
-			m[y], o[y] = { only or matAt(math.max(depth, top - (yb + V))) }, { fill }
+			local deep = math.max(depth, top - (yb + V))
+			if depth < 0.05 and deep < V * 1.3 then -- am Hang schaut auch das Feld darunter heraus: solange niemand gegraben hat, waechst dort Rasen
+				deep = 0
+			end
+			m[y], o[y] = { only or matAt(deep) }, { fill }
 		end
 	end
 	T:WriteVoxels(Region3.new(Vector3.new(x - V / 2, low, z - V / 2), Vector3.new(x + V / 2, high, z + V / 2)), V, { m }, { o })

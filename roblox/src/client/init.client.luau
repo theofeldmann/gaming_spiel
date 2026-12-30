@@ -75,6 +75,15 @@ end)
 local function root()
 	return me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 end
+local function goHome()
+	net:FireServer("heim")
+	task.delay(0.15, function() -- Kamera hinter die Figur, mit Blick auf die Erde
+		local r = root()
+		if r then
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(r.Position + Vector3.new(15, 8, 0), r.Position + Vector3.new(0, 1.5, 0))
+		end
+	end)
+end
 local function hum()
 	return me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 end
@@ -165,7 +174,7 @@ end).Name = "Prompt"
 task.spawn(function()
 	local e = Instance.new("BindableEvent")
 	e.Event:Connect(function()
-		net:FireServer("heim")
+		goHome()
 	end)
 	for _ = 1, 20 do
 		if pcall(function()
@@ -263,7 +272,7 @@ local function target(at)
 	if not at then
 		local d = r.CFrame.LookVector * Vector3.new(1, 0, 1)
 		d = if d.Magnitude > 0.1 then d.Unit else Vector3.xAxis
-		if st and own():oreTool(car, mine(), U.slot) then -- eine Ader in der Naehe geht vor, dann muss man nicht genau zielen
+		if st and (car or U.slot ~= "boeller") and own():oreTool(car, mine(), U.slot) then -- eine Ader in der Naehe geht vor, dann muss man nicht genau zielen
 			local best, near = nil, math.min(far, if car then far else 13)
 			for id, o in B.nodes do
 				local v = o.m:GetPivot().Position - feet
@@ -276,7 +285,7 @@ local function target(at)
 				return B.nodes[best].m:GetPivot().Position + Vector3.new(0, 1, 0), Vector3.yAxis, best
 			end
 		end
-		local out = if car then far * 0.55 else math.min(far * 0.45, 7)
+		local out = if car then far * 0.55 elseif U.slot == "boeller" then 17 else math.min(far * 0.45, 7) -- Boeller fliegen weiter weg
 		hit = workspace:Raycast(feet + d * out + Vector3.new(0, 16, 0), Vector3.new(0, -90, 0), ray)
 	else
 		local c = workspace.CurrentCamera:ViewportPointToRay(at.X, at.Y)
@@ -464,11 +473,14 @@ local function dig()
 	if not (digging or digButton or tapAt) or busy() or os.clock() < nextDig then
 		return
 	end
-	local at = tapAt or (if digButton then nil else Input:GetMouseLocation())
+	local at, tapped = tapAt or (if digButton then nil else Input:GetMouseLocation()), tapAt ~= nil
 	tapAt = nil
+	if tapped and os.clock() - (U.closedAt or 0) < 0.4 then
+		return
+	end
 	local e = look(at)
 	if not e then
-		if os.clock() > nextHint then
+		if not tapped and os.clock() > nextHint then -- ein Tipp daneben ist kein Fehler
 			nextHint = os.clock() + 6
 			U.toast(X.t("nicht_hier"))
 		end
@@ -504,7 +516,7 @@ local function dig()
 	end)
 end
 -- Kreis am Boden: gruen = das kannst du abbauen, rot = dafuer fehlt ein Werkzeug
-local tMark, marked, tDots = 0, nil, 0
+local tMark, marked, tDots, seenAt = 0, nil, 0, {}
 local function dots(dt)
 	tDots += dt
 	if tDots < 0.25 then
@@ -523,7 +535,12 @@ local function dots(dt)
 					if (x - r.Position.X) ^ 2 + (z - r.Position.Z) ^ 2 < far * far and math.abs(y - r.Position.Y) < 14 and G.land(B.side, x, z) then
 						local l = o:layer(B.deep[c] or 0)
 						if l then
-							table.insert(list, { Vector3.new(x, y + 0.45, z), o:digWith(l.tier, nil, mine(), U.slot) ~= nil })
+							local s = seenAt[c]
+							if not s or s[1] ~= B.deep[c] or os.clock() > s[3] then -- Hoehe nur neu messen, wenn sich etwas geaendert hat
+								s = { B.deep[c], B.floor(x, z), os.clock() + 4 }
+								seenAt[c] = s
+							end
+							table.insert(list, { Vector3.new(x, s[2] + 1.1, z), o:digWith(l.tier, nil, mine(), U.slot) ~= nil })
 						end
 					end
 				end
@@ -625,7 +642,7 @@ local KEYS = {
 	end,
 	Q = function()
 		if not Bau.on then
-			net:FireServer("heim")
+			goHome()
 		end
 	end,
 	F = function()
@@ -786,13 +803,18 @@ Input.TouchTapInWorld:Connect(function(pos, used)
 	if used then
 		return
 	end
+	for _, o in me:WaitForChild("PlayerGui"):GetGuiObjectsAtPosition(pos.X, pos.Y) do -- ein Knopf lag darunter: das war kein Tipp auf die Erde
+		if o.Active or o:IsA("GuiButton") then
+			return
+		end
+	end
 	local at = pos + game:GetService("GuiService"):GetGuiInset()
 	if Bau.on then
 		if not Bau.drags() then
 			Bau.press(at)
 			Bau.release()
 		end
-	elseif st and not Story.on and not car then
+	elseif st and not Story.on and not car and not U.isOpen() and os.clock() - (U.closedAt or 0) > 0.4 then
 		tapAt = at
 	end
 end)
@@ -1148,12 +1170,19 @@ for _, p in Players:GetPlayers() do
 end
 Players.PlayerAdded:Connect(watch)
 local tCar, tLook = 0, 0
+local sticks = true
 Run.RenderStepped:Connect(function(dt)
 	B.step(dt)
 	Ton.step(dt)
 	Pods.step(dt)
 	Lobby.step(dt)
 	U.step(dt)
+	if U.touch and sticks == U.isOpen() then -- Laufknopf und Sprungknopf von Roblox liegen sonst ueber dem Fenster und fangen Tipps ab
+		sticks = not sticks
+		pcall(function()
+			game:GetService("GuiService").TouchControlsEnabled = sticks
+		end)
+	end
 	Bau.step(dt, if U.touch then Bau.finger or Vector2.zero else Input:GetMouseLocation())
 	Tutor.step(dt)
 	if looking and not Bau.on and not Story.on then

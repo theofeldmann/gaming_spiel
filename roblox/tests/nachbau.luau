@@ -153,6 +153,7 @@ function M:BindAction() end
 function M:BindActionAtPriority(_, f) assert(type(f) == "function") end
 function M:UnbindAction() end
 function M:GetMouseLocation() return N.mouse end
+function M:GetGuiObjectsAtPosition() return {} end
 function M:IsKeyDown(k) return N.keys[k.Name] == true end
 function M:GetFocusedTextBox() return nil end
 function M:SetCoreGuiEnabled(k, v) assert(typeof(k) == 'EnumItem' and type(v) == 'boolean') end

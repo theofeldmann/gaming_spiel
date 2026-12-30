@@ -623,6 +623,7 @@ function U.close()
 	if win then
 		win:Destroy()
 		win, tab, lastSig = nil, nil, nil
+		U.closedAt = os.clock() -- derselbe Fingertipp soll nicht auch noch graben
 	end
 end
 local function machine(e) -- was im Maschinen-Laden steht
@@ -914,12 +915,12 @@ function PAGES.tree(body, st, w, h, net)
 		local c = at[t.id]
 		local f = round(make("TextButton", s, { Position = UDim2.fromOffset(c.X - cw / 2, c.Y - ch / 2), Size = UDim2.fromOffset(cw, ch), Text = "", AutoButtonColor = true, BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = if state == "bereit" then COL.deep elseif state == "frei" then COL.card2 else COL.card }))
 		edge(f, if state == "bereit" then hex("f3dcff") elseif state == "frei" then COL.violet else COL.line, if state == "bereit" then 3 else 1.5, if state == "zu" then 0.5 else 0)
-		U.picture(f, t.id, 4, 12, 60).ZIndex = 3
-		local n = label(f, X.t(t.id), 18, 66, 6, cw - 70, 48, if state == "zu" then COL.soft else COL.text, BOLD)
-		n.TextScaled = true
-		make("UITextSizeConstraint", n, { MaxTextSize = 19, MinTextSize = 13 })
+		U.picture(f, t.id, 8, 28, 52).ZIndex = 3
+		local n = label(f, X.t(t.id), 18, 10, 3, cw - 20, 27, if state == "zu" then COL.soft else COL.text, BOLD)
+		n.TextScaled, n.TextWrapped = true, false -- der Name steht in einer Zeile ueber dem Bild
+		make("UITextSizeConstraint", n, { MaxTextSize = 23, MinTextSize = 11 })
 		n.ZIndex = 3
-		label(f, if state == "frei" then X.t("open") elseif t.cost == 0 then X.t("free") else X.num(t.cost) .. " $", 18, 66, 54, cw - 70, 24, if state == "frei" then COL.green elseif state == "bereit" then COL.money else COL.soft, BOLD).ZIndex = 3
+		label(f, if state == "frei" then X.t("open") elseif t.cost == 0 then X.t("free") else X.num(t.cost) .. " $", 20, 66, 42, cw - 70, 26, if state == "frei" then COL.green elseif state == "bereit" then COL.money else COL.soft, BOLD).ZIndex = 3
 		local function explain()
 			local s2 = X.t(t.id) .. ": " .. X.t(t.id .. "_d") .. " "
 			if state == "zu" then

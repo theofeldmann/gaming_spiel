@@ -138,7 +138,7 @@ C.ROBUX = {
 }
 
 -- ---- Boeller ----
-C.BOOM = { count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12, mega = 1.7 }
+C.BOOM = { rest = 4, count = 5, price = 30, wide = 3, deep = 5, fuse = 1.5, ore = 12, mega = 1.7 }
 
 -- ---- Erzadern: von/bis Tiefe, Anteil, Kilo je Ader ----
 C.ORES = {
