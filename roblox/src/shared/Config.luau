@@ -118,23 +118,23 @@ C.DAILY = { { pts = 1 }, { pts = 2 }, { boom = 5 }, { pts = 3 }, { boost = 10 },
 
 -- ---- Robux-Shop. nr = Nummer aus dem Creator Hub (Monetarisierung). Solange dort 0 steht, ist der Artikel im echten Spiel unsichtbar. ----
 C.ROBUX = {
-	{ id = "p_start", pass = true, robux = 179, nr = 0, icon = "🎁", gives = { "p_sack", "p_tempo" } }, -- Paesse kauft man einmal, sie gelten fuer immer
-	{ id = "p_doppelt", pass = true, robux = 249, nr = 0, icon = "💰" },
-	{ id = "p_auto", pass = true, robux = 249, nr = 0, icon = "🛸" },
-	{ id = "p_sack", pass = true, robux = 129, nr = 0, icon = "🎒" },
-	{ id = "p_tempo", pass = true, robux = 119, nr = 0, icon = "⚡" },
-	{ id = "p_stern", pass = true, robux = 199, nr = 0, icon = "🌠" },
-	{ id = "p_kompass", pass = true, robux = 99, nr = 0, icon = "🧭" },
-	{ id = "p_motor", pass = true, robux = 99, nr = 0, icon = "🏎️" },
-	{ id = "p_vip", pass = true, robux = 99, nr = 0, icon = "👑" },
-	{ id = "k_werkzeug", robux = 59, nr = 0, tool = true, icon = "⛏️" }, -- Entwicklerprodukte kauft man beliebig oft
-	{ id = "k_schatz", robux = 49, nr = 0, chest = 5, icon = "🗝️" },
-	{ id = "k_mini", robux = 79, nr = 0, mini = true, icon = "🤖" },
-	{ id = "k_geld1", robux = 29, nr = 0, pts = 4, icon = "💵" },
-	{ id = "k_geld2", robux = 99, nr = 0, pts = 16, icon = "💼" },
-	{ id = "k_geld3", robux = 299, nr = 0, pts = 60, icon = "🏦" },
-	{ id = "k_boost", robux = 49, nr = 0, boost = 30, icon = "🚀" },
-	{ id = "k_boeller", robux = 19, nr = 0, boom = 20, icon = "🧨" },
+	{ id = "p_start", pass = true, robux = 179, nr = 2135808333, icon = "🎁", gives = { "p_sack", "p_tempo" } }, -- Paesse kauft man einmal, sie gelten fuer immer
+	{ id = "p_doppelt", pass = true, robux = 249, nr = 2135110241, icon = "💰" },
+	{ id = "p_auto", pass = true, robux = 249, nr = 2135680692, icon = "🛸" },
+	{ id = "p_sack", pass = true, robux = 129, nr = 2135668665, icon = "🎒" },
+	{ id = "p_tempo", pass = true, robux = 119, nr = 2135728774, icon = "⚡" },
+	{ id = "p_stern", pass = true, robux = 199, nr = 2135211818, icon = "🌠" },
+	{ id = "p_kompass", pass = true, robux = 99, nr = 2135549161, icon = "🧭" },
+	{ id = "p_motor", pass = true, robux = 99, nr = 2135156015, icon = "🏎️" },
+	{ id = "p_vip", pass = true, robux = 99, nr = 2135218057, icon = "👑" },
+	{ id = "k_werkzeug", robux = 59, nr = 3756511360, tool = true, icon = "⛏️" }, -- Entwicklerprodukte kauft man beliebig oft
+	{ id = "k_schatz", robux = 49, nr = 3756511648, chest = 5, icon = "🗝️" },
+	{ id = "k_mini", robux = 79, nr = 3756511813, mini = true, icon = "🤖" },
+	{ id = "k_geld1", robux = 29, nr = 3756512175, pts = 4, icon = "💵" },
+	{ id = "k_geld2", robux = 99, nr = 3756512275, pts = 16, icon = "💼" },
+	{ id = "k_geld3", robux = 299, nr = 3756512400, pts = 60, icon = "🏦" },
+	{ id = "k_boost", robux = 49, nr = 3756512528, boost = 30, icon = "🚀" },
+	{ id = "k_boeller", robux = 19, nr = 3756512626, boom = 20, icon = "🧨" },
 }
 
 -- ---- Boeller ----

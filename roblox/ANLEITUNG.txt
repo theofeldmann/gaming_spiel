@@ -54,38 +54,13 @@ SCHRITT 2: SPEICHERN EINSCHALTEN
 Ab dann speichert das Spiel, und Ranglisten und Belohnungen bleiben erhalten.
 
 
-SCHRITT 3: ROBUX-SHOP EINSCHALTEN
-Solange du das nicht machst, ist der Shop im echten Spiel leer. Niemand kann
-aus Versehen etwas kaufen.
-1. Auf https://create.roblox.com dein Spiel öffnen, dann  Monetization.
-2. Unter  Passes  neun Pässe anlegen. Unter  Developer Products  acht Produkte.
-   Namen und Preise (du kannst sie ändern):
-
-   PASSES (einmal kaufen, gilt für immer)
-     Startpaket .......... 179 Robux ... p_start
-     Doppeltes Geld ...... 249 Robux ... p_doppelt
-     Auto-Verkauf ........ 249 Robux ... p_auto
-     Endlos-Rucksack ..... 129 Robux ... p_sack
-     Doppeltes Grabtempo . 119 Robux ... p_tempo
-     Sternenspaten sofort  199 Robux ... p_stern
-     Schatzkompass ........ 99 Robux ... p_kompass
-     Turbo-Motor .......... 99 Robux ... p_motor
-     Meisterdieb .......... 99 Robux ... p_vip
-   DEVELOPER PRODUCTS (beliebig oft)
-     Nächstes Werkzeug ... 59 Robux ... k_werkzeug
-     5 Schatztruhen ...... 49 Robux ... k_schatz
-     Mini-Ufo ............ 79 Robux ... k_mini
-     Geldbündel .......... 29 Robux ... k_geld1
-     Geldkoffer .......... 99 Robux ... k_geld2
-     Tresor voll Geld .... 299 Robux ... k_geld3
-     30 Minuten doppelt .. 49 Robux ... k_boost
-     20 Böller ........... 19 Robux ... k_boeller
-
-3. Mit der Maus über das Bild gehen, auf ... klicken, dann  Copy Asset ID.
-4. In Studio rechts im Explorer:  ReplicatedStorage > Shared > Config  öffnen,
-   nach  C.ROBUX  suchen und die Nummer bei  nr = 0  eintragen.
-   Oder schick mir die 17 Nummern, dann trage ich sie ein.
-5. Noch einmal veröffentlichen.
+SCHRITT 3: ROBUX-SHOP (schon eingerichtet am 30.12.2026)
+Die 9 Pässe und 8 Entwicklerprodukte liegen bei deinem Spiel und ihre Nummern
+stehen im Programm. Preise änderst du auf https://create.roblox.com unter
+Monetarisierung. Ändere den Preis dann auch in Shared > Config (C.ROBUX),
+sonst zeigt der Shop den alten Preis an. Echte Käufe sind noch nicht getestet.
+Das Produkt "20 Böller" heißt dort "20 Knaller", weil Roblox das Wort Böller
+ausgeblendet hat.
 
 WAS DU VERDIENST
 Roblox gibt dir 70 % der Robux. Auszahlen in echtes Geld (DevEx) geht ab 13 Jahren,
