@@ -94,6 +94,9 @@ local function draw()
 	end
 	U.goalShown(false)
 end
+function T.goal() -- die erste Truhe, solange das Tutorial zu ihr fuehrt
+	return if T.on and step == 5 then chestAt() else nil
+end
 function T.start()
 	T.closeTalk()
 	seen, step, T.on = {}, 1, true

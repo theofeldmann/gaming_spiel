@@ -19,6 +19,9 @@
       },
       "Modelle": {
         "$path": "modelle.rbxm"
+      },
+      "Modelle2": {
+        "$path": "modelle2.rbxm"
       }
     },
     "StarterGui": {

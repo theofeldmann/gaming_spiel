@@ -276,12 +276,13 @@ function U.buildHud()
 	H.pbar = round(frame(pb, 0, 0, 218, 8, COL.violet), 4)
 	H.time = label(p, "", 15, 0, 63, 250, 20, COL.soft, BOLD, Enum.TextXAlignment.Center)
 	if U.inLobby then
-		p.Size = UDim2.fromOffset(560, 84)
+		local wide = if U.touch then 420 else 560
+		p.Size = UDim2.fromOffset(wide, 84)
 		p:ClearAllChildren()
 		round(p, 14)
 		edge(p, COL.violet, 2)
-		label(p, X.t("lobby_head"), 30, 0, 6, 560, 40, COL.money, BOLD, Enum.TextXAlignment.Center)
-		label(p, X.t("lobby_d"), 20, 0, 46, 560, 30, COL.text, nil, Enum.TextXAlignment.Center)
+		label(p, X.t("lobby_head"), 30, 0, 6, wide, 40, COL.money, BOLD, Enum.TextXAlignment.Center)
+		label(p, X.t("lobby_d"), if U.touch then 18 else 20, 0, 46, wide, 30, COL.text, nil, Enum.TextXAlignment.Center)
 	end
 	a.Visible, c.Visible, H.goalCard.Visible = not U.inLobby, not U.inLobby, not U.inLobby
 	-- oben rechts: Knoepfe, darunter die Bestellung und auf Wunsch die Tastenliste
@@ -583,7 +584,7 @@ function U.toast(text, color)
 	local l = round(make("TextLabel", U.toasts, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 38), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.12, Text = text, TextSize = 19, Font = BOLD, TextColor3 = color or COL.text }), 12)
 	if #text > 46 then -- lange Saetze umbrechen, damit sie neben die Knoepfe passen
 		l.AutomaticSize, l.TextWrapped = Enum.AutomaticSize.None, true
-		l.Size = UDim2.fromOffset(math.min(U.toasts.Size.X.Offset, 520), 58)
+		l.Size = UDim2.fromOffset(math.min(U.toasts.Size.X.Offset, if U.touch then 470 else 520), if U.touch and #text > 80 then 80 else 58)
 	end
 	make("UIPadding", l, { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) })
 	edge(l, color or COL.violet, 1.5, 0.3)
@@ -684,7 +685,7 @@ end
 function U.gift(e, st)
 	local out = {}
 	if e.pts then
-		table.insert(out, if st then "+" .. X.num(G.pack(st, e.pts)) .. " $" else X.t("g_pts", e.pts))
+		table.insert(out, if st then "+" .. X.num(G.pack(st, e.pts)) .. " $" elseif e.pts < 1 then X.t("g_small") else X.t("g_pts", e.pts))
 	end
 	if e.boost then
 		table.insert(out, X.t("g_boost", e.boost))

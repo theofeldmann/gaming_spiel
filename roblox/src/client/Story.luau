@@ -112,7 +112,8 @@ function S.play(done)
 		{ "i8", Vector3.new(80, 70, 80), Vector3.new(34, 14, 14), Vector3.new(-20, 0, 0), sky = true },
 	}
 	local gui = U.make("Frame", U.gui, { Size = UDim2.new(1, 0, 1, 130), Position = UDim2.fromOffset(0, -130), BackgroundTransparency = 1, ZIndex = 30 })
-	U.make("Frame", gui, { Size = UDim2.new(1, 0, 0, 160), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 })
+	U.make("Frame", gui, { Position = UDim2.fromOffset(-300, -100), Size = UDim2.new(1, 600, 0, 260), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 })
+	U.make("Frame", gui, { Position = UDim2.new(0, -300, 1, -170), Size = UDim2.new(1, 600, 0, 370), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }) -- bis an den Rand des Handys
 	local low = U.make("Frame", gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 170), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 })
 	local text = U.make("TextLabel", low, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(1, -80, 0, 80), BackgroundTransparency = 1, Font = Enum.Font.BuilderSansBold, TextSize = 32, TextColor3 = U.COL.text, TextWrapped = true, Text = "" })
 	local n, go, stop = 0, false, false

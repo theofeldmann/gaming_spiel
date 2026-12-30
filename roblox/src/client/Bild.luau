@@ -37,6 +37,7 @@ function B.turn(dir)
 end
 -- Hoehe des Bodens an dieser Stelle, auch wenn dort schon tief gegraben ist
 B.side = C.SIDE[1]
+B.deep = {} -- wie tief jedes Feld ist, genau wie auf dem Server
 function B.floor(x, z)
 	local from = if x < 0 then G.top(B.side, x, z) + 6 else 10
 	local hit = workspace:Raycast(Vector3.new(x, from, z), Vector3.new(0, -C.DEPTH - 24, 0), B.ground)

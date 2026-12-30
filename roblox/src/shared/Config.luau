@@ -56,8 +56,8 @@ C.TOOLS = {
 	{ id = "laser", units = 11, time = 0.12, tier = 4, wide = 2, ore = 4, far = 26 }, -- reicht viel weiter
 	{ id = "minibagger", units = 40, time = 0.7, tier = 3, wide = 2, ore = 6, car = true },
 	{ id = "bagger", units = 150, time = 0.8, tier = 4, wide = 3, ore = 20, car = true },
-	{ id = "schaufelrad", units = 100, time = 0.2, tier = 4, wide = 4, ore = 12, car = true },
-	{ id = "titan", units = 260, time = 0.3, tier = 4, wide = 6, ore = 60, car = true },
+	{ id = "schaufelrad", units = 80, time = 0.2, tier = 4, wide = 4, ore = 12, car = true },
+	{ id = "titan", units = 170, time = 0.3, tier = 4, wide = 6, ore = 60, car = true },
 }
 -- Zu hart gibt es nur am Anfang. Spaeter geht es mit schwachem Werkzeug langsam weiter, damit nie alles stillsteht.
 C.SLOW = { from = 3, hand = 0.25, robot = 0.4 }
@@ -162,7 +162,7 @@ C.TECH = {
 	{ id = "rakete", x = 3, y = 1, cost = 1150, after = { "stiefel" }, kind = "buy" },
 	{ id = "minibagger", x = 4, y = 1, cost = 21000, after = { "hammer" }, kind = "buy" },
 	{ id = "bagger", x = 5, y = 1, cost = 240000, after = { "minibagger", "bohrer" }, kind = "buy" },
-	{ id = "schaufelrad", x = 6, y = 1, cost = 3400000, after = { "bagger" }, kind = "buy" },
+	{ id = "schaufelrad", x = 6, y = 1, cost = 2200000, after = { "bagger" }, kind = "buy" },
 	{ id = "band", x = 1, y = 2, cost = 90, after = { "karre" }, kind = "build" },
 	{ id = "presse", x = 2, y = 2, cost = 150, after = { "band" }, kind = "build" },
 	{ id = "trenner", x = 3, y = 2, cost = 350, after = { "presse", "spitzhacke" }, kind = "build" },
@@ -183,7 +183,7 @@ C.TECH = {
 	{ id = "roboter3", x = 5, y = 4, cost = 120000, after = { "roboter2" }, kind = "build" },
 	{ id = "u_handel", x = 0, y = 5, cost = 250, after = { "karre" }, kind = "up" },
 	{ id = "u_fabrik", x = 1, y = 5, cost = 700, after = { "roboter1" }, kind = "up" },
-	{ id = "titan", x = 6, y = 0, cost = 5000000, after = { "schaufelrad" }, kind = "buy" },
+	{ id = "titan", x = 6, y = 0, cost = 3000000, after = { "schaufelrad" }, kind = "buy" },
 }
 
 -- ---- Laden ----

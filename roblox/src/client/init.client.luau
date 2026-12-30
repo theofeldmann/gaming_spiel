@@ -301,11 +301,53 @@ local function target(at)
 end
 local NEED = { nil, "spaten", "spitzhacke", "bohrer" }
 -- Alles, was man ueber diese Stelle wissen muss: Zustand (ja, zu, voll), Text, Werkzeug, Material
-local function look(at)
+-- Ohne genaues Zielen (Handy): Ist das Feld vorn zu hart, nimmt man das naechste in der Naehe, das geht
+local function easier()
+	local r, h, o = root(), hum(), own()
+	if not r or not h then
+		return nil
+	end
+	local feet = r.Position - Vector3.new(0, h.HipHeight + 1, 0)
+	local far, best, score = reach(), nil, 1e9
+	local d = r.CFrame.LookVector
+	for i = 0, 11 do
+		local a = i * math.pi / 6
+		local v = Vector3.new(math.cos(a), 0, math.sin(a))
+		for _, k in { 0.35, 0.6, 0.85 } do
+			local q = feet + v * far * k
+			local c = G.cellAt(q.X, q.Z)
+			if c then
+				local x, z = G.pos(c)
+				if G.land(B.side, x, z) then
+					local deep = B.deep[c] or 0
+					local y = G.top(B.side, x, z) - deep
+					local l = o:layer(deep)
+					local s = far * k * (1.4 - v:Dot(d)) + math.abs(y - feet.Y) * 0.5
+					if l and s < score and math.abs(y - feet.Y) < far and o:digWith(l.tier, car, mine(), U.slot) then
+						best, score = Vector3.new(x, y, z), s
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+local look
+function look(at, other)
 	if not st then
 		return nil
 	end
-	local p, n, ore = target(at)
+	local p, n, ore
+	if other then
+		p, n = other, Vector3.yAxis
+	else
+		p, n, ore = target(at)
+		local goal = not at and not car and U.slot ~= "boeller" and (Tutor.goal() or A.goal())
+		local r = root()
+		if goal and r and ((goal - r.Position) * Vector3.new(1, 0, 1)).Magnitude < reach() * 0.9 then
+			p, n, ore = goal, Vector3.yAxis, nil -- ueber einem Schatz: genau dort graben
+		end
+	end
 	if not p then
 		return nil
 	end
@@ -331,8 +373,8 @@ local function look(at)
 			e.state, e.text = "zu", X.t("m_zu", "spitzhacke")
 		end
 	else
-		local d = math.max(0, G.top(B.side, x, z) - B.floor(x, z))
-		local l = o:layer(d + 0.05)
+		local d = B.deep[c] or 0
+		local l = o:layer(d)
 		if not l then
 			return nil
 		end
@@ -341,6 +383,12 @@ local function look(at)
 		local wide = if e.tool then e.tool.wide + (if e.tool.id == "loeffel" then 0 else (st.ups.breite or 0)) else 0
 		e.radius = (wide + 0.6) * C.CELL
 		if not e.tool then
+			if not at and not other then
+				local q = easier()
+				if q then
+					return look(nil, q)
+				end
+			end
 			e.state, e.text = "zu", X.t("m_zu", NEED[l.tier] or "bagger")
 		end
 	end
@@ -456,8 +504,36 @@ local function dig()
 	end)
 end
 -- Kreis am Boden: gruen = das kannst du abbauen, rot = dafuer fehlt ein Werkzeug
-local tMark, marked = 0, nil
+local tMark, marked, tDots = 0, nil, 0
+local function dots(dt)
+	tDots += dt
+	if tDots < 0.25 then
+		return
+	end
+	tDots = 0
+	local r, list = root(), {}
+	if r and st and not U.inLobby and not busy() and not car and U.slot ~= "boeller" then
+		local o, far = own(), 15
+		for i = -4, 4 do
+			for k = -4, 4 do
+				local c = G.cellAt(r.Position.X + i * C.CELL, r.Position.Z + k * C.CELL)
+				if c then
+					local x, z = G.pos(c)
+					local y = G.top(B.side, x, z) - (B.deep[c] or 0)
+					if (x - r.Position.X) ^ 2 + (z - r.Position.Z) ^ 2 < far * far and math.abs(y - r.Position.Y) < 14 and G.land(B.side, x, z) then
+						local l = o:layer(B.deep[c] or 0)
+						if l then
+							table.insert(list, { Vector3.new(x, y + 0.45, z), o:digWith(l.tier, nil, mine(), U.slot) ~= nil })
+						end
+					end
+				end
+			end
+		end
+	end
+	A.dots(list)
+end
 local function mark(dt)
+	dots(dt)
 	tMark += dt
 	if tMark > (if U.touch then 0.08 else 0.05) then
 		tMark = 0
@@ -954,6 +1030,14 @@ function on.lobby(info, ranks) -- im Treffpunkt angekommen
 	Lobby.ranks(ranks)
 	if info.saves then
 		U.toast(X.t("save_" .. info.saves), U.COL.money)
+	end
+end
+function on.tiefe(list, all)
+	if all then
+		B.deep = {}
+	end
+	for i = 1, #list, 2 do
+		B.deep[list[i]] = list[i + 1] / 50
 	end
 end
 function on.adern(n, w, c)

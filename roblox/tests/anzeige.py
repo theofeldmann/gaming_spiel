@@ -22,9 +22,9 @@ def node(e, pw, ph):
     return f"<div style='{st}'>{t}{inner}</div>"
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/opt/pw-browsers/chromium", args=["--no-sandbox"])
-    pg = b.new_page(viewport={"width": W, "height": H})
+    pg = b.new_page(viewport={"width": W, "height": H}, device_scale_factor=2 if any(u.get("w", 1280) < 1000 for u in d.values()) else 1)
     for n, u in d.items():
-        k = u["k"]
+        k = u["k"]; W, H = u.get("w", 1280), u.get("h", 720); TOP = 36 if W < 1000 else 58; pg.set_viewport_size({"width": int(W), "height": int(H)})
         body = "".join(node(e, W / k, (H - TOP) / k) for e in u["list"])
         pg.set_content(f"<body style='margin:0;background:#3a3560;font-family:Nunito,Arial,sans-serif;overflow:hidden'><div style='position:absolute;left:0;top:{TOP}px;transform:scale({k});transform-origin:0 0'>{body}</div></body>")
         pg.screenshot(path=f"{sys.argv[2]}/ui_{n}.png")

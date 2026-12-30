@@ -144,6 +144,24 @@ function A.mark(pos, normal, radius, state, text)
 	end
 end
 
+-- Leuchtpunkte rundherum: gruen = abbaubar, rot = zu hart fuer das Werkzeug
+local dots = {}
+function A.dots(list)
+	for i, e in list do
+		local p = dots[i]
+		if not p or not p.Parent then
+			p = B.part(Vector3.one * 0.75, CFrame.new(), Color3.new(1, 1, 1), Enum.Material.Neon)
+			p.Shape, p.Transparency = Enum.PartType.Ball, 0.15
+			dots[i] = p
+		end
+		p.Color = if e[2] then hex("5dff9b") else hex("ff4b5f")
+		p.CFrame = CFrame.new(e[1])
+	end
+	for i = #list + 1, #dots do
+		dots[i].CFrame = CFrame.new(0, 5000, 0)
+	end
+end
+
 -- ---------- Kapseln fliegen in den Rucksack ----------
 local pool, flying = {}, {}
 local streak, streakAt = 0, 0
@@ -348,6 +366,10 @@ function A.compass(pos, open)
 	needle.pos = if open then nil else pos
 	needle.p.CFrame = CFrame.new(needle.pos or Vector3.new(0, 5000, 0))
 	needle.g.Enabled = needle.pos ~= nil
+end
+
+function A.goal() -- wohin der Pfeil zeigt
+	return needle and needle.pos
 end
 
 -- ---------- Raketen des Riesenroboters und Drohne ----------

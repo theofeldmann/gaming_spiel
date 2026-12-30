@@ -51,6 +51,9 @@ N.ores = nil
 local me = join(1, "Eins")
 N.step(1 / 30, 3)
 local cam = N.new("Camera"); cam.Parent = N.workspace; N.D[N.workspace].props.CurrentCamera = cam; N.D[cam].props.ViewportSize = roblox.Vector2.new(1280, 720)
+if require("@lune/process").args[2] == "handy" then -- Bilder in Handygroesse: probe BILDER.json handy
+	N.D[cam].props.ViewportSize = roblox.Vector2.new(844, 390); local u = N.D[N.game:GetService("UserInputService")].props; u.TouchEnabled = true; u.MouseEnabled = false
+end
 N.D[N.players].props.LocalPlayer = me; N.active = me
 N.log = true; local loadC = N.runtime("client")
 local cMain, cPath = N.script("src/client", "init.client.luau")
@@ -61,9 +64,18 @@ for _, a in c.wait do c.signal:Fire(table.unpack(a, 1, a.n)) end; c.wait = {}
 local Input = N.services.UserInputService
 local U, X, B, Bau, Story = loadC(cMain.Ui, "src/client/Ui.luau"), loadC(nil, "src/shared/Texts.luau"), loadC(cMain.Bild, "src/client/Bild.luau"), loadC(cMain.Bau, "src/client/Bau.luau"), loadC(cMain.Story, "src/client/Story.luau")
 local C = loadC(nil, "src/shared/Config.luau")
+local INSET = N.game:GetService("GuiService"):GetGuiInset().Y
 local shot = require("./foto")(N, Data)
 local function key(k) Input.InputBegan:Fire({ KeyCode = Enum.KeyCode[k], UserInputType = Enum.UserInputType.Keyboard }, false) end
-local function mouse(down) (if down then Input.InputBegan else Input.InputEnded):Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = {} }, false) end
+local HANDY = require("@lune/process").args[2] == "handy"; local VP = cam.ViewportSize; local finger
+local function mouse(down)
+	if not HANDY then (if down then Input.InputBegan else Input.InputEnded):Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = {} }, false); return end
+	if down then finger = { UserInputType = Enum.UserInputType.Touch, KeyCode = {}, Position = roblox.Vector3.new(0, 0, 0) } end -- wie ein Daumen: Knopf beim Graben, Bildschirm beim Bauen
+	if Bau.on then
+		if N.mouse then finger.Position = roblox.Vector3.new(N.mouse.X, N.mouse.Y, 0) - roblox.Vector3.new(0, INSET, 0) end
+		if down then Input.TouchStarted:Fire(finger, false) else Input.TouchEnded:Fire(finger, false); if not Bau.drags() then Input.TouchTapInWorld:Fire(roblox.Vector2.new(finger.Position.X, finger.Position.Y), false) end; finger = nil end
+	else (if down then U.pad.InputBegan else Input.InputEnded):Fire(finger, false) end
+end
 local function run(sec) N.step(1 / 30, math.floor(sec * 30)) end
 local function find(text, root, pat) for _, o in (root or U.gui):GetDescendants() do if (o.ClassName == "TextButton" or o.ClassName == "TextLabel") and (if pat then string.find(o.Text, text) else o.Text == text) then return o end end end
 local function press(text) local b = find(text); ok("Knopf da: " .. text, b); if b then b.Activated:Fire() end; run(0.6) end
@@ -134,8 +146,8 @@ ch:PivotTo(CFrame.new(P(-30, -40))); cam.CFrame = CFrame.lookAt(P(-20, -24, 18),
 -- Bauen: eine ganze Strasse mit der Maus
 key("Q"); run(0.3); key("B"); run(1.5); ok("Baumodus", Bau.on and find(X.t("b_done"))); shot.ui("baumodus")
 local W = C.DECK.w; local function T(x, z) return z * W + x + 1 end
-local function aim(t) local p = B.tilePos(t); local cf = cam.CFrame:PointToObjectSpace(p); local k = math.tan(math.rad(35)); N.mouse = roblox.Vector2.new((cf.X / -cf.Z / (k * 1280 / 720) + 1) * 640, (1 - cf.Y / -cf.Z / k) * 360) end
-local function build(id, t, dir) Bau.pick(id); while Bau.dir ~= (dir or 0) do Bau.dir = dir or 0 end; aim(t); run(0.1); ok("Maus trifft Platz", Bau.at == t); mouse(true); run(0.1); mouse(false); run(0.1); ok("gebaut " .. id, g.factory.b[t] and g.factory.b[t].id == id) end
+local function aim(t) local p = B.tilePos(t); local cf = cam.CFrame:PointToObjectSpace(p); local k = math.tan(math.rad(35)); N.mouse = roblox.Vector2.new((cf.X / -cf.Z / (k * VP.X / VP.Y) + 1) * VP.X / 2, (1 - cf.Y / -cf.Z / k) * VP.Y / 2); if finger then finger.Position = roblox.Vector3.new(N.mouse.X, N.mouse.Y - INSET, 0); Input.TouchMoved:Fire(finger, false) end end
+local function build(id, t, dir) Bau.pick(id); while Bau.dir ~= (dir or 0) do Bau.dir = dir or 0 end; aim(t); run(0.1); ok("Maus trifft Platz", HANDY or Bau.at == t); mouse(true); run(0.1); mouse(false); run(0.1); ok("gebaut " .. id, g.factory.b[t] and g.factory.b[t].id == id) end
 Bau.pick("band"); aim(T(2, 12)); run(0.1); mouse(true); for x = 2, 13 do aim(T(x, 12)); run(0.15) end; for z = 13, 15 do aim(T(13, z)); run(0.15) end; ok("Meterpreis zu sehen", find("30 m", nil, true) or find("m  ·  ", N.workspace, true)); shot.world("band_ziehen", true); mouse(false); run(0.4)
 ok("Baender gezogen", g.factory.b[T(5, 12)] and g.factory.b[T(5, 12)].dir == 0 and g.factory.b[T(13, 13)].dir == 1); ok("Kurve", B.b[T(13, 12)].key:find("kurve"))
 for i, id in { "einwurf", "", "trenner", "", "brecher", "presse", "", "mischer", "", "ofen", "walzwerk" } do if id ~= "" then local t = T(i, 12); if g.factory.b[t] then Bau.pick("remove"); aim(t); run(0.1); mouse(true); run(0.1); mouse(false); run(0.1); ok("abgerissen", not g.factory.b[t]) end; build(id, t, 0) end end

@@ -106,6 +106,24 @@ local function sendState(p)
 	end
 end
 
+-- Wie tief jedes Feld schon ist: danach zeigt das Handy an, was man abbauen kann
+local seenD = -1
+local function deep(p, only)
+	local out = {}
+	for c in only or g.depth do
+		local v = math.ceil((g.depth[c] or 0) * 50 - 0.01) -- lieber etwas zu tief: dann wechselt das Handy rechtzeitig das Feld
+		if only or v > 0 then
+			table.insert(out, c)
+			table.insert(out, v)
+		end
+	end
+	if p then
+		net:FireClient(p, "tiefe", out, not only)
+	else
+		net:FireAllClients("tiefe", out, not only)
+	end
+end
+
 -- ---------- Fabrik verschicken ----------
 local function layout()
 	local out = {}
@@ -945,6 +963,7 @@ local function enter(p)
 	sendState()
 	net:FireClient(p, "fabrik", layout())
 	net:FireClient(p, "adern", nodes())
+	deep(p)
 	net:FireClient(p, "kapseln", Kapseln.all(), {}, {})
 	placeBody(p)
 	redeem(p)
@@ -1290,14 +1309,22 @@ Run.Heartbeat:Connect(function(dt)
 		g:tick(math.min(tTick, 0.5))
 		ranking()
 		tTick = 0
-		local n = 0
+		if Welt.version ~= seenD then
+			seenD = Welt.version
+			deep()
+		end
+		local n, fresh = 0, {}
 		for c in g.dirty do
 			Welt.cell(g, c)
 			g.dirty[c] = nil
+			fresh[c] = true
 			n += 1
 			if n >= 160 then
 				break
 			end
+		end
+		if n > 0 then
+			deep(nil, fresh)
 		end
 		for _, e in g.news do
 			net:FireAllClients("sag", table.unpack(e))

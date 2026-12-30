@@ -26,7 +26,7 @@ return function(N, _)
 		local list = {}
 		local g = N.D[N.players].props.LocalPlayer.PlayerGui.StealTheEarth.Flaeche
 		for _, c in g:GetChildren() do local n = node(c); if n then table.insert(list, n) end end
-		S.all.ui[name] = { k = g:FindFirstChildOfClass("UIScale").Scale, list = list }
+		local vs = N.workspace.CurrentCamera.ViewportSize; S.all.ui[name] = { w = vs.X, h = vs.Y, k = g:FindFirstChildOfClass("UIScale").Scale, list = list }
 	end
 	function S.world(name, stage)
 		if not out then return end

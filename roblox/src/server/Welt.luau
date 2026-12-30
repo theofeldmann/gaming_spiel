@@ -77,7 +77,9 @@ end
 local stamp -- die Basis, wird nach jedem Neubau des Planeten wieder darauf gesetzt
 local built, ring = 0, nil
 local ISLANDS = { { 62, 200, 34 }, { 74, 128, 46 }, { 80, 250, 40 }, { 95, 170, 60 }, { 104, 95, 44 }, { 112, 265, 58 }, { 128, 205, 50 }, { 132, 130, 42 }, { 66, 160, 22 }, { 70, 232, 26 } } -- Winkel von oben, Winkel ringsum, Groesse
+W.version = 0 -- zaehlt, wie oft der Planet neu gebaut wurde
 function W.pit(g)
+	W.version += 1
 	local r = g.side
 	local cx, cy = G.middle(r)
 	local mid = Vector3.new(cx, cy, 0)

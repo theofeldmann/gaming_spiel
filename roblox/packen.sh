@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prueft alles und baut das Paket: ./packen.sh ZIELORDNER   (Modelle stecken in modelle.rbxm)
+# Prueft alles und baut das Paket: ./packen.sh ZIELORDNER   (Modelle stecken in modelle.rbxm und modelle2.rbxm)
 set -e
 cd "$(dirname "$0")"; export PATH="$PATH:$HOME/.cargo/bin"
 T=$(mktemp -d)   # alle Pruefungen gleichzeitig
