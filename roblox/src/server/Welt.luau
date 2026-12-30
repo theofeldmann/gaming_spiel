@@ -125,24 +125,33 @@ function W.pit(g)
 end
 
 function W.build()
-	for mat, c in { Grass = "3f9a54", Ground = "6e4329", Mud = "b0633a", Rock = "7f8390", Basalt = "44425e", CrackedLava = "ff8a3c", Concrete = "4b4f63" } do
+	for mat, c in { Grass = "3f9a54", Ground = "6e4329", Mud = "b0633a", Rock = "7f8390", Basalt = "44425e", CrackedLava = "ff8a3c", Concrete = "4b4f63", Cobblestone = "6b5f7c" } do
 		T:SetMaterialColor(A[mat], hex(c))
 	end
 	local x1 = C.DECK.x + C.DECK.w * C.TILE
 	T:FillBlock(CFrame.new((x1 + 12) / 2, -28, 0), Vector3.new(x1 + 12, 56, 208), A.Rock)
 	T:FillBlock(CFrame.new((x1 + 12) / 2, -2, 0), Vector3.new(x1 + 12, 4, 208), A.Grass)
+	-- Wege, Hof und Parkplaetze gehoeren zum Gelaende, sonst waechst das Gras durch sie hindurch
+	local function ground(xa, xb, za, zb, mat)
+		T:FillBlock(CFrame.new((xa + xb) / 2, -2, (za + zb) / 2), Vector3.new(xb - xa, 4, zb - za), mat)
+	end
+	ground(0, 48, -8, 8, A.Cobblestone)
+	ground(8, 40, -56, -8, A.Cobblestone)
+	for i, p in C.SPOT.parken do
+		local a, b = if i == 3 then 20 else 12, if i == 3 then 12 else 8
+		ground(p[1] - a, p[1] + a, p[2] - b - p[2] % 4, p[2] + b - p[2] % 4, A.Concrete)
+	end
 	-- Fabrikboden
 	local w, h, y = C.DECK.w * C.TILE, C.DECK.h * C.TILE, C.DECK_Y
 	local mid = C.DECK.x + w / 2
-	W.part(Vector3.new(w + 4, 2, h + 4), CFrame.new(mid, y - 1.05, 0), "2a2d3f", A.Metal, { Name = "Rahmen" })
-	W.part(Vector3.new(w, 2, h), CFrame.new(mid, y - 1, 0), "4a4e63", A.DiamondPlate, { Name = "Fabrikboden" })
+	ground(C.DECK.x - 6, C.DECK.x + w + 6, -h / 2 - 6, h / 2 + 6, A.Concrete)
+	ground(C.DECK.x - 2, C.DECK.x + w + 2, -h / 2 - 2, h / 2 + 2, A.Air)
+	W.part(Vector3.new(w + 4, 4, h + 4), CFrame.new(mid, y - 2.05, 0), "2a2d3f", A.Metal, { Name = "Rahmen" })
+	W.part(Vector3.new(w, 2, h), CFrame.new(mid, y - 1, 0), "70768f", A.DiamondPlate, { Name = "Fabrikboden" })
 	for _, s in { -1, 1 } do
 		W.part(Vector3.new(w + 4, 0.3, 0.5), CFrame.new(mid, y, s * (h / 2 + 1.4)), "a45cff", A.Neon, { CanCollide = false, CastShadow = false })
 		W.part(Vector3.new(0.5, 0.3, h + 4), CFrame.new(mid + s * (w / 2 + 1.4), y, 0), "a45cff", A.Neon, { CanCollide = false, CastShadow = false })
 	end
-	-- Weg von der Grube zur Fabrik
-	W.part(Vector3.new(C.DECK.x - 4, 0.6, 14), CFrame.new(C.DECK.x / 2 - 1, 0.05, 0), "6b5a74", A.Cobblestone, { Name = "Weg" })
-	W.part(Vector3.new(12, 0.6, 26), CFrame.new(C.SPOT.verkauf[1] + 7, 0.04, -18), "6b5a74", A.Cobblestone, { Name = "Weg" })
 	local function at(s, turn, up)
 		return CFrame.new(s[1], up or 0, s[2]) * CFrame.Angles(0, turn or 0, 0)
 	end
@@ -152,9 +161,6 @@ function W.build()
 	W.model("luke_station", at(C.SPOT.station, 0, 1.1))
 	for _, s in { C.SPOT.verkauf, C.SPOT.station } do
 		W.part(Vector3.new(5, 7, 5), at(s, 0, 3.5), "000000", nil, { Transparency = 1, Name = "Luke" })
-	end
-	for i, p in C.SPOT.parken do
-		W.part(Vector3.new(if i == 3 then 40 else 20, 0.4, if i == 3 then 24 else 18), CFrame.new(p[1], 0.05, p[2]), "393c50", A.Concrete, { Name = "Parkplatz" })
 	end
 	for _, e in { { 6, 12 }, { 6, -10 }, { 44, 12 }, { 44, -62 }, { 6, -62 }, { 44, 68 }, { 6, 68 } } do
 		W.model("laterne", at(e, 0, 1.4))

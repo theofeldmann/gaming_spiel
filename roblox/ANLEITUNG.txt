@@ -8,33 +8,26 @@ Roblox Studio (https://create.roblox.com, Knopf "Studio herunterladen").
 SCHRITT 1: SPIEL ÖFFNEN
 Doppelklick auf  StealTheEarth.rbxl
 Roblox Studio startet. Der Bildschirm sieht noch leer aus. Das ist richtig,
-die Welt baut sich erst beim Spielen auf.
+die Welt baut sich erst beim Spielen auf. Die Modelle liegen schon in der Datei,
+du musst nichts mehr importieren.
 
-SCHRITT 2: MODELLE EINFÜGEN (nur einmal)
-1. Oben links auf  Datei (File)  und dann  Importieren (Import).
-2. Die Datei  StealTheEarth-Modelle.glb  auswählen.
-3. Nichts verstellen, nur auf  Importieren (Import)  klicken und warten.
-   Das kann ein paar Minuten dauern, weil es viele Modelle sind.
-4. Danach liegen alle Modelle nebeneinander in der Welt. So lassen.
-   Beim Spielen verschwinden sie von allein und tauchen an der richtigen Stelle auf.
-5. Speichern mit Strg + S.
-Ohne diesen Schritt läuft das Spiel auch, aber mit einfachen Kästen statt Modellen.
-
-SCHRITT 3: SPIELEN
+SCHRITT 2: SPIELEN
 F5 drücken. Zuerst läuft die Geschichte, du kannst sie überspringen.
 Beenden mit Umschalt + F5.
+Zum Ausprobieren: T gibt dir 50.000 $ Testgeld. Das geht nur in Roblox Studio,
+nie im veröffentlichten Spiel.
 
-SCHRITT 4: SPEICHERN EINSCHALTEN
+SCHRITT 3: SPEICHERN EINSCHALTEN
 1. Datei (File), dann  In Roblox veröffentlichen (Publish to Roblox).
    Das Spiel bleibt dabei privat, nur du kannst es sehen.
 2. In den Spieleinstellungen (Game Settings) unter  Sicherheit (Security)
    "Enable Studio Access to API Services" einschalten.
 Ab dann speichert das Spiel alle zwei Minuten und beim Verlassen.
 
-SCHRITT 5: MIT FREUNDEN TESTEN
+SCHRITT 4: MIT FREUNDEN TESTEN
 1. In Studio oben rechts auf  Zusammenarbeiten (Collaborate).
 2. Zum Reiter  Early testers  gehen und bis zu 10 Freunde hinzufügen.
-3. Danach noch einmal veröffentlichen (wie in Schritt 4). Deine Freunde finden das
+3. Danach noch einmal veröffentlichen (wie in Schritt 3). Deine Freunde finden das
    Spiel dann in ihrer Roblox-App. Ist jemand in einer anderen Altersgruppe als du,
    müsst ihr bei Roblox "Trusted Friends" sein.
 Bis zu vier Leute graben am selben Stück Erde. Je mehr ihr seid, desto größer ist es.
@@ -64,14 +57,15 @@ Erste Fabrik:  Einwurf > Band > Aufteiler > Band > Ziegelpresse > Band > Verlade
 Was eine Maschine nicht braucht, läuft einfach durch.
 
 
-NICHT GETESTET
-Roblox Studio läuft auf meinem Rechner nicht. Ich habe das Spiel in einem Nachbau
-komplett durchgespielt, aber nicht im echten Roblox. Bitte achte beim ersten Test auf:
-- Sehen die Modelle richtig aus, steht keines schief?
-- Läuft es flüssig, auch mit großer Fabrik?
-- Fahren die Bagger gut aus dem Loch wieder heraus?
+GETESTET UND NICHT GETESTET
+In deinem Roblox Studio ausprobiert: Geschichte, Graben, Verkaufen, Skilltree, Laden,
+Bauen mit Bändern und Maschinen, Grabroboter, Minibagger.
+Noch nicht im echten Roblox ausprobiert. Bitte achte darauf:
+- Fahren die Bagger gut aus einem tiefen Loch wieder heraus?
+- Läuft es flüssig, auch mit einer großen Fabrik?
+- Klappt es mit Freunden und auf dem Handy?
 - Klingt die leise Musik gut? Ausschalten: L drücken, dann oben auf Einstellungen.
-Rote Zeilen im Fenster "Output" (Ansicht > Output) bitte kopieren und mir schicken.
+Rote Zeilen im Fenster "Ausgabe" (Reiter Skript > Ausgabe) bitte kopieren und mir schicken.
 
 
 HERKUNFT

@@ -592,7 +592,7 @@ function U.open(which, st, net)
 		win:Destroy()
 	end
 	lastState, lastNet = st, net
-	tab = which
+	tab, U.tab = which, which
 	lastSig = sig(st)
 	local w, h = math.min(1500, U.w - 24), math.min(800, U.h - 12)
 	win = round(make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), BackgroundColor3 = COL.bg, BackgroundTransparency = 0.03, BorderSizePixel = 0, ZIndex = 10, Active = true }), 18)

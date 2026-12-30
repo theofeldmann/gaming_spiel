@@ -238,7 +238,7 @@ C.STORE = "StealTheEarth_1"
 -- ---- Orte auf dem Streifen zwischen Grube und Fabrik ----
 C.SPOT = {
 	start = { 24, 0 }, zentrale = { 27, -44 }, verkauf = { 14, -20 }, station = { 27, -20 }, laden = { 27, -31 }, -- x, z
-	holen = { 14, 14 }, parken = { { 24, 30 }, { 24, 54 }, { 24, 84 } },
+	holen = { 40, 18 }, parken = { { 24, 30 }, { 24, 54 }, { 24, 84 } },
 	himmel = { 40, 210, -330 },
 }
 

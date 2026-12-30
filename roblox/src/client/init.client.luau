@@ -527,6 +527,10 @@ local function story(after)
 	Story.play(function()
 		freeze(false)
 		chat(true)
+		local r = root()
+		if r and not car then -- Blick auf das Gartenhaus, dort wird gegraben
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(r.Position + Vector3.new(16, 9, 0), r.Position + Vector3.new(-10, 0, 0))
+		end
 		if after then
 			after()
 		end

@@ -521,9 +521,9 @@ function B.house(st, net)
 	end
 	local mid = Vector3.new(-(C.HOUSE.i - 1 + C.HOUSE.size / 2) * C.CELL, 0, 0)
 	if not house.m then
-		house = { m = Models.get("gartenhaus"), k = Models.get("krause", 1.2), mid = mid, hook = {} }
+		house = { m = Models.get("gartenhaus"), k = Models.get("krause", 0.95), mid = mid, hook = {} }
 		house.m:PivotTo(CFrame.new(mid + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, math.pi / 2, 0))
-		house.k:PivotTo(CFrame.new(mid + Vector3.new(9.4, 2.4, 6)) * CFrame.Angles(0, math.pi / 2, 0))
+		house.k:PivotTo(CFrame.new(mid + Vector3.new(6.4, 6.7, -2.9)) * CFrame.Angles(0, math.pi / 2, 0))
 		house.m.Parent, house.k.Parent = fMisc, fMisc
 		local wall = B.part(Vector3.new(15, 12, 13), CFrame.new(mid + Vector3.new(0, 6, 0)), violet, nil, house.m)
 		wall.Transparency, wall.CanCollide = 1, true
